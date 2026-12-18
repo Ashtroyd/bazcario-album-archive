@@ -19,7 +19,17 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
 - **Albums & tracks** — add albums (with auto-fetched cover art), per-track
   ratings (0–10, .01 precision), replay value, and notes.
 - **Auto overall** — each album's overall score is the average of your track
-  ratings, recomputed automatically by a DB trigger.
+  ratings, recomputed automatically by a DB trigger. Scores carry a tier word
+  (Essential, Great, Good…), a Draft badge until every track is rated, and,
+  when track lengths are known, a length-weighted average beside the mean.
+- **Diary** — log each listen of an album (date, relisten, optional note). Your
+  album score is saved with each listen, so the album page shows how it changed
+  across listens. Library → Diary lists every listen by month.
+- **Lists** — ranked or unranked collections of albums with a note per album
+  (e.g. a discography ranking). Friends can view them, following your profile
+  visibility. Library → Lists.
+- **Charts** — your top albums all-time, by decade or by release year.
+  Library → Charts.
 - **Monthly recap** — albums rated or revisited by their latest saved update,
   monthly favourite songs (or favourites from those albums), and current
   visible score disagreements with accepted friends. Download a PNG without
@@ -47,14 +57,16 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
 - **Spotify extension** — rate the currently playing track, set replay value,
   and write notes directly inside Spotify through Spicetify, either as part of
   an archived album or as an independent song rating.
-- **Song ratings** — search Spotify and keep a standalone song library whose
-  scores do not change album averages.
-- **Announcements** — follow artists (Spotify search, photo + a MusicBrainz
-  type/country/years-active line for disambiguation — Spotify's own
-  follower/genre data isn't available on a Developer Mode app) and see their
-  new releases in a dedicated feed. A GitHub Actions job checks for new
-  releases every 30 minutes. Following is per-user; the release cache is
-  shared, so once one person follows an artist everyone sees its history.
+- **Song ratings** — search Apple Music and keep a standalone song library
+  whose scores do not change album averages. Songs rated from the Spotify
+  extension link to the same entry.
+- **Announcements** — follow artists (Apple Music search plus a MusicBrainz
+  type/country/years-active line for disambiguation) and see their new
+  releases in a dedicated feed. Older Spotify follows get a review list to
+  confirm each Apple Music match or keep the artist on Spotify. A scheduled
+  job checks Apple Music (and Spotify for kept artists) every 30 minutes.
+  Following is per-user; the release cache is shared, so once one person
+  follows an artist everyone sees its history.
 
 ---
 

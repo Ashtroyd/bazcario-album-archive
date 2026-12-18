@@ -65,14 +65,23 @@ export async function createAlbum(formData: FormData) {
     );
   }
 
-  const trackNames = formData
+  // Track names and their optional lengths arrive as parallel fields.
+  const lengthsRaw = formData.getAll("track_length").map((v) => String(v));
+  const trackEntries = formData
     .getAll("track")
-    .map((t) => String(t).trim())
-    .filter(Boolean);
-  if (trackNames.length > 0) {
-    const rows = trackNames.map((name, i) => ({
+    .map((t, i) => {
+      const ms = Number(lengthsRaw[i]);
+      return {
+        name: String(t).trim(),
+        duration_ms: Number.isInteger(ms) && ms > 0 && ms < 36_000_000 ? ms : null,
+      };
+    })
+    .filter((t) => t.name);
+  if (trackEntries.length > 0) {
+    const rows = trackEntries.map((t, i) => ({
       album_id: album.id,
-      name,
+      name: t.name,
+      duration_ms: t.duration_ms,
       track_order: i + 1,
     }));
     await supabase.from("tracks").insert(rows);

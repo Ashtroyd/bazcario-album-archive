@@ -71,6 +71,15 @@ export function AccountMenu({
             <MenuLink href="/stats" onSelect={() => setOpen(false)}>
               Stats
             </MenuLink>
+            <MenuLink href="/diary" onSelect={() => setOpen(false)}>
+              Diary
+            </MenuLink>
+            <MenuLink href="/lists" onSelect={() => setOpen(false)}>
+              Lists
+            </MenuLink>
+            <MenuLink href="/charts" onSelect={() => setOpen(false)}>
+              Charts
+            </MenuLink>
             <MenuLink href="/favourites" onSelect={() => setOpen(false)}>
               Monthly favourites
             </MenuLink>

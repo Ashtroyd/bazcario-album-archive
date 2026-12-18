@@ -73,6 +73,7 @@ async function createAlbumFromSpotify(
       spotify.tracks.map((track, index) => ({
         album_id: album.id,
         name: track.name,
+        duration_ms: track.durationMs,
         track_order: index + 1,
       })),
     )

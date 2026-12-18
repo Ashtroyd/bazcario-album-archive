@@ -13,10 +13,11 @@ import { Comments } from "@/components/Comments";
 import { AlbumActionsMenu } from "@/components/AlbumActionsMenu";
 import { AlbumLibraryStatus } from "@/components/AlbumLibraryStatus";
 import { ListeningQueueControl } from "@/components/ListeningQueueControl";
+import { ListenLog, type ListenRow } from "@/components/ListenLog";
 import type { QueueStatus } from "@/lib/listening-queue";
 import { IconHeart, IconMoon } from "@/components/icons";
 import { formatDate, formatScore } from "@/lib/utils";
-import { averageScore, ratingProgress, scoreTier } from "@/lib/scoreTier";
+import { averageScore, formatRuntime, ratingProgress, scoreTier, weightedAverage } from "@/lib/scoreTier";
 import type {
   Album,
   CoverColors,
@@ -79,6 +80,18 @@ export default async function AlbumDetailPage({
     .eq("user_id", user!.id)
     .maybeSingle();
   const myRating = (myRatingData as Rating | null) ?? null;
+  const { data: listensData } = await supabase
+    .from("listens")
+    .select("id, listened_on, relisten, note, score, created_at")
+    .eq("album_id", id)
+    .eq("user_id", user!.id)
+    .order("listened_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const myListens = ((listensData ?? []) as ListenRow[]).map((l) => ({
+    ...l,
+    score: l.score != null ? Number(l.score) : null,
+  }));
   const { data: queueEntry } = await supabase.from("album_listening_queue").select("status").eq("user_id", user!.id).eq("album_id", id).maybeSingle();
 
   let myTrackRatings: TrackRating[] = [];
@@ -172,6 +185,13 @@ export default async function AlbumDetailPage({
     tableTracks.filter((t) => t.rating != null).length,
     tableTracks.length,
   );
+  const weighted = weightedAverage(
+    tracks.map((t) => ({ rating: trMap.get(t.id)?.rating != null ? Number(trMap.get(t.id)!.rating) : null, durationMs: t.duration_ms })),
+  );
+  const runtimeMs =
+    tracks.length > 0 && tracks.every((t) => t.duration_ms)
+      ? tracks.reduce((sum, t) => sum + (t.duration_ms ?? 0), 0)
+      : null;
   const friendScores = others
     .map((o) => (o.overall_rating != null ? Number(o.overall_rating) : null))
     .filter((s): s is number => s != null);
@@ -263,6 +283,14 @@ export default async function AlbumDetailPage({
                 {a.genre}
               </span>
             )}
+            {runtimeMs != null && (
+              <span
+                className="rounded-full border bg-white/10 px-2.5 py-0.5 text-xs"
+                style={chipStyle}
+              >
+                {tracks.length} tracks · {formatRuntime(runtimeMs)}
+              </span>
+            )}
           </div>
 
           <div className="mt-5">
@@ -286,6 +314,15 @@ export default async function AlbumDetailPage({
                 >
                   Your overall
                 </div>
+                {weighted != null && (
+                  <div
+                    className="mt-1 text-xs tabular-nums"
+                    style={{ color: heroText, opacity: 0.75 }}
+                    title="Each track counts in proportion to its length"
+                  >
+                    Length-weighted: <span className="font-semibold">{formatScore(weighted)}</span>
+                  </div>
+                )}
                 {!progress.complete && (
                   <div
                     className="mt-2 inline-flex items-center gap-1.5 rounded-full border bg-black/15 px-2.5 py-0.5 text-xs"
@@ -404,6 +441,19 @@ export default async function AlbumDetailPage({
               </p>
             </div>
           )}
+        </section>
+
+        {/* Listening diary */}
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-serif text-lg font-semibold text-ink">
+              Your listens{myListens.length > 0 ? ` (${myListens.length})` : ""}
+            </h2>
+            <Link href="/diary" className="text-xs text-accent hover:underline">
+              Open diary →
+            </Link>
+          </div>
+          <ListenLog albumId={a.id} listens={myListens} />
         </section>
 
         {/* Album-level details */}

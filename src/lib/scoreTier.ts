@@ -44,3 +44,32 @@ export function toggleHalf(score: number): number {
   if (score - whole >= 0.5) return whole;
   return Math.min(10, whole + 0.5);
 }
+
+/**
+ * Album score weighted by track length, so a 9-minute track counts more than a
+ * 1-minute interlude. Null unless at least two tracks are rated and every rated
+ * track has a known length.
+ */
+export function weightedAverage(
+  tracks: { rating: number | null | undefined; durationMs: number | null | undefined }[],
+): number | null {
+  const rated = tracks.filter((t) => t.rating != null && Number.isFinite(t.rating));
+  if (rated.length < 2) return null;
+  let total = 0;
+  let weight = 0;
+  for (const t of rated) {
+    if (!t.durationMs || t.durationMs <= 0) return null;
+    total += Number(t.rating) * t.durationMs;
+    weight += t.durationMs;
+  }
+  return Math.round((total / weight) * 100) / 100;
+}
+
+/** "42 min", or "1 hr 5 min" for long albums. */
+export function formatRuntime(ms: number): string {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
+}
