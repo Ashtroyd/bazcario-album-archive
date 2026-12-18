@@ -49,6 +49,29 @@ async function fetchAccessToken(): Promise<string> {
   return cachedToken.value;
 }
 
+/**
+ * Spotify refused the request for rate/quota reasons. `retryAfterSeconds` is
+ * Spotify's Retry-After header when it sent one. Callers that make many
+ * requests (the release check) should stop and back off instead of retrying.
+ */
+export class SpotifyRateLimitError extends Error {
+  constructor(
+    readonly retryAfterSeconds: number | null,
+    body: string,
+  ) {
+    super(`Spotify API error: 429 ${body}`);
+    this.name = "SpotifyRateLimitError";
+  }
+}
+
+// Longer waits than this aren't worth holding a request open for.
+const MAX_INLINE_WAIT_MS = 5000;
+
+function parseRetryAfter(res: Response): number | null {
+  const value = Number(res.headers.get("retry-after"));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
 async function spotifyFetch<T>(path: string): Promise<T> {
   const token = await getAccessToken();
   const request = () =>
@@ -56,13 +79,23 @@ async function spotifyFetch<T>(path: string): Promise<T> {
       headers: { Authorization: `Bearer ${token}` },
     });
   let res = await request();
-  // One retry for rate limits and transient 5xx (e.g. "503 Turnstile").
-  if (res.status === 429 || res.status >= 500) {
-    const retryAfter = Number(res.headers.get("retry-after"));
-    const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
-      ? Math.min(retryAfter * 1000, 5000)
-      : 1000;
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
+
+  if (res.status === 429) {
+    const retryAfter = parseRetryAfter(res);
+    const body = await res.text();
+    // A spent quota (or a long Retry-After) won't clear in seconds; retrying
+    // only uses up more of the quota.
+    if (body.includes("QUOTA_EXCEEDED") || (retryAfter ?? 0) * 1000 > MAX_INLINE_WAIT_MS) {
+      throw new SpotifyRateLimitError(retryAfter, body);
+    }
+    await new Promise((resolve) => setTimeout(resolve, (retryAfter ?? 1) * 1000));
+    res = await request();
+    if (res.status === 429) {
+      throw new SpotifyRateLimitError(parseRetryAfter(res), await res.text());
+    }
+  } else if (res.status >= 500) {
+    // One retry for transient 5xx (e.g. "503 Turnstile").
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     res = await request();
   }
 
