@@ -22,6 +22,10 @@ export async function updateProfile(formData: FormData) {
     if (!["friends", "public", "private"].includes(String(visibility))) return { error: "Choose a valid visibility setting." };
     update.visibility = visibility;
   }
+  // The checkbox only posts when ticked, so the form sends a marker too.
+  if (formData.get("hide_activity_field") !== null) {
+    update.hide_activity = formData.get("hide_activity") === "on";
+  }
 
   const file = formData.get("avatar");
   if (file instanceof File && file.size > 0) {

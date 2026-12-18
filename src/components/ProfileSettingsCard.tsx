@@ -15,11 +15,13 @@ export function ProfileSettingsCard({
   displayName,
   email,
   visibility,
+  hideActivity,
 }: {
   avatarUrl: string | null;
   displayName: string | null;
   email: string | null;
   visibility: Visibility;
+  hideActivity: boolean;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -54,6 +56,12 @@ export function ProfileSettingsCard({
           <p className="mt-1 text-xs text-muted">
             {visibility === "private" ? "Your ratings are visible only to you." : visibility === "public" ? "Your ratings are public." : "Your ratings are visible to you and your accepted friends."}
           </p>
+          {hideActivity ? (
+            <p className="mt-2 text-xs text-muted">
+              <span className="chip mr-1.5">Activity hidden</span>
+              Your ratings and listens stay out of friends&apos; feeds.
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -127,6 +135,24 @@ export function ProfileSettingsCard({
         <p className="mt-1 text-xs text-muted">
           Controls ratings, reviews and monthly favourites. Your name remains discoverable to signed-in users for friend requests.
         </p>
+      </div>
+
+      <div>
+        <input type="hidden" name="hide_activity_field" value="1" />
+        <label className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            name="hide_activity"
+            defaultChecked={hideActivity}
+            className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+          />
+          <span>
+            <span className="block text-sm font-medium text-ink">Hide my activity</span>
+            <span className="block text-xs text-muted">
+              Your ratings, listens and added albums won&apos;t appear in friends&apos; feeds or notifications. Friends can still open your profile.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="flex items-center gap-2">

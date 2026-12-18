@@ -1,4 +1,7 @@
-export type ActivityType = "rating" | "comment" | "album" | "friend";
+import { getFriendProfiles } from "@/lib/ghost";
+import { summarizeReactions, type ReactionCount, type ReactionTarget } from "@/lib/reactions";
+
+export type ActivityType = "rating" | "comment" | "album" | "friend" | "listen";
 
 export type ActivityItem = {
   id: string;
@@ -8,38 +11,48 @@ export type ActivityItem = {
   album?: { id: string; title: string; cover: string | null } | null;
   score?: number | null;
   text?: string | null;
+  relisten?: boolean;
+  /** Ratings and listens can take emoji reactions. */
+  reactionTarget?: { type: ReactionTarget; id: string };
+  reactions?: ReactionCount[];
 };
+
+const NONE = Promise.resolve({ data: [] as never[] });
 
 /**
  * Build a unified recent-activity feed from a user's friends: ratings,
- * comments, newly-added albums, and new friendships. RLS already limits each
- * source to what the viewer is allowed to see.
+ * listens, comments, newly-added albums, and new friendships. RLS already
+ * limits each source to what the viewer is allowed to see. Friends who turned
+ * on "hide my activity" are left out of ratings, listens and added albums.
  */
 export async function getFriendActivity(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any,
   me: string,
   friendIds: string[],
+  limit = 20,
 ): Promise<ActivityItem[]> {
   if (friendIds.length === 0) return [];
   const items: ActivityItem[] = [];
+  const people = await getFriendProfiles(supabase, friendIds);
+  const shown = friendIds.filter((id) => !people.get(id)?.hidden);
 
-  const [{ data: ratings }, { data: albums }, { data: comments }, { data: friends }] =
+  const [{ data: ratings }, { data: albums }, { data: comments }, { data: friends }, { data: listens }] =
     await Promise.all([
-      supabase
+      shown.length === 0 ? NONE : supabase
         .from("ratings")
         .select(
           "id, user_id, overall_rating, updated_at, albums(id,title,cover_image_url), profiles(display_name, avatar_url)",
         )
-        .in("user_id", friendIds)
+        .in("user_id", shown)
         .order("updated_at", { ascending: false })
-        .limit(15),
-      supabase
+        .limit(Math.max(15, limit)),
+      shown.length === 0 ? NONE : supabase
         .from("albums")
         .select(
           "id, title, cover_image_url, created_at, created_by, profiles!albums_created_by_fkey(display_name, avatar_url)",
         )
-        .in("created_by", friendIds)
+        .in("created_by", shown)
         .order("created_at", { ascending: false })
         .limit(10),
       supabase
@@ -60,6 +73,12 @@ export async function getFriendActivity(
         .eq("status", "accepted")
         .order("created_at", { ascending: false })
         .limit(5),
+      shown.length === 0 ? NONE : supabase
+        .from("listens")
+        .select("id, user_id, relisten, note, score, created_at, albums(id,title,cover_image_url)")
+        .in("user_id", shown)
+        .order("created_at", { ascending: false })
+        .limit(Math.max(10, limit)),
     ]);
 
   for (const r of ratings ?? []) {
@@ -75,6 +94,23 @@ export async function getFriendActivity(
       },
       album: { id: r.albums.id, title: r.albums.title, cover: r.albums.cover_image_url },
       score: r.overall_rating != null ? Number(r.overall_rating) : null,
+      reactionTarget: { type: "rating", id: r.id },
+    });
+  }
+
+  for (const l of listens ?? []) {
+    if (!l.albums) continue;
+    const person = people.get(l.user_id);
+    items.push({
+      id: `l${l.id}`,
+      type: "listen",
+      at: l.created_at,
+      actor: { id: l.user_id, name: person?.name ?? null, avatar: person?.avatar ?? null },
+      album: { id: l.albums.id, title: l.albums.title, cover: l.albums.cover_image_url },
+      score: l.score != null ? Number(l.score) : null,
+      text: l.note,
+      relisten: l.relisten,
+      reactionTarget: { type: "listen", id: l.id },
     });
   }
 
@@ -138,5 +174,19 @@ export async function getFriendActivity(
   }
 
   items.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
-  return items.slice(0, 20);
+  const feed = items.slice(0, limit);
+
+  const targetIds = feed.flatMap((i) => (i.reactionTarget ? [i.reactionTarget.id] : []));
+  if (targetIds.length > 0) {
+    const { data: reactions } = await supabase
+      .from("reactions")
+      .select("user_id, target_type, target_id, emoji")
+      .in("target_id", targetIds);
+    const counts = summarizeReactions(reactions ?? [], me);
+    for (const item of feed) {
+      if (!item.reactionTarget) continue;
+      item.reactions = counts.get(`${item.reactionTarget.type}:${item.reactionTarget.id}`) ?? [];
+    }
+  }
+  return feed;
 }

@@ -163,6 +163,7 @@ export default async function ProfilePage() {
         <div className="space-y-6">
           <ProfileSettingsCard
             visibility={profile?.visibility ?? "friends"}
+            hideActivity={profile?.hide_activity === true}
             avatarUrl={profile?.avatar_url ?? null}
             displayName={profile?.display_name ?? null}
             email={user?.email ?? null}

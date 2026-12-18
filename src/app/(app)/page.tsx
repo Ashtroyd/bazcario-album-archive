@@ -207,7 +207,7 @@ export default async function DashboardPage() {
           initialLimit={3}
           title="From friends"
           showClear={false}
-          viewAllHref="/activity"
+          viewAllHref="/activity?view=friends"
         />
       </div>
     </div>

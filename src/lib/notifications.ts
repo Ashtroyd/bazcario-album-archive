@@ -6,6 +6,7 @@ import {
   relevantComments,
   type RawComment,
 } from "@/lib/notification-rules";
+import { getFriendProfiles } from "@/lib/ghost";
 
 export type NotifItem = {
   id: string;
@@ -14,8 +15,9 @@ export type NotifItem = {
    *               created or rated
    * compare     — a friend rated an album you've also rated
    * disagree    — …and their score is far from yours
+   * reaction    — a friend reacted to your rating or listen
    */
-  kind: "comment" | "compare" | "disagree";
+  kind: "comment" | "compare" | "disagree" | "reaction";
   at: string;
   actor: { id: string; name: string | null; avatar: string | null };
   album: { id: string; title: string; cover: string | null } | null;
@@ -27,6 +29,9 @@ export type NotifItem = {
   score?: number | null;
   /** Your album score, for compare/disagree items. */
   myScore?: number | null;
+  /** For reaction items: the emoji and what it was on. */
+  emoji?: string;
+  reactedTo?: "rating" | "listen";
   unread: boolean;
 };
 
@@ -139,7 +144,42 @@ async function recentFriendRatings(
     .limit(SCAN_LIMIT);
   if (since) query = query.gt("updated_at", since);
   const { data } = await query;
-  return ((data ?? []) as any[]).filter((r) => myScores.has(r.album_id));
+  const rows = ((data ?? []) as any[]).filter((r) => myScores.has(r.album_id));
+  // Friends with "hide my activity" on don't show up here.
+  const people = await getFriendProfiles(supabase, [...new Set(rows.map((r) => r.user_id as string))]);
+  return rows.filter((r) => !people.get(r.user_id)?.hidden);
+}
+
+/** Recent reactions from others on my ratings and listens. */
+async function recentReactions(supabase: any, me: string, since: string | null) {
+  let query = supabase
+    .from("reactions")
+    .select("id, user_id, target_type, target_id, emoji, created_at")
+    .eq("target_owner", me)
+    .neq("user_id", me)
+    .order("created_at", { ascending: false })
+    .limit(SCAN_LIMIT);
+  if (since) query = query.gt("created_at", since);
+  const { data, error } = await query;
+  if (error) return []; // table may not exist yet (pre-migration)
+  return (data ?? []) as {
+    id: string;
+    user_id: string;
+    target_type: "rating" | "listen";
+    target_id: string;
+    emoji: string;
+    created_at: string;
+  }[];
+}
+
+async function countNewReactions(supabase: any, me: string, since: string) {
+  const { count, error } = await supabase
+    .from("reactions")
+    .select("id", { count: "exact", head: true })
+    .eq("target_owner", me)
+    .neq("user_id", me)
+    .gt("created_at", since);
+  return error ? 0 : count ?? 0;
 }
 
 /** Unread count for the nav bell. */
@@ -154,11 +194,12 @@ export async function getUnreadCount(supabase: any, me: string): Promise<number>
   if (!lastSeen) return reqCount ?? 0;
 
   const { relevant, myScores } = await myAlbumContext(supabase, me);
-  const [comments, ratings] = await Promise.all([
+  const [comments, ratings, reactions] = await Promise.all([
     recentRelevantComments(supabase, me, relevant, lastSeen),
     recentFriendRatings(supabase, me, myScores, lastSeen),
+    countNewReactions(supabase, me, lastSeen),
   ]);
-  return (reqCount ?? 0) + comments.length + ratings.length;
+  return (reqCount ?? 0) + comments.length + ratings.length + reactions;
 }
 
 /** Full notification data for the Activity → Notifications tab. */
@@ -188,9 +229,10 @@ export async function getNotifications(
   }));
 
   const { relevant, myScores } = await myAlbumContext(supabase, me);
-  const [comments, ratings] = await Promise.all([
+  const [comments, ratings, reactions] = await Promise.all([
     recentRelevantComments(supabase, me, relevant, null),
     recentFriendRatings(supabase, me, myScores, null),
+    recentReactions(supabase, me, null),
   ]);
 
   // Album details for comment items (ratings already join their album).
@@ -246,6 +288,37 @@ export async function getNotifications(
       myScore,
       unread: new Date(r.updated_at).getTime() > seenTs,
     });
+  }
+
+  if (reactions.length) {
+    const ratingIds = reactions.filter((r) => r.target_type === "rating").map((r) => r.target_id);
+    const listenIds = reactions.filter((r) => r.target_type === "listen").map((r) => r.target_id);
+    const [people, { data: ratingRows }, { data: listenRows }] = await Promise.all([
+      getFriendProfiles(supabase, [...new Set(reactions.map((r) => r.user_id))]),
+      ratingIds.length
+        ? supabase.from("ratings").select("id, albums(id,title,cover_image_url)").in("id", ratingIds)
+        : Promise.resolve({ data: [] }),
+      listenIds.length
+        ? supabase.from("listens").select("id, albums(id,title,cover_image_url)").in("id", listenIds)
+        : Promise.resolve({ data: [] }),
+    ]);
+    const targetAlbum = new Map<string, any>();
+    for (const row of [...(ratingRows ?? []), ...(listenRows ?? [])]) targetAlbum.set(row.id, row.albums);
+    for (const r of reactions) {
+      const al = targetAlbum.get(r.target_id);
+      if (!al) continue;
+      const person = people.get(r.user_id);
+      items.push({
+        id: `x${r.id}`,
+        kind: "reaction",
+        at: r.created_at,
+        actor: { id: r.user_id, name: person?.name ?? null, avatar: person?.avatar ?? null },
+        album: { id: al.id, title: al.title, cover: al.cover_image_url },
+        emoji: r.emoji,
+        reactedTo: r.target_type,
+        unread: new Date(r.created_at).getTime() > seenTs,
+      });
+    }
   }
 
   items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
