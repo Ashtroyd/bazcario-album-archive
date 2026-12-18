@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { albumAgreement, computeTasteMatch, suggestFromFriend } from "./tasteMatch";
+import { albumAgreement, computeTasteMatch, matchWords, suggestFromFriend } from "./tasteMatch";
 
 test("taste match is symmetric and counts shared tracks", () => {
   const a = new Map([["t1", 8], ["t2", 6], ["t3", 9]]);
@@ -30,4 +30,12 @@ test("suggestFromFriend skips albums you rated and low scores", () => {
     { albumId: "4", title: "D", score: 9.5 },
   ];
   assert.deepEqual(suggestFromFriend(theirs, new Set(["4"])).map((a) => a.albumId), ["1", "2"]);
+});
+
+test("matchWords follows the colour bands", () => {
+  assert.equal(matchWords(null), null);
+  assert.equal(matchWords(92), "Near-identical taste");
+  assert.equal(matchWords(75), "Very similar taste");
+  assert.equal(matchWords(60), "Some common ground");
+  assert.equal(matchWords(40), "Very different ears");
 });

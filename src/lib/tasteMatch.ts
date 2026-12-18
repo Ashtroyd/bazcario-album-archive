@@ -34,6 +34,15 @@ export function matchColor(pct: number | null): string {
   return "text-accent/75";
 }
 
+/** A plain-words summary of a taste-match percentage. */
+export function matchWords(pct: number | null): string | null {
+  if (pct == null) return null;
+  if (pct >= 90) return "Near-identical taste";
+  if (pct >= 75) return "Very similar taste";
+  if (pct >= 60) return "Some common ground";
+  return "Very different ears";
+}
+
 export type SharedAlbum = { albumId: string; title: string; mine: number; theirs: number };
 
 /** The shared albums you agree on most and least (by album score). */
