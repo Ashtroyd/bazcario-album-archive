@@ -22,6 +22,8 @@ export function AddAlbumForm() {
   const [year, setYear] = useState("");
   const [genre, setGenre] = useState("");
   const [tracks, setTracks] = useState<string[]>(["", "", ""]);
+  // Track lengths from Apple Music (ms), kept in step with `tracks`.
+  const [lengths, setLengths] = useState<(number | null)[]>([null, null, null]);
   const [cover, setCover] = useState<string | null>(null);
 
   // Apple Music search
@@ -38,9 +40,15 @@ export function AddAlbumForm() {
 
   const setTrack = (i: number, v: string) =>
     setTracks((ts) => ts.map((t, idx) => (idx === i ? v : t)));
-  const addTrack = () => setTracks((ts) => [...ts, ""]);
-  const removeTrack = (i: number) =>
-    setTracks((ts) => (ts.length > 1 ? ts.filter((_, idx) => idx !== i) : ts));
+  const addTrack = () => {
+    setTracks((ts) => [...ts, ""]);
+    setLengths((ls) => [...ls, null]);
+  };
+  const removeTrack = (i: number) => {
+    if (tracks.length <= 1) return;
+    setTracks((ts) => ts.filter((_, idx) => idx !== i));
+    setLengths((ls) => ls.filter((_, idx) => idx !== i));
+  };
 
   function onQueryChange(v: string) {
     setQuery(v);
@@ -79,14 +87,17 @@ export function AddAlbumForm() {
     try {
       const res = await fetch(`/api/albums/lookup?id=${s.id}`);
       const data = await res.json();
-      const album = data.album as (Suggestion & { tracks: string[] }) | null;
+      const album = data.album as (Suggestion & { tracks: string[]; trackLengths?: (number | null)[] }) | null;
       if (album) {
         setTitle(album.title || s.title);
         setArtist(album.artist || s.artist);
         setYear(album.year ? String(album.year) : "");
         setGenre(album.genre ?? "");
         setCover(album.coverUrl ?? s.coverUrl ?? null);
-        if (album.tracks?.length) setTracks(album.tracks);
+        if (album.tracks?.length) {
+          setTracks(album.tracks);
+          setLengths(album.tracks.map((_, i) => album.trackLengths?.[i] ?? null));
+        }
       }
     } catch {
       /* keep the basic suggestion data */
@@ -268,6 +279,7 @@ export function AddAlbumForm() {
                   <span className="w-6 text-right text-xs text-muted">
                     {i + 1}
                   </span>
+                  <input type="hidden" name="track_length" value={lengths[i] ?? ""} />
                   <input
                     name="track"
                     value={t}

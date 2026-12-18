@@ -161,6 +161,7 @@ export type SpotifyAlbumTrack = {
   uri: string;
   discNumber: number;
   trackNumber: number;
+  durationMs: number | null;
 };
 
 export type SpotifyAlbumDetails = {
@@ -181,6 +182,7 @@ type RawAlbumTrack = {
   uri: string;
   disc_number: number;
   track_number: number;
+  duration_ms?: number;
 };
 
 type RawAlbum = {
@@ -302,6 +304,7 @@ export async function getSpotifyAlbum(albumId: string): Promise<SpotifyAlbumDeta
       uri: track.uri,
       discNumber: track.disc_number,
       trackNumber: track.track_number,
+      durationMs: Number.isFinite(track.duration_ms) && track.duration_ms! > 0 ? Math.round(track.duration_ms!) : null,
     })),
   };
 }

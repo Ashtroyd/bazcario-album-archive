@@ -15,7 +15,8 @@ export type AlbumSuggestion = {
   coverUrl: string | null;
 };
 
-export type AlbumDetails = AlbumSuggestion & { tracks: string[] };
+/** `trackLengths[i]` is the length of `tracks[i]` in ms, when known. */
+export type AlbumDetails = AlbumSuggestion & { tracks: string[]; trackLengths: (number | null)[] };
 
 export type SongSuggestion = {
   id: number;
@@ -117,15 +118,17 @@ export async function getAlbumDetails(
     const album =
       results.find((r) => r.wrapperType === "collection") ?? results[0];
     if (!album) return null;
-    const tracks = results
-      .filter((r) => r.wrapperType === "track")
+    const trackRows = results
+      .filter((r) => r.wrapperType === "track" && typeof r.trackName === "string" && r.trackName)
       .sort(
         (a, b) =>
           (a.discNumber ?? 1) - (b.discNumber ?? 1) ||
           (a.trackNumber ?? 0) - (b.trackNumber ?? 0),
-      )
-      .map((r) => r.trackName as string)
-      .filter(Boolean);
+      );
+    const tracks = trackRows.map((r) => r.trackName as string);
+    const trackLengths = trackRows.map((r) =>
+      Number.isFinite(r.trackTimeMillis) && r.trackTimeMillis > 0 ? Math.round(r.trackTimeMillis) : null,
+    );
     return {
       id: album.collectionId,
       title: cleanTitle(album.collectionName),
@@ -134,6 +137,7 @@ export async function getAlbumDetails(
       genre: album.primaryGenreName ?? null,
       coverUrl: hiRes(album.artworkUrl100),
       tracks,
+      trackLengths,
     };
   } catch {
     return null;

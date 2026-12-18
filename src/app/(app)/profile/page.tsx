@@ -149,6 +149,9 @@ export default async function ProfilePage() {
         <h1 className="font-serif text-2xl font-bold text-ink">Profile</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/stats" className="btn btn-outline text-sm">Stats</Link>
+          <Link href="/diary" className="btn btn-outline text-sm">Diary</Link>
+          <Link href="/lists" className="btn btn-outline text-sm">Lists</Link>
+          <Link href="/charts" className="btn btn-outline text-sm">Charts</Link>
           <Link href="/recap" className="btn btn-outline text-sm">Monthly recap</Link>
           <Link href="/favourites" className="btn btn-outline text-sm">
             Favourite songs

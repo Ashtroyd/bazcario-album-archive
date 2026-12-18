@@ -41,6 +41,8 @@ export interface Track {
   album_id: string;
   name: string;
   track_order: number;
+  /** Length in ms, when known (Apple Music or Spotify). */
+  duration_ms: number | null;
 }
 
 export interface Rating {
@@ -147,6 +149,37 @@ export interface ArtistRelease {
   release_date: string | null;
   cover_url: string | null;
   first_seen_at: string;
+}
+
+export interface Listen {
+  id: string;
+  user_id: string;
+  album_id: string;
+  listened_on: string;
+  relisten: boolean;
+  note: string | null;
+  /** Your album score when the listen was logged. */
+  score: number | null;
+  created_at: string;
+}
+
+export interface AlbumList {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  ranked: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AlbumListItem {
+  id: string;
+  list_id: string;
+  album_id: string;
+  position: number;
+  note: string | null;
+  created_at: string;
 }
 
 // ---- Composite / view types used by the UI ----

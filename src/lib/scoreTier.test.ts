@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { averageScore, ratingProgress, scoreTier, toggleHalf } from "./scoreTier";
+import { averageScore, formatRuntime, ratingProgress, scoreTier, toggleHalf, weightedAverage } from "./scoreTier";
 
 test("tiers follow the score bands, including both ends", () => {
   const cases: [number, string][] = [
@@ -38,4 +38,23 @@ test("the half-point toggle adds and removes a half, capped at 10", () => {
   assert.equal(toggleHalf(7.5), 7);
   assert.equal(toggleHalf(7.3), 7.5);
   assert.equal(toggleHalf(10), 10);
+});
+
+test("weightedAverage weights by length and needs every rated length", () => {
+  assert.equal(
+    weightedAverage([
+      { rating: 10, durationMs: 300_000 },
+      { rating: 4, durationMs: 60_000 },
+      { rating: null, durationMs: 200_000 },
+    ]),
+    9,
+  );
+  assert.equal(weightedAverage([{ rating: 8, durationMs: 1 }]), null);
+  assert.equal(weightedAverage([{ rating: 8, durationMs: 1000 }, { rating: 6, durationMs: null }]), null);
+});
+
+test("formatRuntime reads naturally", () => {
+  assert.equal(formatRuntime(42 * 60_000), "42 min");
+  assert.equal(formatRuntime(65 * 60_000), "1 hr 5 min");
+  assert.equal(formatRuntime(120 * 60_000), "2 hr");
 });

@@ -1,33 +1,35 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-export function LibraryModeSwitch({ active }: { active: "albums" | "songs" | "queue" }) {
+export type LibraryMode = "albums" | "songs" | "queue" | "diary" | "lists" | "charts";
+
+const MODES: { key: LibraryMode; href: string; label: string }[] = [
+  { key: "albums", href: "/albums", label: "Albums" },
+  { key: "songs", href: "/songs", label: "Songs" },
+  { key: "queue", href: "/queue", label: "Queue" },
+  { key: "diary", href: "/diary", label: "Diary" },
+  { key: "lists", href: "/lists", label: "Lists" },
+  { key: "charts", href: "/charts", label: "Charts" },
+];
+
+export function LibraryModeSwitch({ active }: { active: LibraryMode }) {
   return (
-    <nav
-      aria-label="Library type"
-      className="inline-flex rounded-full bg-ivory p-1"
-    >
-      <Link
-        href="/albums"
-        aria-current={active === "albums" ? "page" : undefined}
-        className={cn(
-          "rounded-full px-4 py-1.5 text-sm transition-colors",
-          active === "albums" ? "bg-surface text-ink shadow-[var(--shadow-soft)]" : "text-muted hover:text-ink",
-        )}
-      >
-        Albums
-      </Link>
-      <Link
-        href="/songs"
-        aria-current={active === "songs" ? "page" : undefined}
-        className={cn(
-          "rounded-full px-4 py-1.5 text-sm transition-colors",
-          active === "songs" ? "bg-surface text-ink shadow-[var(--shadow-soft)]" : "text-muted hover:text-ink",
-        )}
-      >
-        Songs
-      </Link>
-      <Link href="/queue" aria-current={active === "queue" ? "page" : undefined} className={cn("rounded-full px-4 py-1.5 text-sm transition-colors", active === "queue" ? "bg-surface text-ink shadow-[var(--shadow-soft)]" : "text-muted hover:text-ink")}>Queue</Link>
+    <nav aria-label="Library type" className="max-w-full overflow-x-auto">
+      <div className="inline-flex rounded-full bg-ivory p-1">
+        {MODES.map((mode) => (
+          <Link
+            key={mode.key}
+            href={mode.href}
+            aria-current={active === mode.key ? "page" : undefined}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors",
+              active === mode.key ? "bg-surface text-ink shadow-[var(--shadow-soft)]" : "text-muted hover:text-ink",
+            )}
+          >
+            {mode.label}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }
