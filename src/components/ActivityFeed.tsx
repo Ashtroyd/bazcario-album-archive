@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
+import { ReactionBar } from "@/components/ReactionBar";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import {
+  IconHeadphones,
   IconStar,
   IconComment,
   IconPlus,
@@ -27,6 +29,7 @@ const ICON: Record<
   comment: IconComment,
   album: IconPlus,
   friend: IconUserPlus,
+  listen: IconHeadphones,
 };
 
 function linkFor(item: ActivityItem): string {
@@ -62,6 +65,13 @@ function Verb({ item }: { item: ActivityItem }) {
       );
     case "friend":
       return <>became your friend</>;
+    case "listen":
+      return (
+        <>
+          {item.relisten ? "relistened to" : "listened to"}{" "}
+          <span className="font-medium">{item.album?.title}</span>
+        </>
+      );
   }
 }
 
@@ -149,9 +159,10 @@ export function ActivityFeed({
                 className="list-in"
                 style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
               >
+                <div className="surface-item p-3 duration-200 hover:shadow-[var(--shadow-lifted)]">
                 <Link
                   href={linkFor(item)}
-                  className="surface-item flex items-center gap-3 p-3 duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lifted)]"
+                  className="flex items-center gap-3"
                 >
                   <div className="relative shrink-0">
                     <Avatar
@@ -177,7 +188,7 @@ export function ActivityFeed({
                     )}
                     <p className="text-[11px] text-muted">{timeAgo(item.at)}</p>
                   </div>
-                  {item.type === "rating" && item.score != null && (
+                  {(item.type === "rating" || item.type === "listen") && item.score != null && (
                     <ScoreBadge score={item.score} className="shrink-0" />
                   )}
                   {item.album?.cover && (
@@ -188,6 +199,10 @@ export function ActivityFeed({
                     />
                   )}
                 </Link>
+                {item.reactionTarget ? (
+                  <ReactionBar target={item.reactionTarget} initial={item.reactions ?? []} />
+                ) : null}
+                </div>
               </li>
             ))}
           </ul>

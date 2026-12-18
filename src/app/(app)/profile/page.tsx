@@ -153,6 +153,7 @@ export default async function ProfilePage() {
           <Link href="/lists" className="btn btn-outline text-sm">Lists</Link>
           <Link href="/charts" className="btn btn-outline text-sm">Charts</Link>
           <Link href="/recap" className="btn btn-outline text-sm">Monthly recap</Link>
+          <Link href="/recap/year" className="btn btn-outline text-sm">Year in music</Link>
           <Link href="/favourites" className="btn btn-outline text-sm">
             Favourite songs
           </Link>
@@ -163,6 +164,7 @@ export default async function ProfilePage() {
         <div className="space-y-6">
           <ProfileSettingsCard
             visibility={profile?.visibility ?? "friends"}
+            hideActivity={profile?.hide_activity === true}
             avatarUrl={profile?.avatar_url ?? null}
             displayName={profile?.display_name ?? null}
             email={user?.email ?? null}

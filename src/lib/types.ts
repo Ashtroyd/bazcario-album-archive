@@ -21,6 +21,8 @@ export interface Profile {
   display_name: string | null;
   avatar_url: string | null;
   visibility: Visibility;
+  /** Keep ratings and listens out of friends' feeds and notifications. */
+  hide_activity?: boolean;
   created_at: string;
 }
 

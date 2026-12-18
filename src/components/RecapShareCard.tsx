@@ -8,6 +8,10 @@ export type RecapCardData = {
   detail: string;
   highlights: { title: string; detail: string }[];
   extra?: string[];
+  /** Overrides for non-monthly cards (e.g. the year recap). */
+  title?: string;
+  kicker?: string;
+  footer?: string;
 };
 export function RecapShareCard({ data, variant }: { data: RecapCardData; variant: "backlog" | "album" }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -31,14 +35,14 @@ export function RecapShareCard({ data, variant }: { data: RecapCardData; variant
     };
     text(album ? "ALBUM ARCHIVE" : "Backlog.", 88, 115, 32, accent, true);
     const split = data.month.lastIndexOf(" ");
-    text(data.month.slice(split + 1) + " · MONTHLY RECAP", 88, 182, 24, muted);
-    text(data.month.slice(0, split), 88, 293, 100, ink, true);
+    text(data.kicker ?? data.month.slice(split + 1) + " · MONTHLY RECAP", 88, 182, 24, muted);
+    text(data.title ?? data.month.slice(0, split), 88, 293, 100, ink, true);
     text(String(data.count), 88, 438, 112, accent, true, 250);
     text(data.countLabel, 88 + Math.min(ctx.measureText(String(data.count)).width + 35, 270), 432, 34, ink, false, 590);
     text(data.detail, 88, 494, 28, muted);
     ctx.strokeStyle = "#dedbd3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(88, 542); ctx.lineTo(992, 542); ctx.stroke();
     text("THE HIGHLIGHTS", 88, 605, 24, accent, true);
-    if (!data.highlights.length) text("A quieter month. There’s more ahead.", 88, 700, 34, ink);
+    if (!data.highlights.length) text(data.title ? "Nothing scored here yet." : "A quieter month. There’s more ahead.", 88, 700, 34, ink);
     data.highlights.slice(0, 3).forEach((line, index) => {
       const y = 694 + index * 128;
       text(line.title, 88, y, 44, ink, true);
@@ -46,7 +50,7 @@ export function RecapShareCard({ data, variant }: { data: RecapCardData; variant
     });
     (data.extra ?? []).slice(0, 2).forEach((line, index) => text(line, 88, 1100 + index * 42, 27, muted));
     ctx.fillStyle = accent; ctx.fillRect(88, 1210, 904, 5);
-    text(album ? "Rated or revisited · latest saved scores" : "Recorded completions · public titles only", 88, 1270, 24, muted);
+    text(data.footer ?? (album ? "Rated or revisited · latest saved scores" : "Recorded completions · public titles only"), 88, 1270, 24, muted);
   }, [data, variant]);
 
   async function download() {

@@ -20,7 +20,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
   if (requests.length === 0 && items.length === 0) {
     return (
       <div className="card text-sm text-muted">
-        You&apos;re all caught up. Friend requests, comments, and comparisons will
+        You&apos;re all caught up. Friend requests, comments, reactions and comparisons will
         appear here.
       </div>
     );
@@ -56,7 +56,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
             {items.map((notification, index) => (
               <li key={notification.id} className="list-in" style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}>
                 <Link
-                  href={notification.kind !== "comment" && notification.album
+                  href={(notification.kind === "compare" || notification.kind === "disagree") && notification.album
                     ? `/album/${notification.album.id}/compare/${notification.actor.id}`
                     : notification.album ? `/album/${notification.album.id}` : "/"}
                   className={cn(
@@ -69,7 +69,9 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
                   <div className="relative shrink-0">
                     <Avatar url={notification.actor.avatar} name={notification.actor.name} size={36} />
                     <span className="absolute -right-1 -bottom-1 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-line bg-surface text-body">
-                      {notification.kind === "comment" ? <IconComment size={11} /> : <IconStar size={11} />}
+                      {notification.kind === "reaction" ? (
+                        <span aria-hidden className="text-[10px] leading-none">{notification.emoji}</span>
+                      ) : notification.kind === "comment" ? <IconComment size={11} /> : <IconStar size={11} />}
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
@@ -81,6 +83,8 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
                         ) : (
                           <>commented on <span className="font-medium">{notification.album?.title}</span></>
                         )
+                      ) : notification.kind === "reaction" ? (
+                        <>reacted {notification.emoji} to your {notification.reactedTo === "listen" ? "listen of" : "rating of"} <span className="font-medium">{notification.album?.title}</span></>
                       ) : notification.kind === "disagree" ? (
                         <>disagrees with you on <span className="font-medium">{notification.album?.title}</span> — you gave it {formatScore(notification.myScore)}</>
                       ) : (
@@ -90,7 +94,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
                     {notification.text ? <p className="truncate text-xs text-muted">&ldquo;{notification.text}&rdquo;</p> : null}
                     <p className="text-[11px] text-muted">{timeAgo(notification.at)}</p>
                   </div>
-                  {notification.kind !== "comment" && notification.score != null ? (
+                  {(notification.kind === "compare" || notification.kind === "disagree") && notification.score != null ? (
                     <ScoreBadge score={notification.score} className="shrink-0" />
                   ) : null}
                   {notification.album?.cover ? (

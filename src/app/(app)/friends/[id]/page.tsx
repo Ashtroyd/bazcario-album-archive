@@ -7,7 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { AlbumCard } from "@/components/AlbumCard";
 import { MonthlyFavoritesCard } from "@/components/MonthlyFavoritesCard";
 import { cn, formatScore } from "@/lib/utils";
-import { computeTasteMatch, matchColor } from "@/lib/tasteMatch";
+import { albumAgreement, computeTasteMatch, matchColor, matchWords, suggestFromFriend } from "@/lib/tasteMatch";
 import {
   formatMonthLabel,
   getMonthlyFavorites,
@@ -84,26 +84,26 @@ export default async function FriendProfilePage({
     if (r.overall_rating != null)
       myOverall.set(r.album_id, Number(r.overall_rating));
 
+  const myRatedIds = new Set((myRatingsData ?? []).map((r) => r.album_id as string));
   const sharedAlbums = rated.filter((r) => myOverall.has(r.album!.id));
-  let biggestSplit: {
-    title: string;
-    mine: number;
-    theirs: number;
-    diff: number;
-  } | null = null;
-  for (const r of sharedAlbums) {
-    const mineS = myOverall.get(r.album!.id)!;
-    const theirsS = r.overall_rating != null ? Number(r.overall_rating) : null;
-    if (theirsS == null) continue;
-    const diff = Math.abs(mineS - theirsS);
-    if (!biggestSplit || diff > biggestSplit.diff)
-      biggestSplit = {
+  const agreement = albumAgreement(
+    sharedAlbums
+      .filter((r) => r.overall_rating != null)
+      .map((r) => ({
+        albumId: r.album!.id,
         title: r.album!.title,
-        mine: mineS,
-        theirs: theirsS,
-        diff,
-      };
-  }
+        mine: myOverall.get(r.album!.id)!,
+        theirs: Number(r.overall_rating),
+      })),
+  );
+  const suggestions = areFriends
+    ? suggestFromFriend(
+        rated
+          .filter((r) => r.overall_rating != null)
+          .map((r) => ({ albumId: r.album!.id, title: r.album!.title, score: Number(r.overall_rating), album: r.album! })),
+        myRatedIds,
+      )
+    : [];
 
   let taste: { matchPct: number | null; sharedTracks: number } = {
     matchPct: null,
@@ -169,21 +169,55 @@ export default async function FriendProfilePage({
               </div>
             </div>
           )}
-          <div className="space-y-0.5 text-sm text-muted">
+          <div className="min-w-0 flex-1 space-y-1 text-sm text-muted">
+            {matchWords(taste.matchPct) ? (
+              <div className="font-medium text-ink">{matchWords(taste.matchPct)}</div>
+            ) : null}
             <div>
               {sharedAlbums.length} shared album
               {sharedAlbums.length === 1 ? "" : "s"}
             </div>
-            {biggestSplit && biggestSplit.diff > 0 && (
+            {agreement.closest ? (
               <div>
-                Biggest split:{" "}
-                <span className="text-body">{biggestSplit.title}</span> (
-                {formatScore(biggestSplit.mine)} vs{" "}
-                {formatScore(biggestSplit.theirs)})
+                Agree most on{" "}
+                <Link href={`/album/${agreement.closest.albumId}/compare/${id}`} className="text-body hover:underline">
+                  {agreement.closest.title}
+                </Link>{" "}
+                ({formatScore(agreement.closest.mine)} vs {formatScore(agreement.closest.theirs)})
               </div>
-            )}
+            ) : null}
+            {agreement.furthest ? (
+              <div>
+                Split most on{" "}
+                <Link href={`/album/${agreement.furthest.albumId}/compare/${id}`} className="text-body hover:underline">
+                  {agreement.furthest.title}
+                </Link>{" "}
+                ({formatScore(agreement.furthest.mine)} vs {formatScore(agreement.furthest.theirs)})
+              </div>
+            ) : null}
           </div>
         </div>
+      )}
+
+      {suggestions.length > 0 && (
+        <section className="space-y-2">
+          <div>
+            <h2 className="font-serif text-lg font-semibold text-ink">You&apos;d probably like</h2>
+            <p className="text-sm text-muted">
+              {profile.display_name ?? "Their"}
+              {profile.display_name ? "’s" : ""} highest scores that you haven&apos;t rated yet.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {suggestions.map((s) => (
+              <AlbumCard
+                key={s.albumId}
+                album={s.album}
+                rating={{ kind: "friend", score: s.score, name: profile.display_name, avatarUrl: profile.avatar_url }}
+              />
+            ))}
+          </div>
+        </section>
       )}
 
       {areFriends && monthlyPicks.length > 0 && (
