@@ -7,6 +7,8 @@ const song: Song = {
   id: "song-1",
   spotify_track_id: "1234567890123456789012",
   spotify_album_id: null,
+  apple_track_id: null,
+  apple_url: null,
   title: "A song",
   artist: "An artist",
   album_title: "An album",

@@ -60,6 +60,8 @@ export function SongRatingEditor({
     setMessage(null);
     startTransition(async () => {
       const result = await saveSongRating({
+        songId: song.songId,
+        appleTrackId: song.appleTrackId,
         spotifyTrackId: song.spotifyTrackId,
         rating: score,
         replayValue: next.replayValue,
@@ -110,12 +112,12 @@ export function SongRatingEditor({
         </div>
 
         <div className="col-span-2 flex items-center rounded-xl bg-ivory px-3 py-2 sm:col-span-1 sm:flex-col sm:justify-center sm:px-3">
-          <label htmlFor={`song-score-${song.spotifyTrackId}`} className="text-xs font-medium text-muted">
+          <label htmlFor={`song-score-${song.trackKey}`} className="text-xs font-medium text-muted">
             Score
           </label>
           <input
-            id={`song-score-${song.spotifyTrackId}`}
-            name={`score-${song.spotifyTrackId}`}
+            id={`song-score-${song.trackKey}`}
+            name={`score-${song.trackKey}`}
             type="number"
             min="0"
             max="10"
@@ -139,20 +141,20 @@ export function SongRatingEditor({
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          aria-controls={`song-details-${song.spotifyTrackId}`}
+          aria-controls={`song-details-${song.trackKey}`}
           className="btn btn-ghost -ml-2 min-h-11 px-2.5 py-1.5 text-xs sm:min-h-9"
         >
           {expanded ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
           {expanded ? "Hide details" : replayValue || notes ? "Edit details" : "Add details"}
         </button>
-        {song.spotifyUrl ? (
+        {song.listenUrl ? (
           <a
-            href={song.spotifyUrl}
+            href={song.listenUrl}
             target="_blank"
             rel="noreferrer"
             className="flex min-h-11 items-center rounded-full px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-ivory hover:text-accent sm:min-h-9"
           >
-            Open in Spotify ↗
+            Open in {song.listenLabel ?? "player"} ↗
           </a>
         ) : null}
         <span role="status" aria-live="polite" className={`ml-auto text-xs ${message && message !== "Saved" ? "text-accent" : "text-muted"}`}>
@@ -171,7 +173,7 @@ export function SongRatingEditor({
       </div>
 
       {expanded ? (
-        <div id={`song-details-${song.spotifyTrackId}`} className="animate-context-in">
+        <div id={`song-details-${song.trackKey}`} className="animate-context-in">
           <div className="space-y-4 pt-4">
             <fieldset>
               <legend className="label">Replay value</legend>
@@ -201,7 +203,7 @@ export function SongRatingEditor({
             <label className="block">
               <span className="label">Listening note</span>
               <textarea
-                name={`notes-${song.spotifyTrackId}`}
+                name={`notes-${song.trackKey}`}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 onBlur={() => {

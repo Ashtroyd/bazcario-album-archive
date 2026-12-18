@@ -11,7 +11,7 @@ import type { SongWithMyRating } from "@/lib/types";
 import {
   fromRating,
   fromSearch,
-  type SpotifySong,
+  type SearchSong,
   type EditableSong,
   type RemovedSong,
   type RemovalNotice,
@@ -21,7 +21,7 @@ import { SongRatingEditor } from "@/components/song-ratings/SongRatingEditor";
 export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SpotifySong[]>([]);
+  const [results, setResults] = useState<SearchSong[]>([]);
   const [draft, setDraft] = useState<EditableSong | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -112,13 +112,13 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
           `/api/single-songs/search?q=${encodeURIComponent(value)}`,
           { signal: controller.signal },
         );
-        const body = (await response.json()) as { results?: SpotifySong[]; error?: string };
+        const body = (await response.json()) as { results?: SearchSong[]; error?: string };
         if (!response.ok) throw new Error(body.error ?? "Search failed");
         setResults(body.results ?? []);
       } catch (error) {
         if ((error as Error).name !== "AbortError") {
           setResults([]);
-          setSearchError("Could not search Spotify right now.");
+          setSearchError("Could not search Apple Music right now.");
         }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
@@ -126,7 +126,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
     }, 300);
   }
 
-  function choose(song: SpotifySong) {
+  function choose(song: SearchSong) {
     setDraft(fromSearch(song));
     setQuery("");
     setResults([]);
@@ -144,7 +144,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
   return (
     <div className="space-y-5">
       <div className="relative">
-        <label htmlFor="single-song-search" className="label">Find a song on Spotify</label>
+        <label htmlFor="single-song-search" className="label">Find a song</label>
         <input
           id="single-song-search"
           value={query}
@@ -154,7 +154,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
           className="input pr-24"
         />
         <span className="pointer-events-none absolute top-9 right-3 text-xs text-muted">
-          {searching ? "Searching…" : "Spotify"}
+          {searching ? "Searching…" : "Apple Music"}
         </span>
         {results.length > 0 ? (
           <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-line bg-surface p-1 shadow-[0_16px_36px_rgba(38,37,33,0.18)]">
@@ -168,7 +168,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
                   <CoverImage url={song.coverUrl} alt="" className="h-11 w-11 shrink-0 rounded-lg" />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-ink">{song.title}</span>
-                    <span className="block truncate text-xs text-muted">{song.artist} · {song.albumTitle}</span>
+                    <span className="block truncate text-xs text-muted">{song.artist}{song.albumTitle ? ` · ${song.albumTitle}` : ""}</span>
                   </span>
                 </button>
               </li>
@@ -178,7 +178,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
         {searchError ? <p role="status" className="mt-1 text-xs text-accent">{searchError}</p> : null}
       </div>
 
-      {draft ? <SongRatingEditor key={draft.spotifyTrackId} song={draft} isNew onCancel={() => setDraft(null)} /> : null}
+      {draft ? <SongRatingEditor key={draft.trackKey} song={draft} isNew onCancel={() => setDraft(null)} /> : null}
 
       {displayedSongs.length === 0 && !draft ? (
         <div className="card text-center text-sm text-muted">

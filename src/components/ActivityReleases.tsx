@@ -1,37 +1,69 @@
+import { AppleMusicReview, type ReviewItem } from "@/components/AppleMusicReview";
 import { ArtistFollowSearch } from "@/components/ArtistFollowSearch";
 import { CoverImage } from "@/components/CoverImage";
 import { FollowedArtistsList } from "@/components/FollowedArtistsList";
+import { matchArtist, searchAppleArtists } from "@/lib/appleMusic";
 import { createClient } from "@/lib/supabase/server";
-import type { ArtistRelease } from "@/lib/types";
+import type { ArtistRelease, FollowSource } from "@/lib/types";
 import { formatDate, isWithinDays } from "@/lib/utils";
 
 const NEW_WINDOW_DAYS = 14;
+
+type FollowRow = {
+  id: string;
+  spotify_artist_id: string | null;
+  apple_artist_id: string | null;
+  source: FollowSource;
+  name: string;
+};
+
+async function reviewItems(follows: FollowRow[]): Promise<ReviewItem[]> {
+  const unreviewed = follows.filter((f) => f.source === "spotify");
+  return Promise.all(
+    unreviewed.map(async (f) => {
+      try {
+        return { followId: f.id, name: f.name, match: matchArtist(f.name, await searchAppleArtists(f.name, 5)) };
+      } catch (error) {
+        console.error("Apple Music artist lookup failed", error);
+        return { followId: f.id, name: f.name, match: null };
+      }
+    }),
+  );
+}
 
 export async function ActivityReleases({ userId }: { userId: string }) {
   const supabase = await createClient();
   const { data: follows } = await supabase
     .from("followed_artists")
-    .select("id, spotify_artist_id, name")
+    .select("id, spotify_artist_id, apple_artist_id, source, name")
     .eq("user_id", userId)
     .order("name");
 
-  const artists = follows ?? [];
-  const spotifyIds = artists.map((artist) => artist.spotify_artist_id);
-  let releases: ArtistRelease[] = [];
+  const artists = (follows ?? []) as FollowRow[];
+  const spotifyIds = artists.flatMap((a) => (a.spotify_artist_id ? [a.spotify_artist_id] : []));
+  const appleIds = artists.flatMap((a) => (a.apple_artist_id ? [a.apple_artist_id] : []));
+  const filters = [
+    spotifyIds.length > 0 ? `spotify_artist_id.in.(${spotifyIds.join(",")})` : null,
+    appleIds.length > 0 ? `apple_artist_id.in.(${appleIds.join(",")})` : null,
+  ].filter(Boolean);
 
-  if (spotifyIds.length > 0) {
-    const { data } = await supabase
-      .from("artist_releases")
-      .select("*")
-      .in("spotify_artist_id", spotifyIds)
-      .order("release_date", { ascending: false, nullsFirst: false })
-      .limit(50);
-    releases = (data ?? []) as ArtistRelease[];
-  }
+  const [releaseResult, review] = await Promise.all([
+    filters.length > 0
+      ? supabase
+          .from("artist_releases")
+          .select("*")
+          .or(filters.join(","))
+          .order("release_date", { ascending: false, nullsFirst: false })
+          .limit(50)
+      : Promise.resolve({ data: [] }),
+    reviewItems(artists),
+  ]);
+  const releases = (releaseResult.data ?? []) as ArtistRelease[];
 
   return (
     <div className="space-y-6">
-      <ArtistFollowSearch followedIds={spotifyIds} />
+      <ArtistFollowSearch followedIds={appleIds} />
+      <AppleMusicReview items={review} />
       <FollowedArtistsList artists={artists} />
       <section className="space-y-2">
         <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Releases</h2>

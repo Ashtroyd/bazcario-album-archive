@@ -3,14 +3,22 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getAppleSong, sameSong } from "@/lib/appleMusic";
 import { getSpotifyTrack } from "@/lib/spotify";
 import type { ReplayValue } from "@/lib/types";
 
 const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
+const APPLE_ID = /^[0-9]{1,20}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REPLAY_VALUES = new Set<ReplayValue>(["Low", "Medium", "High", "Very High"]);
 
 export type SaveSongRatingInput = {
-  spotifyTrackId: string;
+  /** Set for a song already in the catalog: no lookup needed. */
+  songId?: string | null;
+  /** Apple Music track id, for a new song found in search. */
+  appleTrackId?: string | null;
+  /** Spotify track id, kept for older songs and the Spotify extension. */
+  spotifyTrackId?: string | null;
   rating: number;
   replayValue: ReplayValue | null;
   notes: string | null;
@@ -23,6 +31,107 @@ export type RestoreSongRatingInput = {
   notes: string | null;
 };
 
+type Admin = ReturnType<typeof createAdminClient>;
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Find or create the catalog row for an Apple Music track. */
+async function songIdForApple(admin: Admin, appleTrackId: string, userId: string): Promise<string> {
+  const { data: byId } = await admin
+    .from("songs")
+    .select("id")
+    .eq("apple_track_id", appleTrackId)
+    .maybeSingle();
+  if (byId?.id) return byId.id as string;
+
+  const track = await getAppleSong(appleTrackId);
+  if (!track) throw new Error("Apple Music track not found");
+
+  // Reuse a song already saved from Spotify (same title and artist) instead of duplicating it.
+  const { data: candidates } = await admin
+    .from("songs")
+    .select("id, title, artist, apple_track_id")
+    .ilike("artist", escapeLike(track.artist))
+    .is("apple_track_id", null)
+    .limit(50);
+  const same = (candidates ?? []).find((row) => sameSong(row as { title: string; artist: string }, track));
+  if (same) {
+    await admin
+      .from("songs")
+      .update({ apple_track_id: track.id, apple_url: track.appleUrl })
+      .eq("id", same.id)
+      .is("apple_track_id", null);
+    return same.id as string;
+  }
+
+  const { data: inserted, error } = await admin
+    .from("songs")
+    .upsert(
+      {
+        apple_track_id: track.id,
+        apple_url: track.appleUrl,
+        title: track.title,
+        artist: track.artist,
+        album_title: track.albumTitle,
+        cover_image_url: track.coverUrl,
+        release_date: track.releaseDate,
+        duration_ms: track.durationMs,
+        created_by: userId,
+      },
+      { onConflict: "apple_track_id", ignoreDuplicates: true },
+    )
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (inserted?.id) return inserted.id as string;
+  const { data: existing } = await admin
+    .from("songs")
+    .select("id")
+    .eq("apple_track_id", track.id)
+    .single();
+  if (!existing?.id) throw new Error("Song catalog insert failed");
+  return existing.id as string;
+}
+
+/** Find or create the catalog row for a Spotify track (older songs). */
+async function songIdForSpotify(admin: Admin, spotifyTrackId: string, userId: string): Promise<string> {
+  const { data: byId } = await admin
+    .from("songs")
+    .select("id")
+    .eq("spotify_track_id", spotifyTrackId)
+    .maybeSingle();
+  if (byId?.id) return byId.id as string;
+
+  const track = await getSpotifyTrack(spotifyTrackId);
+  const { data: song, error } = await admin
+    .from("songs")
+    .upsert(
+      {
+        spotify_track_id: track.id,
+        spotify_album_id: track.albumId,
+        title: track.title,
+        artist: track.artist,
+        album_title: track.albumTitle,
+        cover_image_url: track.coverUrl,
+        spotify_url: track.spotifyUrl,
+        release_date: track.releaseDate,
+        duration_ms: track.durationMs,
+        created_by: userId,
+      },
+      { onConflict: "spotify_track_id", ignoreDuplicates: true },
+    )
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (song?.id) return song.id as string;
+  const { data: existing } = await admin
+    .from("songs")
+    .select("id")
+    .eq("spotify_track_id", track.id)
+    .single();
+  if (!existing?.id) throw new Error("Song catalog insert failed");
+  return existing.id as string;
+}
+
 export async function saveSongRating(
   input: SaveSongRatingInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -34,8 +143,17 @@ export async function saveSongRating(
 
   const rating = Number(input.rating);
   const notes = input.notes?.trim() || null;
-  if (!SPOTIFY_ID.test(input.spotifyTrackId)) {
-    return { ok: false, error: "This Spotify song is invalid." };
+  const songIdInput = input.songId || null;
+  const appleTrackId = input.appleTrackId || null;
+  const spotifyTrackId = input.spotifyTrackId || null;
+  if (songIdInput && !UUID.test(songIdInput)) {
+    return { ok: false, error: "This song is invalid." };
+  }
+  if (!songIdInput && appleTrackId && !APPLE_ID.test(appleTrackId)) {
+    return { ok: false, error: "This Apple Music song is invalid." };
+  }
+  if (!songIdInput && !appleTrackId && (!spotifyTrackId || !SPOTIFY_ID.test(spotifyTrackId))) {
+    return { ok: false, error: "This song is invalid." };
   }
   if (!Number.isFinite(rating) || rating < 0 || rating > 10) {
     return { ok: false, error: "Use a score from 0 to 10." };
@@ -48,38 +166,17 @@ export async function saveSongRating(
   }
 
   try {
-    const track = await getSpotifyTrack(input.spotifyTrackId);
-    const admin = createAdminClient();
-    const { data: song, error: songError } = await admin
-      .from("songs")
-      .upsert(
-        {
-          spotify_track_id: track.id,
-          spotify_album_id: track.albumId,
-          title: track.title,
-          artist: track.artist,
-          album_title: track.albumTitle,
-          cover_image_url: track.coverUrl,
-          spotify_url: track.spotifyUrl,
-          release_date: track.releaseDate,
-          duration_ms: track.durationMs,
-          created_by: user.id,
-        },
-        { onConflict: "spotify_track_id", ignoreDuplicates: true },
-      )
-      .select("id")
-      .maybeSingle();
-
-    let songId = song?.id as string | undefined;
-    if (!songId && !songError) {
-      const { data: existing } = await admin
-        .from("songs")
-        .select("id")
-        .eq("spotify_track_id", track.id)
-        .single();
-      songId = existing?.id as string | undefined;
+    let songId: string;
+    if (songIdInput) {
+      const { data: existing } = await supabase.from("songs").select("id").eq("id", songIdInput).maybeSingle();
+      if (!existing?.id) return { ok: false, error: "This song is no longer in the catalog." };
+      songId = existing.id as string;
+    } else {
+      const admin = createAdminClient();
+      songId = appleTrackId
+        ? await songIdForApple(admin, appleTrackId, user.id)
+        : await songIdForSpotify(admin, spotifyTrackId as string, user.id);
     }
-    if (songError || !songId) throw songError ?? new Error("Song catalog insert failed");
 
     const { error: ratingError } = await supabase.from("song_ratings").upsert(
       {

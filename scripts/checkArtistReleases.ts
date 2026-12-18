@@ -12,11 +12,8 @@ import { createAdminClient } from "../src/lib/supabase/admin";
 
 checkArtistReleases(createAdminClient())
   .then(({ artists, added, failures, pausedUntil, skipped }) => {
-    if (skipped) {
-      console.log(`Skipped: Spotify rate limit pause until ${pausedUntil}.`);
-      return;
-    }
-    if (pausedUntil) console.warn(`Spotify rate limit hit; paused until ${pausedUntil}.`);
+    if (skipped) console.log(`Spotify checks skipped: rate limit pause until ${pausedUntil}.`);
+    else if (pausedUntil) console.warn(`Spotify rate limit hit; paused until ${pausedUntil}.`);
     for (const failure of failures) console.error(failure);
     console.log(
       `Artist release check complete (${artists} artist${artists === 1 ? "" : "s"}, ${added} new).`,

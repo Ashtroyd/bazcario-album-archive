@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { searchTracks } from "@/lib/spotify";
+import { searchAppleSongs } from "@/lib/appleMusic";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -12,9 +12,9 @@ export async function GET(request: Request) {
   if (query.trim().length < 2) return Response.json({ results: [] });
 
   try {
-    return Response.json({ results: await searchTracks(query) });
+    return Response.json({ results: await searchAppleSongs(query) });
   } catch (error) {
-    console.error("Spotify song search failed", error);
+    console.error("Apple Music song search failed", error);
     return Response.json({ error: "Song search is unavailable right now." }, { status: 502 });
   }
 }

@@ -1,11 +1,35 @@
 import "server-only";
 
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { sameSong } from "@/lib/appleMusic";
 import { getSpotifyTrack } from "@/lib/spotify";
 import type { ReplayValue } from "@/lib/types";
 import type { ExtensionRatingInput } from "@/lib/extension/ratings";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
+type SpotifyTrack = Awaited<ReturnType<typeof getSpotifyTrack>>;
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Link a song first saved from Apple Music (same title and artist) instead of duplicating it. */
+async function reuseAppleSong(admin: AdminClient, track: SpotifyTrack): Promise<string | null> {
+  const { data: candidates } = await admin
+    .from("songs")
+    .select("id, title, artist")
+    .ilike("artist", escapeLike(track.artist))
+    .is("spotify_track_id", null)
+    .limit(50);
+  const same = (candidates ?? []).find((row) => sameSong(row as { title: string; artist: string }, track));
+  if (!same) return null;
+  const { data: linked } = await admin
+    .from("songs")
+    .update({ spotify_track_id: track.id, spotify_album_id: track.albumId, spotify_url: track.spotifyUrl })
+    .eq("id", same.id)
+    .is("spotify_track_id", null)
+    .select("id")
+    .maybeSingle();
+  return linked?.id ? String(linked.id) : null;
+}
 
 export async function getExtensionSongRating(
   admin: AdminClient,
@@ -62,8 +86,9 @@ export async function saveExtensionSongRating(
   }
 
   let songId = existing.status === "ready" ? existing.song.id : null;
-  if (!songId) {
-    const track = await getSpotifyTrack(spotifyTrackId);
+  const track = songId ? null : await getSpotifyTrack(spotifyTrackId);
+  if (track) songId = await reuseAppleSong(admin, track);
+  if (!songId && track) {
     const { data: created, error } = await admin
       .from("songs")
       .upsert(
