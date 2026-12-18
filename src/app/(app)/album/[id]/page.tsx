@@ -390,9 +390,14 @@ export default async function AlbumDetailPage({
         {/* Friends who also rated */}
         {others.length > 0 && (
           <section>
-            <h2 className="mb-2 text-[13px] font-medium text-muted">
-              Also rated by
-            </h2>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 className="text-[13px] font-medium text-muted">Also rated by</h2>
+              {others.length >= 2 ? (
+                <Link href={`/album/${id}/group`} className="text-sm text-accent hover:underline">
+                  Compare as a group →
+                </Link>
+              ) : null}
+            </div>
             <div className="flex flex-wrap gap-2">
               {others.map((o) => (
                 <Link
