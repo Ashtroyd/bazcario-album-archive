@@ -99,7 +99,11 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
         ) : null}
         {item.match !== null ? (
           <button type="button" disabled={pending} onClick={keep} className="btn btn-ghost text-xs">
-            {item.match.status === "not_found" ? "Keep on Spotify" : "None of these, keep Spotify"}
+            {item.match.status === "not_found"
+              ? "Keep on Spotify"
+              : item.match.status === "matched"
+                ? "Not this one, keep Spotify"
+                : "None of these, keep Spotify"}
           </button>
         ) : null}
         {pending ? <span className="text-xs text-muted">Saving…</span> : null}
