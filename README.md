@@ -35,6 +35,19 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
   visible score disagreements with accepted friends. Download a PNG without
   notes or friends’ names from Home or Profile. Months use UTC; recaps are
   live summaries, not frozen historical snapshots.
+- **Year in music** — `/recap/year?year=2026` or `?year=all`: top albums,
+  rating age (score-weighted average release year), kindest and toughest
+  months, most-rated genre, an activity heat map with your longest streak, and
+  your biggest disagreement with a friend. Shareable PNG card.
+- **Friends' activity** — Home and Activity → Friends show friends' ratings,
+  listens, comments and added albums. React to a rating or listen with one of
+  six emoji; reactions show up in the owner's notifications. Profile → Edit has
+  **Hide my activity**, which keeps your ratings, listens and added albums out
+  of friends' feeds and notifications.
+- **Taste match** — a friend's profile explains the match (the albums you agree
+  and split on most) and suggests their top-scored albums you haven't rated.
+- **Group compare** — `/album/[id]/group`: you and up to 8 friends side by
+  side, per track, with the most divisive and most agreed-on tracks.
 - **Library** — grid with search (title/artist) and filter/sort by genre, year,
   and your score.
 - **Listening queue** — private Want to listen / Listening lists, with Save for

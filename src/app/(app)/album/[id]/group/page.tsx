@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
+import { GroupTable } from "@/components/compare/GroupTable";
 import { CoverImage } from "@/components/CoverImage";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import {
@@ -14,7 +15,7 @@ import {
 import { getAlbumHeading, titled } from "@/lib/page-metadata";
 import { averageScore } from "@/lib/scoreTier";
 import { createClient } from "@/lib/supabase/server";
-import { cn, formatScore, scoreColor } from "@/lib/utils";
+import { cn, formatScore } from "@/lib/utils";
 import type { Album, Track } from "@/lib/types";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -197,70 +198,7 @@ export default async function GroupComparePage({
             </div>
           </div>
 
-          <div className="surface-panel overflow-x-auto">
-            <table className="w-full min-w-max border-collapse text-sm">
-              <caption className="sr-only">Track scores for {album.title}, by person</caption>
-              <thead>
-                <tr className="border-b border-line">
-                  <th scope="col" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left text-xs font-medium text-muted">
-                    Track
-                  </th>
-                  {columns.map((c) => (
-                    <th key={c.id} scope="col" className="px-2 py-2 text-center font-medium">
-                      <div className="flex flex-col items-center gap-1">
-                        <Avatar url={c.avatar} name={c.name} size={26} />
-                        <span className="max-w-16 truncate text-[11px] text-body" title={c.name}>
-                          {c.name}
-                        </span>
-                      </div>
-                    </th>
-                  ))}
-                  <th scope="col" className="px-3 py-2 text-center text-xs font-medium text-muted">
-                    Avg
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr
-                    key={r.id}
-                    className={cn(
-                      "border-b border-line last:border-0",
-                      r.id === divisive?.id && "bg-accent-soft/60",
-                    )}
-                  >
-                    <th scope="row" className="sticky left-0 z-10 max-w-44 bg-surface px-3 py-2 text-left font-normal sm:max-w-72">
-                      <span className="mr-1.5 text-xs text-muted tabular-nums">{r.order}</span>
-                      <span className="text-ink">{r.name}</span>
-                    </th>
-                    {r.scores.map((s, i) => (
-                      <td key={columns[i].id} className={cn("px-2 py-2 text-center tabular-nums", scoreColor(s))}>
-                        {s != null ? formatScore(s) : <span className="text-muted">–</span>}
-                      </td>
-                    ))}
-                    <td className={cn("px-3 py-2 text-center font-semibold tabular-nums", scoreColor(r.average))}>
-                      {r.average != null ? formatScore(r.average) : <span className="text-muted">–</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-line">
-                  <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left text-xs font-semibold text-muted uppercase">
-                    Album score
-                  </th>
-                  {overall.map((s, i) => (
-                    <td key={columns[i].id} className={cn("px-2 py-2 text-center font-semibold tabular-nums", scoreColor(s))}>
-                      {s != null ? formatScore(s) : <span className="text-muted">–</span>}
-                    </td>
-                  ))}
-                  <td className={cn("px-3 py-2 text-center font-bold tabular-nums", scoreColor(groupAverage))}>
-                    {groupAverage != null ? formatScore(groupAverage) : "–"}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+          <GroupTable caption={`Track scores for ${album.title}, by person`} columns={columns} rows={rows} overall={overall} groupAverage={groupAverage} highlightId={divisive?.id ?? null} />
           {mine == null ? (
             <p className="text-sm text-muted">
               You haven&apos;t rated this album yet.{" "}
