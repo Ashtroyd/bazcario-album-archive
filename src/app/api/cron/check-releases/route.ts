@@ -28,7 +28,13 @@ async function handle(request: Request) {
   }
   try {
     const result = await checkArtistReleases(createAdminClient());
-    if (result.failures.length) console.error("Release check failures:", result.failures);
+    if (result.skipped) {
+      console.info(`Release check skipped: Spotify paused until ${result.pausedUntil}`);
+    } else if (result.pausedUntil) {
+      console.warn(`Spotify rate limit hit; pausing release checks until ${result.pausedUntil}`, result.failures);
+    } else if (result.failures.length) {
+      console.error("Release check failures:", result.failures);
+    }
     return NextResponse.json(result);
   } catch (err) {
     console.error("Release check failed:", err);
