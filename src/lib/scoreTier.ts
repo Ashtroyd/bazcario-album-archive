@@ -1,0 +1,46 @@
+/**
+ * Word labels for 0–10 scores. A bare "7.43" says little at a glance; a word
+ * next to it ("Good") makes the number readable and keeps the scale honest.
+ */
+export const SCORE_TIERS = [
+  { min: 9, label: "Essential" },
+  { min: 8, label: "Great" },
+  { min: 7, label: "Good" },
+  { min: 6, label: "Decent" },
+  { min: 5, label: "Mixed" },
+  { min: 3, label: "Weak" },
+  { min: 0, label: "Poor" },
+] as const;
+
+export type ScoreTier = (typeof SCORE_TIERS)[number]["label"];
+
+export function scoreTier(score: number | null | undefined): ScoreTier | null {
+  if (score == null || Number.isNaN(score)) return null;
+  // Round to the two decimals that are shown, so 8.999 reads as "Essential" 9.
+  const shown = Math.round(score * 100) / 100;
+  return SCORE_TIERS.find((t) => shown >= t.min)?.label ?? null;
+}
+
+/** An album is a draft until every track has a score. */
+export function ratingProgress(rated: number, total: number) {
+  return {
+    rated,
+    total,
+    complete: total > 0 && rated >= total,
+    label: `${rated} of ${total} track${total === 1 ? "" : "s"} rated`,
+  };
+}
+
+/** Average of the scores present; null when there are none. */
+export function averageScore(scores: (number | null | undefined)[]): number | null {
+  const present = scores.filter((s): s is number => s != null && !Number.isNaN(s));
+  if (present.length === 0) return null;
+  return Math.round((present.reduce((a, b) => a + b, 0) / present.length) * 100) / 100;
+}
+
+/** "+½" on a whole score, or back down to the whole score on a half. */
+export function toggleHalf(score: number): number {
+  const whole = Math.floor(score);
+  if (score - whole >= 0.5) return whole;
+  return Math.min(10, whole + 0.5);
+}

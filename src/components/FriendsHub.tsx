@@ -60,7 +60,7 @@ export function FriendsHub({ data, friendCount, unavailable = false, savedQueue 
           {data.recent.map((entry) => <div key={`${entry.person.id}:${entry.album.id}`} className="flex items-center gap-3 p-3 sm:p-4">
             <Link href={`/friends/${entry.person.id}`} aria-label={`View ${entry.person.name}`} className="shrink-0"><Avatar url={entry.person.avatar} name={entry.person.name} size={34} /></Link>
             <div className="min-w-0 flex-1"><p className="truncate text-xs text-muted"><Link href={`/friends/${entry.person.id}`} className="font-medium text-ink hover:underline">{entry.person.name}</Link> rated</p><Link href={`/album/${entry.album.id}`} className="block truncate text-sm font-medium text-ink hover:underline">{entry.album.title}</Link><time dateTime={entry.at} className="text-xs text-muted">{timeAgo(entry.at)}</time></div>
-            <ScoreBadge score={entry.score} className="shrink-0 text-lg" />
+            <ScoreBadge tier score={entry.score} className="shrink-0 text-lg" />
           </div>)}
         </div> : <p className="rounded-xl bg-ivory/60 p-5 text-sm leading-relaxed text-muted">Shared ratings will show up here. Private ratings stay private.</p>}
       </section>

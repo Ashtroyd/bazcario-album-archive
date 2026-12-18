@@ -16,6 +16,7 @@ import { ListeningQueueControl } from "@/components/ListeningQueueControl";
 import type { QueueStatus } from "@/lib/listening-queue";
 import { IconHeart, IconMoon } from "@/components/icons";
 import { formatDate, formatScore } from "@/lib/utils";
+import { averageScore, ratingProgress, scoreTier } from "@/lib/scoreTier";
 import type {
   Album,
   CoverColors,
@@ -167,6 +168,17 @@ export default async function AlbumDetailPage({
     };
   });
 
+  const progress = ratingProgress(
+    tableTracks.filter((t) => t.rating != null).length,
+    tableTracks.length,
+  );
+  const friendScores = others
+    .map((o) => (o.overall_rating != null ? Number(o.overall_rating) : null))
+    .filter((s): s is number => s != null);
+  const friendAverage = averageScore(friendScores);
+  const myOverall =
+    myRating?.overall_rating != null ? Number(myRating.overall_rating) : null;
+
   const isOwner = a.created_by === user!.id;
   const isInMyLibrary = myRating !== null || myTrackRatings.length > 0;
   const favName = tracks.find((t) => t.id === myRating?.favorite_track_id)?.name;
@@ -254,13 +266,19 @@ export default async function AlbumDetailPage({
           </div>
 
           <div className="mt-5">
-            {myRating?.overall_rating != null ? (
+            {myOverall != null ? (
               <>
                 <div
                   className="text-5xl font-bold tabular-nums"
                   style={{ color: accent }}
                 >
-                  {formatScore(Number(myRating.overall_rating))}
+                  {formatScore(myOverall)}
+                </div>
+                <div
+                  className="mt-0.5 text-base font-semibold"
+                  style={{ color: heroText }}
+                >
+                  {scoreTier(myOverall)}
                 </div>
                 <div
                   className="text-[10px] tracking-widest uppercase"
@@ -268,10 +286,29 @@ export default async function AlbumDetailPage({
                 >
                   Your overall
                 </div>
+                {!progress.complete && (
+                  <div
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full border bg-black/15 px-2.5 py-0.5 text-xs"
+                    style={chipStyle}
+                  >
+                    <span className="font-semibold">Draft</span>
+                    <span style={{ opacity: 0.8 }}>· {progress.label}</span>
+                  </div>
+                )}
               </>
             ) : (
               <div className="text-sm" style={{ color: heroText, opacity: 0.6 }}>
                 Not rated yet — rate the tracks below
+              </div>
+            )}
+            {friendAverage != null && (
+              <div
+                className="mt-3 text-sm tabular-nums"
+                style={{ color: heroText, opacity: 0.8 }}
+              >
+                Friends: <span className="font-semibold">{formatScore(friendAverage)}</span>{" "}
+                {scoreTier(friendAverage)} ({friendScores.length}{" "}
+                {friendScores.length === 1 ? "friend" : "friends"})
               </div>
             )}
           </div>
@@ -335,6 +372,7 @@ export default async function AlbumDetailPage({
                     {o.profiles?.display_name ?? "Friend"}
                   </span>
                   <ScoreBadge
+                    tier
                     score={
                       o.overall_rating != null ? Number(o.overall_rating) : null
                     }

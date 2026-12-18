@@ -84,6 +84,11 @@ export function TrackRatingTable({
           </div>
         </div>
       </div>
+      <p className="-mt-2 mb-3 hidden text-xs text-muted sm:block">
+        Type a score and press <kbd className="font-sans font-semibold">Enter</kbd> to
+        jump to the next track (<kbd className="font-sans font-semibold">Shift</kbd>+
+        <kbd className="font-sans font-semibold">Enter</kbd> goes back).
+      </p>
       <div className="space-y-2">
         {tracks.map((t) => (
           <div key={t.id} id={`track-${t.id}`} className="scroll-mt-20">
