@@ -66,8 +66,10 @@ export interface TrackRating {
 
 export interface Song {
   id: string;
-  spotify_track_id: string;
+  spotify_track_id: string | null;
   spotify_album_id: string | null;
+  apple_track_id: string | null;
+  apple_url: string | null;
   title: string;
   artist: string;
   album_title: string | null;
@@ -120,19 +122,26 @@ export interface Comment {
   created_at: string;
 }
 
+export type FollowSource = "spotify" | "apple" | "spotify_kept";
+
 export interface FollowedArtist {
   id: string;
   user_id: string;
-  spotify_artist_id: string;
+  spotify_artist_id: string | null;
+  apple_artist_id: string | null;
+  /** spotify = not yet reviewed for Apple Music; spotify_kept = user chose to keep Spotify. */
+  source: FollowSource;
   name: string;
   created_at: string;
 }
 
 export interface ArtistRelease {
   id: string;
-  spotify_artist_id: string;
+  spotify_artist_id: string | null;
+  apple_artist_id: string | null;
   artist_name: string;
-  spotify_album_id: string;
+  spotify_album_id: string | null;
+  apple_collection_id: string | null;
   title: string;
   album_type: string | null;
   release_date: string | null;

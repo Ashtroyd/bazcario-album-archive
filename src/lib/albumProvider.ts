@@ -26,7 +26,7 @@ export type SongSuggestion = {
 };
 
 /** Upgrade iTunes artwork (e.g. .../100x100bb.jpg → .../600x600bb.jpg). */
-function hiRes(art: string | undefined | null): string | null {
+export function hiRes(art: string | undefined | null): string | null {
   if (!art) return null;
   return normalizeTrustedCoverUrl(
     art.replace(/\/\d+x\d+bb\./, "/600x600bb."),
@@ -40,7 +40,7 @@ function yearOf(releaseDate: string | undefined | null): number | null {
 }
 
 /** Trim verbose iTunes suffixes: "X - The 2nd Album", "X - EP", "X (Deluxe)". */
-function cleanTitle(title: string | undefined | null): string {
+export function cleanTitle(title: string | undefined | null): string {
   const raw = String(title ?? "").trim();
   const cleaned = raw
     .replace(

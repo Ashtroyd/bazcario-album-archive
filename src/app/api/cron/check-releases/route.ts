@@ -29,7 +29,7 @@ async function handle(request: Request) {
   try {
     const result = await checkArtistReleases(createAdminClient());
     if (result.skipped) {
-      console.info(`Release check skipped: Spotify paused until ${result.pausedUntil}`);
+      console.info(`Spotify release checks skipped: paused until ${result.pausedUntil} (Apple Music checks ran)`);
     } else if (result.pausedUntil) {
       console.warn(`Spotify rate limit hit; pausing release checks until ${result.pausedUntil}`, result.failures);
     } else if (result.failures.length) {

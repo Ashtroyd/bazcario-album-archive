@@ -10,9 +10,11 @@ import { Avatar } from "@/components/Avatar";
 
 const regionNames = typeof Intl.DisplayNames !== "undefined" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 
-function formatMeta(meta: ArtistSearchResult["meta"]): string | null {
-  if (!meta) return null;
+function formatMeta(a: ArtistSearchResult): string | null {
+  const meta = a.meta;
   const parts: string[] = [];
+  if (a.genre) parts.push(a.genre);
+  if (!meta) return parts.length > 0 ? parts.join(" · ") : null;
   if (meta.type) parts.push(meta.type);
   const country = meta.country ? (regionNames?.of(meta.country) ?? meta.country) : null;
   if (country) parts.push(country);
@@ -41,7 +43,7 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
     setFollowed((prev) => new Set(prev).add(a.id));
     startFollow(async () => {
       const fd = new FormData();
-      fd.set("spotify_artist_id", a.id);
+      fd.set("apple_artist_id", a.id);
       fd.set("name", a.name);
       await followArtist(fd);
     });
@@ -54,7 +56,8 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search for an artist…"
+          placeholder="Search Apple Music for an artist…"
+          aria-label="Search Apple Music for an artist"
           className="input"
         />
         <button
@@ -74,13 +77,23 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
         <ul className="space-y-2">
           {results.map((a) => {
             const isFollowed = followed.has(a.id);
-            const meta = formatMeta(a.meta);
+            const meta = formatMeta(a);
             return (
               <li key={a.id} className="flex items-center gap-3">
-                <Avatar url={a.imageUrl} name={a.name} size={44} />
+                <Avatar url={null} name={a.name} size={44} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">{a.name}</p>
                   {meta && <p className="truncate text-xs text-muted">{meta}</p>}
+                  {a.url && (
+                    <a
+                      href={a.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-accent hover:underline"
+                    >
+                      Check on Apple Music ↗
+                    </a>
+                  )}
                 </div>
                 <button
                   type="button"
