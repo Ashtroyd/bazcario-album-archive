@@ -5,6 +5,7 @@ import { saveTrackRating } from "@/app/actions/ratings";
 import { Avatar } from "@/components/Avatar";
 import { IconChevronDown, IconChevronUp } from "@/components/icons";
 import { normalizeRatingInput } from "@/lib/ratingInput";
+import { toggleHalf } from "@/lib/scoreTier";
 import { REPLAY_VALUES, type ReplayValue } from "@/lib/types";
 import { cn, formatScore, scoreColor } from "@/lib/utils";
 import { TrackComments } from "./TrackComments";
@@ -15,6 +16,20 @@ import {
   type TrackRow,
   type Viewer,
 } from "./types";
+
+/** Move to the previous or next track's score box (Enter / Shift+Enter). */
+function focusSiblingScore(from: HTMLInputElement, step: 1 | -1) {
+  const all = Array.from(
+    document.querySelectorAll<HTMLInputElement>("input[data-track-score]"),
+  );
+  const next = all[all.indexOf(from) + step];
+  if (next) {
+    next.focus();
+    next.select();
+  } else {
+    from.blur();
+  }
+}
 
 function snapshotsMatch(a: RatingSnapshot, b: RatingSnapshot): boolean {
   return a.rating === b.rating && a.replay === b.replay && a.notes === b.notes;
@@ -45,13 +60,13 @@ export function TrackRatingRow({
   const [expanded, setExpanded] = useState(false);
   const [pendingSaves, setPendingSaves] = useState(0);
   const [hasSaved, setHasSaved] = useState(false);
-  const initialSnapshotRef = useRef<RatingSnapshot>({
+  const [initialSnapshot] = useState<RatingSnapshot>(() => ({
     rating: track.rating != null ? String(track.rating) : "",
     replay: track.replay ?? "",
     notes: track.notes ?? "",
-  });
-  const latestTargetRef = useRef(initialSnapshotRef.current);
-  const confirmedSnapshotRef = useRef(initialSnapshotRef.current);
+  }));
+  const latestTargetRef = useRef(initialSnapshot);
+  const confirmedSnapshotRef = useRef(initialSnapshot);
   const saveQueueRef = useRef(Promise.resolve());
   const requestIdRef = useRef(0);
   const mountedRef = useRef(true);
@@ -162,6 +177,12 @@ export function TrackRatingRow({
 
   const num = rating === "" ? null : Number(rating);
 
+  function setAndSave(value: number) {
+    const next = String(value);
+    setRating(next);
+    persist({ rating: next });
+  }
+
   return (
     <div className={cn(
       "surface-item p-3 transition-[box-shadow,background-color] sm:p-4",
@@ -214,7 +235,48 @@ export function TrackRatingRow({
         })}
       </dl>
 
-      {/* Quick-set slider */}
+      {/* Phones: tap a whole score, then ½ to add or take off half a point. */}
+      <div
+        role="group"
+        aria-label={`Quick score for ${track.name}`}
+        className="mt-3 grid grid-cols-6 gap-1.5 sm:hidden"
+      >
+        {Array.from({ length: 11 }, (_, n) => {
+          const on = num != null && Math.floor(num) === n;
+          return (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={on}
+              aria-label={`${n} out of 10`}
+              onClick={() => setAndSave(n)}
+              className={cn(
+                "min-h-11 rounded-lg text-sm font-semibold tabular-nums transition-colors",
+                on ? "bg-ink text-paper" : "bg-ivory text-body active:bg-line",
+              )}
+            >
+              {n}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          disabled={num == null || num >= 10}
+          aria-pressed={num != null && num % 1 >= 0.5}
+          aria-label="Half a point more or less"
+          onClick={() => num != null && setAndSave(toggleHalf(num))}
+          className={cn(
+            "min-h-11 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40",
+            num != null && num % 1 >= 0.5
+              ? "bg-accent text-white"
+              : "bg-ivory text-body active:bg-line",
+          )}
+        >
+          +½
+        </button>
+      </div>
+
+      {/* Quick-set slider (pointer and keyboard on larger screens) */}
       <input
         name={`rating-slider-${track.id}`}
         type="range"
@@ -227,7 +289,7 @@ export function TrackRatingRow({
         onKeyUp={() => persist({})}
         aria-label={`Rating for ${track.name}`}
         aria-valuetext={num == null ? "Not rated" : `${formatScore(num)} out of 10`}
-        className="mt-3 w-full accent-accent"
+        className="mt-3 hidden w-full accent-accent sm:block"
       />
 
       {/* Exact value */}
@@ -239,10 +301,17 @@ export function TrackRatingRow({
           max={10}
           step={0.01}
           inputMode="decimal"
+          enterKeyHint="next"
           autoComplete="off"
+          data-track-score=""
           value={rating}
           onChange={(e) => setRating(e.target.value)}
           onBlur={() => persist({})}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            focusSiblingScore(e.currentTarget, e.shiftKey ? -1 : 1);
+          }}
           placeholder="–"
           aria-label={`Exact rating for ${track.name}`}
           className="w-16 rounded-md border border-line bg-paper px-2 py-1 text-center text-sm text-ink transition-colors focus:border-line-strong"

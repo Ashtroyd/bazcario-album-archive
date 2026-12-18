@@ -3,6 +3,7 @@ import { Avatar } from "@/components/Avatar";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { formatScore } from "@/lib/utils";
+import { scoreTier } from "@/lib/scoreTier";
 import type { Album } from "@/lib/types";
 
 export type AlbumCardRating =
@@ -26,6 +27,9 @@ function RatingProvenance({ rating }: { rating: AlbumCardRating }) {
         {rating.score != null ? (
           <span className="text-sm font-semibold tabular-nums text-paper">
             {formatScore(rating.score)}
+            <span className="ml-1 text-[0.75em] font-medium text-paper/70">
+              {scoreTier(rating.score)}
+            </span>
           </span>
         ) : null}
       </div>
