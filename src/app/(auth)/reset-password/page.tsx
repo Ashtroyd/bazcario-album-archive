@@ -41,7 +41,7 @@ export default function ResetPasswordPage() {
       </h2>
       <form onSubmit={onSubmit} className="space-y-3">
         {error && (
-          <p className="rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent">
+          <p className="rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
             {error}
           </p>
         )}

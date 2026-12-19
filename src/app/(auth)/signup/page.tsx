@@ -18,7 +18,7 @@ export default async function SignupPage({
       </h2>
 
       {sp.error && (
-        <p className="mb-3 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent">
+        <p className="mb-3 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
           {sp.error}
         </p>
       )}
@@ -73,7 +73,7 @@ export default async function SignupPage({
 
       <p className="mt-4 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="text-accent hover:underline">
+        <Link href="/login" className="font-medium text-accent-ink underline underline-offset-2 hover:text-ink">
           Sign in
         </Link>
       </p>

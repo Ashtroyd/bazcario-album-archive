@@ -8,13 +8,20 @@
   --surface: #ffffff;
   --ink: #262521;
   --body: #403d36;
-  --muted: #8a8578;
+  --muted: #6e6a5f;
   --line: #e8e5db;
   --line-strong: #d8d4c7;
   --accent: #c96442;
   --accent-hover: #ae5234;
   --accent-soft: #f6e9e2;
   --star: #cf8a3b;
+  --star-ink: #936024;
+  /* Darker text versions of the mark colours: pass 4.5:1 on paper/surface/ivory. */
+  --sage-ink: #5b7252;
+  --accent-ink: #ac5031;
+  /* Filled-button background: white text on it passes 4.5:1. */
+  --accent-strong: #ac5031;
+  --accent-strong-hover: #9a4529;
   --sage: #66805c;
   --sage-soft: #e9eee3;
   --shadow-soft: 0 1px 2px rgba(38, 37, 33, 0.05), 0 8px 24px rgba(38, 37, 33, 0.045);
@@ -36,6 +43,11 @@
   --accent-hover: #e58d6c;
   --accent-soft: #3a2a22;
   --star: #dc9e52;
+  --star-ink: #dc9e52;
+  --sage-ink: #8fa883;
+  --accent-ink: #d5795a;
+  --accent-strong: #b4542f;
+  --accent-strong-hover: #a84c2c;
   --sage: #8fa883;
   --sage-soft: #2b3427;
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.18), 0 10px 28px rgba(0, 0, 0, 0.12);
@@ -55,6 +67,11 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-star: var(--star);
+  --color-star-ink: var(--star-ink);
+  --color-sage-ink: var(--sage-ink);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-strong-hover: var(--accent-strong-hover);
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -122,7 +139,7 @@ body {
     @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-accent text-white hover:bg-accent-hover;
+    @apply bg-accent-strong text-white hover:bg-accent-strong-hover;
   }
   .btn-ghost {
     @apply text-body hover:bg-ivory hover:text-ink;
