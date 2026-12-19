@@ -82,6 +82,16 @@ html {
   /* Visible flash when tapping links/buttons on touch devices. */
   -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 18%, transparent);
   overflow-x: clip;
+  /* WCAG 2.4.11 Focus Not Obscured: keep focused or linked-to content clear
+     of the sticky header (h-14) and, on phones, the floating bottom nav. */
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  html {
+    scroll-padding-bottom: 1rem;
+  }
 }
 
 body {
