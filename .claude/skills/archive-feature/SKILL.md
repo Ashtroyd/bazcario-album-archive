@@ -67,4 +67,9 @@ an `aria-label`.
 - Profile `visibility` (friends | public | private) gates what others see via
   the `can_view_user` SQL function.
 
-Finish with the `verify-archive` skill.
+## Before you finish
+
+- UI changed? Preview it with `previewing-ui` and review it with
+  `reviewing-ui-design`.
+- New dependency or big client component? Run `checking-performance-budget`.
+- Always finish with the `verify-archive` skill.

@@ -18,10 +18,11 @@ export function formatScore(
 /** Tailwind text color class bucketed by score (warm minimal palette). */
 export function scoreColor(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "text-muted";
-  if (n >= 9) return "text-sage";
-  if (n >= 7.5) return "text-star";
-  if (n >= 6) return "text-accent";
-  if (n >= 4) return "text-accent/75";
+  // *-ink tokens: the text-safe (4.5:1) versions of sage/star/accent.
+  if (n >= 9) return "text-sage-ink";
+  if (n >= 7.5) return "text-star-ink";
+  if (n >= 6) return "text-accent-ink";
+  if (n >= 4) return "text-body";
   return "text-muted";
 }
 

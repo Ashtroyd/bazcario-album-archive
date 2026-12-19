@@ -201,7 +201,7 @@ export function AddAlbumForm() {
               className={fileInputCls}
             />
           </div>
-          {fetchMsg && <p className="text-xs text-star">{fetchMsg}</p>}
+          {fetchMsg && <p className="text-xs text-star-ink">{fetchMsg}</p>}
         </div>
 
         {/* Fields column */}

@@ -22,12 +22,12 @@ export default async function LoginPage({
       <h2 className="mb-4 font-serif text-xl font-semibold text-ink">Sign in</h2>
 
       {sp.message && (
-        <p className="mb-3 rounded-lg border border-sage/40 bg-sage-soft px-3 py-2 text-sm text-sage">
+        <p className="mb-3 rounded-lg border border-sage/40 bg-sage-soft px-3 py-2 text-sm text-sage-ink">
           {sp.message}
         </p>
       )}
       {sp.error && (
-        <p className="mb-3 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent">
+        <p className="mb-3 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
           {sp.error}
         </p>
       )}
@@ -66,7 +66,7 @@ export default async function LoginPage({
         <div className="text-right">
           <Link
             href="/forgot-password"
-            className="text-xs text-accent hover:underline"
+            className="inline-flex min-h-6 items-center text-xs font-medium text-accent-ink hover:underline"
           >
             Forgot password?
           </Link>
@@ -78,7 +78,7 @@ export default async function LoginPage({
 
       <p className="mt-4 text-center text-sm text-muted">
         No account?{" "}
-        <Link href="/signup" className="text-accent hover:underline">
+        <Link href="/signup" className="font-medium text-accent-ink underline underline-offset-2 hover:text-ink">
           Sign up
         </Link>
       </p>

@@ -34,7 +34,8 @@ npm run spicetify:build
 The app needs a signed-in Supabase session to render anything behind
 `src/app/(app)`. This container has no `.env.local`, so don't claim a page
 "works" from a green build alone. For data-level confidence use the
-`live-data-check` skill; for UI, say plainly that it wasn't clicked through.
+`live-data-check` skill; for UI, render the changed components with the
+`previewing-ui` skill, and say plainly what wasn't clicked through.
 
 ## Report format
 
