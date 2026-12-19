@@ -39,7 +39,14 @@ const schemes = args.dark ? ["light", "dark"] : ["light"];
 mkdirSync(out, { recursive: true });
 
 const slug = (r) => (r.replace(/^\/|\/$/g, "").replace(/[^a-z0-9]+/gi, "-") || "home");
-const browser = await playwright.chromium.launch();
+// A repo can pin a Playwright whose browser build isn't downloaded. Fall back to the
+// cloud container's preinstalled Chromium (or $UI_AUDIT_CHROMIUM) instead of downloading.
+const fallbackChrome = process.env.UI_AUDIT_CHROMIUM ?? "/opt/pw-browsers/chromium";
+const browser = await playwright.chromium.launch().catch(async (err) => {
+  const { existsSync } = await import("node:fs");
+  if (!existsSync(fallbackChrome)) throw err;
+  return playwright.chromium.launch({ executablePath: fallbackChrome, args: ["--headless=new", "--no-sandbox"] });
+});
 const report = [];
 /** @type {any} */
 let failing = false;
