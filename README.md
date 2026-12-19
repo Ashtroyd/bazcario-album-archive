@@ -228,6 +228,34 @@ Spotify, and caches anything new in `artist_releases`.
 
 ---
 
+### Email: year in music (optional)
+
+Email is off until these Vercel environment variables exist. Migrations
+`20261219130000_email_prefs.sql` (preferences and a send log) and
+`20261219130100_schedule_email.sql` (daily pg_cron job at 09:07 UTC, using the
+same Vault secret as the release check) set up the rest.
+
+1. Use a domain whose DNS you control (a subdomain like `mail.example.com` is
+   best). Add it in [Resend](https://resend.com) and create the DNS records it
+   lists (SPF, DKIM, and a DMARC record such as `v=DMARC1; p=none`).
+2. Set in Vercel (Production):
+
+```bash
+RESEND_API_KEY=…                      # server only
+MAIL_FROM="Album Archive <hello@mail.example.com>"
+SITE_URL=https://bazcario-album-archive.vercel.app   # optional; this is the default
+EMAIL_SIGNING_SECRET=…                # optional; signs unsubscribe links (falls back to CRON_SECRET)
+```
+
+3. Redeploy, then use **Profile → Email → Email me a preview**.
+4. Recommended: in Supabase → Authentication → SMTP Settings, use Resend's
+   SMTP (`smtp.resend.com`, port 465, user `resend`, the API key as password)
+   so sign-in emails stop hitting Supabase's 2-an-hour limit.
+
+From 1 to 7 January the job sends each user with at least 3 rated albums a
+recap of the year before, once (guarded by `email_sends`), at most 80 a day.
+Every email has a one-click unsubscribe link and header.
+
 ## Project structure
 
 ```

@@ -66,8 +66,11 @@ checklist. Fix, re-run, repeat until the report is clean.
 ```bash
 pkill -f "next dev -p 3300"
 rm -rf src/app/preview-scratch .next/dev .ui-audit
-git checkout src/lib/supabase/middleware.ts
+sed -i '/"\/preview-scratch",/d' src/lib/supabase/middleware.ts
 ```
+
+Remove only the added line: `git checkout` on the file would also throw
+away any real, uncommitted change to the public paths.
 
 `git status` must show none of these before you commit.
 

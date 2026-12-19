@@ -13,6 +13,9 @@ const PUBLIC_PATHS = [
   "/api/extension",
   // Scheduled jobs check their own CRON_SECRET bearer token.
   "/api/cron",
+  // Signed links from emails; the token is the only credential.
+  "/unsubscribe",
+  "/api/email/unsubscribe",
 ];
 
 function isPublic(pathname: string) {

@@ -5,6 +5,8 @@ import { getMyProfile } from "@/lib/auth";
 import { FavoriteTrackPicker } from "@/components/FavoriteTrackPicker";
 import { ProfileSettingsCard } from "@/components/ProfileSettingsCard";
 import { PasswordSettingsCard } from "@/components/PasswordSettingsCard";
+import { EmailSettingsCard } from "@/components/EmailSettingsCard";
+import { mailConfigured } from "@/lib/email/mail";
 import { SpotifyExtensionCard } from "@/components/SpotifyExtensionCard";
 import { MonthlyFavoritesMonthSection } from "@/components/MonthlyFavoritesMonthSection";
 import { StatBars } from "@/components/StatBars";
@@ -19,6 +21,11 @@ export default async function ProfilePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // The email card only shows once the server can send mail.
+  const emailPrefs = mailConfigured()
+    ? (await supabase.from("email_prefs").select("year_recap").eq("user_id", user!.id).maybeSingle()).data ?? { year_recap: true }
+    : null;
 
   const { data: ratingsData } = await supabase
     .from("ratings")
@@ -170,6 +177,7 @@ export default async function ProfilePage() {
             email={user?.email ?? null}
           />
           <PasswordSettingsCard />
+          {emailPrefs && <EmailSettingsCard yearRecap={emailPrefs.year_recap !== false} />}
         </div>
 
         {/* Stat cards */}
