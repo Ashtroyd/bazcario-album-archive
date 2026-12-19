@@ -73,6 +73,10 @@ git checkout src/lib/supabase/middleware.ts
 
 ## Gotchas
 
+- Before auditing, make sure port 3300 is free (`curl -s localhost:3300` should
+  fail). A server left over from another repo, or the `next-server` child that
+  `next start` leaves behind, will answer instead and you'll audit the wrong
+  app. Stop leftovers with `pkill -f next-server`.
 - Playwright is preinstalled in the cloud container; never run
   `playwright install`. Elsewhere, `npm i -D @playwright/test` once.
 - Animations are captured with `reducedMotion: "reduce"`; check motion by
