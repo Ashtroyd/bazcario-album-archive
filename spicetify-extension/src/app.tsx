@@ -12,6 +12,7 @@ import {
   type ReplayValue,
   type SongRatingResponse,
 } from "./api";
+import { changeSharing, getSharing, noteAccount, onSharingChange, startSharing } from "./listening";
 import { readPlayingTrack, type PlayingTrack } from "./player";
 import {
   clearConfig,
@@ -116,6 +117,47 @@ function accountInitials(name: string): string {
   return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 }
 
+/** Off until the listener turns it on; hidden when the site can't do it yet. */
+function ShareSwitch() {
+  const [sharing, setSharing] = React.useState(getSharing);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => onSharingChange(() => setSharing(getSharing())), []);
+  if (!sharing) return null;
+
+  async function toggle(event: ChangeEvent<HTMLInputElement>) {
+    const config = loadConfig();
+    if (!config) return;
+    const share = event.target.checked;
+    setSaving(true);
+    setError(null);
+    try {
+      await changeSharing(config, share);
+    } catch (caught) {
+      setError(friendlyError(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="baa-share">
+      <label>
+        <input type="checkbox" role="switch" checked={sharing.on} disabled={saving} onChange={toggle} />
+        <span>
+          <strong>Share what I’m playing</strong>
+          <small>
+            {sharing.on && sharing.activityHidden
+              ? "Paused: “Hide my activity” is on in your profile."
+              : "Friends see your current or last track on Album Archive."}
+          </small>
+        </span>
+      </label>
+      {error && <div className="baa-error">{error}</div>}
+    </div>
+  );
+}
+
 function AccountCue({
   account,
   onChange,
@@ -124,19 +166,22 @@ function AccountCue({
   onChange: () => void;
 }) {
   return (
-    <div className="baa-account" aria-label={`Ratings save to ${account.displayName}`}>
-      <div className="baa-account-avatar" aria-hidden="true">
-        <span>{accountInitials(account.displayName)}</span>
-        {account.avatarUrl && <img src={account.avatarUrl} alt="" />}
+    <>
+      <div className="baa-account" aria-label={`Ratings save to ${account.displayName}`}>
+        <div className="baa-account-avatar" aria-hidden="true">
+          <span>{accountInitials(account.displayName)}</span>
+          {account.avatarUrl && <img src={account.avatarUrl} alt="" />}
+        </div>
+        <div className="baa-account-copy">
+          <span>Saving to</span>
+          <strong title={account.displayName}>{account.displayName}</strong>
+        </div>
+        <button type="button" onClick={onChange} aria-label={`Change from ${account.displayName}`}>
+          Change
+        </button>
       </div>
-      <div className="baa-account-copy">
-        <span>Saving to</span>
-        <strong title={account.displayName}>{account.displayName}</strong>
-      </div>
-      <button type="button" onClick={onChange} aria-label={`Change from ${account.displayName}`}>
-        Change
-      </button>
-    </div>
+      <ShareSwitch />
+    </>
   );
 }
 
@@ -527,6 +572,7 @@ function ArchivePanel() {
     void getAccount(config)
       .then((next) => {
         if (active) {
+          noteAccount(next);
           setAccount(next);
           setAccountError(null);
         }
@@ -548,6 +594,7 @@ function ArchivePanel() {
   async function connect(next: ExtensionConfig) {
     const nextAccount = await getAccount(next);
     saveConfig(next);
+    noteAccount(nextAccount);
     setAccount(nextAccount);
     setAccountError(null);
     setAccountAttempt(0);
@@ -700,6 +747,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
 
   React = Spicetify.React;
   addStyles();
+  startSharing();
   const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v3M20 12h-3"/></svg>';
 
   if (Spicetify.Panel?.registerPanel) {

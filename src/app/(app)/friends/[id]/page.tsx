@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { AlbumCard } from "@/components/AlbumCard";
 import { MonthlyFavoritesCard } from "@/components/MonthlyFavoritesCard";
+import { NowPlayingCard } from "@/components/NowPlaying";
+import { getFriendsListening } from "@/lib/now-playing-data";
 import { cn, formatScore } from "@/lib/utils";
 import { albumAgreement, computeTasteMatch, matchColor, matchWords, suggestFromFriend } from "@/lib/tasteMatch";
 import {
@@ -127,12 +129,13 @@ export default async function FriendProfilePage({
   }
 
   const currentMonth = monthKey();
-  const [monthlyPicks, favouriteMonths] = areFriends
+  const [monthlyPicks, favouriteMonths, [listening]] = areFriends
     ? await Promise.all([
         getMonthlyFavorites(supabase, id, currentMonth),
         listMonthsWithPicks(supabase, id),
+        getFriendsListening(supabase, user!.id, id),
       ])
-    : [[], []];
+    : [[], [], []];
   const pastMonths = favouriteMonths.filter((m) => m !== currentMonth);
 
   return (
@@ -153,6 +156,12 @@ export default async function FriendProfilePage({
           </p>
         </div>
       </div>
+
+      {listening && (
+        <div className="max-w-md">
+          <NowPlayingCard item={listening} showFriend={false} />
+        </div>
+      )}
 
       {areFriends && (taste.matchPct != null || sharedAlbums.length > 0) && (
         <div className="card flex flex-wrap items-center gap-x-8 gap-y-3">

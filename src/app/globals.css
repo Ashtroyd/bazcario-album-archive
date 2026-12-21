@@ -416,3 +416,23 @@ body {
     transition: none;
   }
 }
+
+/* Friends are listening: the little "playing now" bars. */
+.now-playing-bar {
+  transform-origin: bottom;
+  transform: scaleY(0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .now-playing-bar {
+    animation: now-playing 1.2s ease-in-out infinite;
+  }
+}
+@keyframes now-playing {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}

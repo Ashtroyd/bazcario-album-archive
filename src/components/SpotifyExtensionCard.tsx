@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import {
   createExtensionToken,
   revokeExtensionToken,
+  setShareListening,
 } from "@/app/actions/profile";
 import type { ExtensionAccessToken } from "@/lib/types";
 
@@ -17,13 +18,18 @@ function shortDate(value: string): string {
 
 export function SpotifyExtensionCard({
   connections,
+  shareListening,
+  activityHidden,
 }: {
   connections: ExtensionAccessToken[];
+  shareListening: boolean;
+  activityHidden: boolean;
 }) {
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [sharing, setSharing] = useOptimistic(shareListening);
 
   function generate() {
     setError(null);
@@ -36,6 +42,15 @@ export function SpotifyExtensionCard({
 
   function revoke(id: string) {
     startTransition(async () => revokeExtensionToken(id));
+  }
+
+  function share(next: boolean) {
+    setError(null);
+    startTransition(async () => {
+      setSharing(next);
+      const result = await setShareListening(next);
+      if (!result.ok) setError(result.error);
+    });
   }
 
   async function copyToken() {
@@ -80,7 +95,28 @@ export function SpotifyExtensionCard({
         </button>
       )}
 
-      {error && <p className="text-sm text-accent">{error}</p>}
+      {error && <p role="alert" className="text-sm text-accent-ink">{error}</p>}
+
+      {(connections.length > 0 || shareListening) && (
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-line pt-3">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={sharing}
+            disabled={pending}
+            onChange={(event) => share(event.target.checked)}
+            className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+          />
+          <span>
+            <span className="block text-sm font-medium text-ink">Share what I&apos;m playing</span>
+            <span className="block text-xs text-muted">
+              {sharing && activityHidden
+                ? "Paused while “Hide my activity” is on."
+                : "Accepted friends see your current or last track. Only the latest one is kept. Needs the newest version of the extension: rerun the installer to update."}
+            </span>
+          </span>
+        </label>
+      )}
 
       {connections.length > 0 && (
         <div className="space-y-2 border-t border-line pt-3">

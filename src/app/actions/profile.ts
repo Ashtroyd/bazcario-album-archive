@@ -50,6 +50,22 @@ export async function updateProfile(formData: FormData) {
   return { error: null };
 }
 
+/** Let accepted friends see what's playing in Spotify. Off also deletes what was shared. */
+export async function setShareListening(share: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sign in again to change sharing." };
+  const { error } = await supabase
+    .from("profiles")
+    .update({ share_listening: share === true })
+    .eq("id", user.id);
+  if (error) return { ok: false, error: "Couldn't change sharing. Try again." };
+  revalidatePath("/profile");
+  return { ok: true };
+}
+
 export async function changePassword(formData: FormData): Promise<{ error: string | null }> {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();

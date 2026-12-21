@@ -51,6 +51,21 @@
       body: JSON.stringify(input)
     });
   }
+  function saveSharing(config, share) {
+    return archiveRequest(config, "/api/extension/sharing", {
+      method: "PUT",
+      body: JSON.stringify({ share })
+    });
+  }
+  function reportPlaying(config, input) {
+    return archiveRequest(config, "/api/extension/now-playing", {
+      method: "PUT",
+      body: JSON.stringify(input)
+    });
+  }
+  function reportStopped(config) {
+    return archiveRequest(config, "/api/extension/now-playing", { method: "DELETE" });
+  }
 
   // spicetify-extension/src/player.ts
   function spotifyId(uri, kind) {
@@ -74,6 +89,14 @@
     };
   }
 
+  // spicetify-extension/src/reporting.ts
+  var DRIFT_MS = 3e4;
+  function nextReport(last2, moment, now) {
+    if (!moment.trackId || !moment.playing) return last2 ? "stopped" : null;
+    if (last2?.trackId !== moment.trackId) return "playing";
+    return Math.abs(now + moment.remainingMs - last2.endsAt) > DRIFT_MS ? "playing" : null;
+  }
+
   // spicetify-extension/src/storage.ts
   var STORAGE_KEY = "album-archive:connection";
   var DEFAULT_SITE_URL = "https://bazcario-album-archive.vercel.app";
@@ -93,6 +116,92 @@
   }
   function clearConfig() {
     Spicetify.LocalStorage.set(STORAGE_KEY, "");
+  }
+
+  // spicetify-extension/src/listening.ts
+  var TICK_MS = 3e4;
+  var SETTLE_MS = 8e3;
+  var RECHECK_MS = 10 * 6e4;
+  var sharing = null;
+  var checkedAt = 0;
+  var token = null;
+  var rejected = false;
+  var last = null;
+  var settledAt = 0;
+  var busy = false;
+  var listeners = /* @__PURE__ */ new Set();
+  var getSharing = () => sharing;
+  function onSharingChange(listener) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }
+  function setSharing(next) {
+    sharing = next;
+    checkedAt = Date.now();
+    listeners.forEach((listener) => listener());
+  }
+  function noteAccount(account) {
+    setSharing(
+      typeof account.shareListening === "boolean" ? { on: account.shareListening, activityHidden: account.activityHidden === true } : null
+    );
+  }
+  async function changeSharing(config, share) {
+    noteAccount(await saveSharing(config, share));
+    last = null;
+    void tick();
+  }
+  async function report(config) {
+    if (checkedAt === 0 || !sharing?.on && Date.now() - checkedAt > RECHECK_MS) noteAccount(await getAccount(config));
+    if (!sharing?.on || sharing.activityHidden) {
+      last = null;
+      return;
+    }
+    const track = readPlayingTrack();
+    const remainingMs = Math.max(0, Spicetify.Player.getDuration() - Spicetify.Player.getProgress());
+    const now = Date.now();
+    const next = nextReport(
+      last,
+      { trackId: track?.spotifyTrackId ?? null, playing: Spicetify.Player.isPlaying(), remainingMs },
+      now
+    );
+    if (next === "stopped") {
+      await reportStopped(config);
+      last = null;
+    } else if (next === "playing" && track) {
+      const result = await reportPlaying(config, { ...track, remainingMs });
+      if (result.sharing) last = { trackId: track.spotifyTrackId, endsAt: now + remainingMs };
+      else checkedAt = 0;
+    }
+  }
+  async function tick() {
+    const config = loadConfig();
+    if (config?.token !== token) {
+      token = config?.token ?? null;
+      rejected = false;
+      last = null;
+      checkedAt = 0;
+    }
+    if (!config || busy || rejected || Date.now() < settledAt) return;
+    busy = true;
+    try {
+      await report(config);
+    } catch (caught) {
+      if (caught instanceof ArchiveApiError && caught.status === 401) rejected = true;
+    } finally {
+      busy = false;
+    }
+  }
+  function startSharing() {
+    const settle = () => {
+      settledAt = Date.now() + SETTLE_MS;
+      window.setTimeout(() => void tick(), SETTLE_MS + 50);
+    };
+    Spicetify.Player.addEventListener("songchange", settle);
+    Spicetify.Player.addEventListener("onplaypause", settle);
+    window.setInterval(() => void tick(), TICK_MS);
+    settle();
   }
 
   // spicetify-extension/src/styles.ts
@@ -244,6 +353,12 @@
   cursor: pointer;
 }
 .baa-account > button:hover { background: rgba(255,255,255,.11); color: var(--baa-ink); }
+.baa-share { margin: -4px 0 14px; }
+.baa-share label { display: flex; align-items: flex-start; gap: 10px; padding: 6px 12px; cursor: pointer; }
+.baa-share input { width: 16px; height: 16px; margin: 1px 0 0; flex: none; accent-color: var(--baa-accent); cursor: inherit; }
+.baa-share span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.baa-share strong { color: var(--baa-ink); font-size: 12px; font-weight: 650; }
+.baa-share small { color: var(--baa-muted); font-size: 11px; line-height: 1.4; }
 .baa-kicker { color: var(--baa-muted); font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
 .baa-title { margin: 4px 0 0; font: 600 23px/1.08 Iowan Old Style, Georgia, serif; letter-spacing: -.02em; }
 .baa-subtitle { margin: 5px 0 0; color: var(--baa-muted); font-size: 12px; line-height: 1.35; }
@@ -308,7 +423,7 @@
   }
   function ConnectionForm({ onConnect }) {
     const [siteUrl, setSiteUrl] = React.useState(DEFAULT_SITE_URL);
-    const [token, setToken] = React.useState("");
+    const [token2, setToken] = React.useState("");
     const [error, setError] = React.useState(null);
     const [connecting, setConnecting] = React.useState(false);
     async function submit(event) {
@@ -319,10 +434,10 @@
         if (normalizedUrl.protocol !== "https:" && !(local && normalizedUrl.protocol === "http:")) {
           throw new Error("invalid URL");
         }
-        if (!token.trim().startsWith("baa_ext_")) throw new Error("invalid token");
+        if (!token2.trim().startsWith("baa_ext_")) throw new Error("invalid token");
         setConnecting(true);
         setError(null);
-        await onConnect({ siteUrl: normalizedUrl.origin, token: token.trim() });
+        await onConnect({ siteUrl: normalizedUrl.origin, token: token2.trim() });
       } catch (caught) {
         if (caught instanceof ArchiveApiError || caught instanceof TypeError) {
           setError(friendlyError(caught));
@@ -346,7 +461,7 @@
       {
         className: "baa-config-input",
         type: "password",
-        value: token,
+        value: token2,
         onChange: (event) => setToken(event.target.value),
         placeholder: "baa_ext_\u2026",
         autoComplete: "off"
@@ -358,11 +473,33 @@
     if (!words.length) return "A";
     return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
   }
+  function ShareSwitch() {
+    const [sharing2, setSharing2] = React.useState(getSharing);
+    const [saving, setSaving] = React.useState(false);
+    const [error, setError] = React.useState(null);
+    React.useEffect(() => onSharingChange(() => setSharing2(getSharing())), []);
+    if (!sharing2) return null;
+    async function toggle(event) {
+      const config = loadConfig();
+      if (!config) return;
+      const share = event.target.checked;
+      setSaving(true);
+      setError(null);
+      try {
+        await changeSharing(config, share);
+      } catch (caught) {
+        setError(friendlyError(caught));
+      } finally {
+        setSaving(false);
+      }
+    }
+    return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-share" }, /* @__PURE__ */ Spicetify.React.createElement("label", null, /* @__PURE__ */ Spicetify.React.createElement("input", { type: "checkbox", role: "switch", checked: sharing2.on, disabled: saving, onChange: toggle }), /* @__PURE__ */ Spicetify.React.createElement("span", null, /* @__PURE__ */ Spicetify.React.createElement("strong", null, "Share what I\u2019m playing"), /* @__PURE__ */ Spicetify.React.createElement("small", null, sharing2.on && sharing2.activityHidden ? "Paused: \u201CHide my activity\u201D is on in your profile." : "Friends see your current or last track on Album Archive."))), error && /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-error" }, error));
+  }
   function AccountCue({
     account,
     onChange
   }) {
-    return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-account", "aria-label": `Ratings save to ${account.displayName}` }, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-account-avatar", "aria-hidden": "true" }, /* @__PURE__ */ Spicetify.React.createElement("span", null, accountInitials(account.displayName)), account.avatarUrl && /* @__PURE__ */ Spicetify.React.createElement("img", { src: account.avatarUrl, alt: "" })), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-account-copy" }, /* @__PURE__ */ Spicetify.React.createElement("span", null, "Saving to"), /* @__PURE__ */ Spicetify.React.createElement("strong", { title: account.displayName }, account.displayName)), /* @__PURE__ */ Spicetify.React.createElement("button", { type: "button", onClick: onChange, "aria-label": `Change from ${account.displayName}` }, "Change"));
+    return /* @__PURE__ */ Spicetify.React.createElement(Spicetify.React.Fragment, null, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-account", "aria-label": `Ratings save to ${account.displayName}` }, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-account-avatar", "aria-hidden": "true" }, /* @__PURE__ */ Spicetify.React.createElement("span", null, accountInitials(account.displayName)), account.avatarUrl && /* @__PURE__ */ Spicetify.React.createElement("img", { src: account.avatarUrl, alt: "" })), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-account-copy" }, /* @__PURE__ */ Spicetify.React.createElement("span", null, "Saving to"), /* @__PURE__ */ Spicetify.React.createElement("strong", { title: account.displayName }, account.displayName)), /* @__PURE__ */ Spicetify.React.createElement("button", { type: "button", onClick: onChange, "aria-label": `Change from ${account.displayName}` }, "Change")), /* @__PURE__ */ Spicetify.React.createElement(ShareSwitch, null));
   }
   function EmptyState({
     title,
@@ -614,6 +751,7 @@
       let active = true;
       void getAccount(config).then((next) => {
         if (active) {
+          noteAccount(next);
           setAccount(next);
           setAccountError(null);
         }
@@ -632,6 +770,7 @@
     async function connect(next) {
       const nextAccount = await getAccount(next);
       saveConfig(next);
+      noteAccount(nextAccount);
       setAccount(nextAccount);
       setAccountError(null);
       setAccountAttempt(0);
@@ -729,6 +868,7 @@
     }
     React = Spicetify.React;
     addStyles();
+    startSharing();
     const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v3M20 12h-3"/></svg>';
     if (Spicetify.Panel?.registerPanel) {
       const panel = Spicetify.Panel.registerPanel({

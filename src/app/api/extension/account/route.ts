@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 
   const { data: profile } = await auth.admin
     .from("profiles")
-    .select("display_name, avatar_url")
+    .select("display_name, avatar_url, share_listening, hide_activity")
     .eq("id", auth.userId)
     .maybeSingle();
 
@@ -28,5 +28,7 @@ export async function GET(request: Request) {
       typeof profile?.avatar_url === "string" && profile.avatar_url.trim()
         ? profile.avatar_url
         : null,
+    shareListening: profile?.share_listening === true,
+    activityHidden: profile?.hide_activity === true,
   });
 }

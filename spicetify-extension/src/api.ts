@@ -1,3 +1,4 @@
+import type { PlayingTrack } from "./player";
 import type { ExtensionConfig } from "./storage";
 
 export type ReplayValue = "Low" | "Medium" | "High" | "Very High";
@@ -5,6 +6,9 @@ export type ReplayValue = "Low" | "Medium" | "High" | "Very High";
 export type ExtensionAccount = {
   displayName: string;
   avatarUrl: string | null;
+  /** Missing when the site is older than the extension. */
+  shareListening?: boolean;
+  activityHidden?: boolean;
 };
 
 export type ReadyTrack = {
@@ -138,4 +142,28 @@ export function saveSongRating(
     method: "PUT",
     body: JSON.stringify(input),
   });
+}
+
+export function saveSharing(
+  config: ExtensionConfig,
+  share: boolean,
+): Promise<{ shareListening: boolean; activityHidden: boolean }> {
+  return archiveRequest(config, "/api/extension/sharing", {
+    method: "PUT",
+    body: JSON.stringify({ share }),
+  });
+}
+
+export function reportPlaying(
+  config: ExtensionConfig,
+  input: PlayingTrack & { remainingMs: number },
+): Promise<{ sharing: boolean }> {
+  return archiveRequest(config, "/api/extension/now-playing", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export function reportStopped(config: ExtensionConfig): Promise<{ ok: true }> {
+  return archiveRequest(config, "/api/extension/now-playing", { method: "DELETE" });
 }
