@@ -185,7 +185,11 @@ export default async function ProfilePage() {
         </div>
       </div>
 
-      <SpotifyExtensionCard connections={extensionTokens} />
+      <SpotifyExtensionCard
+        connections={extensionTokens}
+        shareListening={profile?.share_listening === true}
+        activityHidden={profile?.hide_activity === true}
+      />
 
       <MonthlyFavoritesMonthSection userId={user!.id} />
 

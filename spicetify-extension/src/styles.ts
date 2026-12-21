@@ -146,6 +146,12 @@ export const PANEL_STYLES = `
   cursor: pointer;
 }
 .baa-account > button:hover { background: rgba(255,255,255,.11); color: var(--baa-ink); }
+.baa-share { margin: -4px 0 14px; }
+.baa-share label { display: flex; align-items: flex-start; gap: 10px; padding: 6px 12px; cursor: pointer; }
+.baa-share input { width: 16px; height: 16px; margin: 1px 0 0; flex: none; accent-color: var(--baa-accent); cursor: inherit; }
+.baa-share span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.baa-share strong { color: var(--baa-ink); font-size: 12px; font-weight: 650; }
+.baa-share small { color: var(--baa-muted); font-size: 11px; line-height: 1.4; }
 .baa-kicker { color: var(--baa-muted); font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
 .baa-title { margin: 4px 0 0; font: 600 23px/1.08 Iowan Old Style, Georgia, serif; letter-spacing: -.02em; }
 .baa-subtitle { margin: 5px 0 0; color: var(--baa-muted); font-size: 12px; line-height: 1.35; }

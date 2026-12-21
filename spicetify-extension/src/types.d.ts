@@ -21,6 +21,10 @@ declare const Spicetify: {
     data?: { item?: SpicetifyTrackItem } | null;
     addEventListener(type: string, callback: () => void): void;
     removeEventListener(type: string, callback: () => void): void;
+    isPlaying(): boolean;
+    /** Milliseconds. */
+    getProgress(): number;
+    getDuration(): number;
   };
   Panel?: {
     registerPanel(props: { label: string; children: import("react").ReactNode }): {

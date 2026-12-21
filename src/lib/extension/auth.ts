@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const TOKEN_PREFIX = "baa_ext_";
@@ -29,7 +30,7 @@ export async function authenticateExtensionRequest(
   const admin = createAdminClient();
   const { data } = await admin
     .from("extension_access_tokens")
-    .select("id, user_id, expires_at, revoked_at")
+    .select("id, user_id, expires_at, revoked_at, last_used_at")
     .eq("token_hash", hashExtensionToken(token))
     .maybeSingle();
 
@@ -41,11 +42,17 @@ export async function authenticateExtensionRequest(
     return null;
   }
 
-  // Best effort: authentication should not fail because usage telemetry did.
-  void admin
-    .from("extension_access_tokens")
-    .update({ last_used_at: new Date().toISOString() })
-    .eq("id", data.id);
+  // Best effort, once an hour: authentication should not fail because this
+  // did. It must be awaited — Supabase only sends a query once it is.
+  const lastUsed = data.last_used_at ? new Date(data.last_used_at).getTime() : 0;
+  if (Date.now() - lastUsed > 60 * 60 * 1000) {
+    after(async () => {
+      await admin
+        .from("extension_access_tokens")
+        .update({ last_used_at: new Date().toISOString() })
+        .eq("id", data.id);
+    });
+  }
 
   return { admin, tokenId: data.id as string, userId: data.user_id as string };
 }

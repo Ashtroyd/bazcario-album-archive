@@ -23,6 +23,8 @@ export interface Profile {
   visibility: Visibility;
   /** Keep ratings and listens out of friends' feeds and notifications. */
   hide_activity?: boolean;
+  /** Let friends see the track playing in Spotify (needs the extension). */
+  share_listening?: boolean;
   created_at: string;
 }
 

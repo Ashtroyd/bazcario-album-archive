@@ -44,6 +44,11 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
   six emoji; reactions show up in the owner's notifications. Profile → Edit has
   **Hide my activity**, which keeps your ratings, listens and added albums out
   of friends' feeds and notifications.
+- **Friends are listening** — Home shows what accepted friends are playing in
+  Spotify, or played in the last day, and links to the album if it's in the
+  archive. It comes from the Spotify extension and is off until each person
+  turns on **Share what I'm playing** (in the extension or on Profile). Only the
+  latest track is kept; turning it off, or **Hide my activity**, deletes it.
 - **Taste match** — a friend's profile explains the match (the albums you agree
   and split on most) and suggests their top-scored albums you haven't rated.
 - **Group compare** — `/album/[id]/group`: you and up to 8 friends side by

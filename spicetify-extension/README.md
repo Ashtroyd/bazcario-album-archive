@@ -38,6 +38,16 @@ directory and run them locally.
 Connection tokens are private credentials. Each listener must create their own,
 and a token should be revoked immediately if it is ever shared.
 
+## Share what you're playing
+
+Off by default. Turn on **Share what I'm playing** in the panel (or on your
+Profile page) and accepted friends see your current or last track on Album
+Archive's Home page. Tracks are sent after about eight seconds, so skipped songs
+aren't shared, and only the latest one is kept. While it's off, nothing you play
+is sent for sharing. Podcasts and local files are never shared.
+
+Spotify's own Private session isn't detected: switch sharing off for that.
+
 ## Manual installation
 
 Download `album-archive.js` from the latest GitHub release and place it in:
