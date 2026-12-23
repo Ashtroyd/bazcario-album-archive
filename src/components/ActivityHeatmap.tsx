@@ -24,7 +24,7 @@ export function ActivityHeatmap({ weeks, summary }: { weeks: HeatCell[][]; summa
   });
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto pb-1">
+      <div tabIndex={0} role="group" aria-label="Activity calendar" className="overflow-x-auto pb-1">
         <div role="img" aria-label={summary} className="inline-grid gap-[3px]" style={{ gridTemplateColumns: `1.75rem repeat(${weeks.length}, 11px)` }}>
           <span />
           {monthAt.map((m, i) => (
