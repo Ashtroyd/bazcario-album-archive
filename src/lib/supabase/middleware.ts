@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isSessionGone } from "@/lib/session-gone";
 
 const PUBLIC_PATHS = [
   "/login",
@@ -65,8 +66,15 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Signed-in users shouldn't see auth pages.
+  // Signed-in users shouldn't see auth pages. A token stays valid for a while
+  // after its account is deleted, and the app sends those people here, so ask the
+  // auth server before sending them back. Only its clear "no" signs anyone out.
   if (user && (pathname === "/login" || pathname === "/signup")) {
+    const { error } = await supabase.auth.getUser();
+    if (isSessionGone(error)) {
+      await supabase.auth.signOut({ scope: "local" });
+      return supabaseResponse;
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
