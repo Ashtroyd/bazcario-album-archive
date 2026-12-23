@@ -290,6 +290,14 @@ body {
   }
 }
 
+/* Track bars take the cover's hue at a fixed lightness, so they show on any page. */
+.track-bars {
+  color: oklch(0.55 calc(0.14 * var(--tint)) var(--hue));
+}
+:root[data-theme="dark"] .track-bars {
+  color: oklch(0.68 calc(0.13 * var(--tint)) var(--hue));
+}
+
 /* A finished album: your score lands, then your friends'. */
 @keyframes score-land {
   from {
@@ -380,60 +388,6 @@ body {
 }
 .dashboard-hero {
   animation: dashboard-hero-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.album-scope-pill {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes scope-in {
-  from {
-    opacity: 0;
-    transform: translateY(7px) scale(0.995);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-scope-in {
-  animation: scope-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes library-filter-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.library-filter-panel {
-  animation: library-filter-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-  overscroll-behavior: contain;
-}
-
-@media (min-width: 640px) {
-  @keyframes library-filter-popover-in {
-    from {
-      opacity: 0;
-      transform: translateY(-5px) scale(0.985);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
-  .library-filter-panel {
-    transform-origin: top right;
-    animation-name: library-filter-popover-in;
-    animation-duration: 0.18s;
-  }
 }
 
 @keyframes month-status-in {
@@ -534,7 +488,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-page-in,
-  .animate-scope-in,
   .list-in,
   .animate-tour-in,
   .animate-account-menu-in,
@@ -544,18 +497,10 @@ body {
     animation: none;
   }
 
-  .library-filter-panel {
-    animation: none;
-  }
-
   .rating-save-toast,
   .rating-save-toast-timer,
   .song-remove-confirm {
     animation: none;
-  }
-
-  .album-scope-pill {
-    transition: none;
   }
 }
 

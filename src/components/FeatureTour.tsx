@@ -19,7 +19,7 @@ const STEPS: TourStep[] = [
   {
     target: "library-nav",
     title: "Your library, clearly separated",
-    body: "Albums are shared in one catalog, but ratings, replay choices, and notes save only to your account. Switch between Mine, Friends, and All to see whose activity you’re viewing.",
+    body: "Albums are shared in one catalog, but ratings, replay choices, and notes save only to your account. Switch between Mine, Friends, and Everything to see whose activity you’re viewing.",
   },
   {
     target: "activity-nav",
