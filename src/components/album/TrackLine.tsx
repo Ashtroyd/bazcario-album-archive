@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { AlbumFriend } from "@/lib/album-page-data";
 import { listNames, trackScore } from "@/lib/albumStory";
+import { earlierScores } from "@/lib/earlierScores";
 import { REPLAY_VALUES } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { FriendStrip } from "./FriendStrip";
 import { ScorePad } from "./ScorePad";
 import { TrackComments } from "./TrackComments";
@@ -59,6 +60,7 @@ export function TrackLine({
     entry.rating == null ? "not scored" : `you ${trackScore(entry.rating)}`,
     ...shown.map((f) => `${f.name} ${trackScore(f.scores[track.id])}`),
   ].join(", ");
+  const before = open ? earlierScores(track.earlier, entry.rating) : [];
   const panel = `track-panel-${track.id}`;
 
   return (
@@ -111,6 +113,11 @@ export function TrackLine({
               {revealed
                 ? heard.map((f) => `${f.name} ${trackScore(f.scores[track.id])}`).join(", ")
                 : `${heard.length === 1 ? heard[0].name : `${heard.length} friends`} scored this. Score it to see ${heard.length === 1 ? "their score" : "theirs"}.`}
+            </p>
+          ) : null}
+          {before.length > 0 ? (
+            <p className="text-sm text-body">
+              Earlier you gave it {listNames(before.map((s) => `${trackScore(s.score)} on ${formatDate(s.scoredAt)}`))}.
             </p>
           ) : null}
           <TrackExtras key={`extras-${track.id}`} track={track} entry={entry} onDetails={onDetails} onClear={onClear} viewer={viewer} revalidate={revalidate} />

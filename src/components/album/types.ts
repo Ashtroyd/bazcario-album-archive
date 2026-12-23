@@ -1,4 +1,5 @@
 import type { CommentRow } from "@/components/CommentsThread";
+import type { EarlierScore } from "@/lib/earlierScores";
 import type { ReplayValue } from "@/lib/types";
 
 /** What you have said about one track. */
@@ -10,6 +11,8 @@ export type SheetTrack = {
   order: number;
   durationMs: number | null;
   mine: TrackEntry;
+  /** Scores you gave it before the current one. */
+  earlier: EarlierScore[];
   /** Comments on this track, oldest first. */
   comments: CommentRow[];
 };
