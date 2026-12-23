@@ -36,7 +36,8 @@ export interface Album {
   genre: string | null;
   cover_image_url: string | null;
   cover_colors: CoverColors | null;
-  created_by: string;
+  /** Who added it, not an owner. Null once that person's account is deleted. */
+  created_by: string | null;
   created_at: string;
 }
 
