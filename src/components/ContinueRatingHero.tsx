@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
 import { formatScore } from "@/lib/utils";
+import { panelColors } from "@/lib/coverColors";
 import type { Album } from "@/lib/types";
 
 export type ContinueAlbum = {
@@ -12,13 +13,11 @@ export type ContinueAlbum = {
 };
 
 export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
-  const bg = item?.album.cover_colors?.bg ?? "#34302c";
-  const text = item?.album.cover_colors?.text ?? "#ffffff";
-  const accent = item?.album.cover_colors?.accent ?? "#df8a69";
+  const { bg, bgDeep, text, muted, accent } = panelColors(item?.album.cover_colors, { bg: "#34302c", accent: "#df8a69" });
   const progress = item ? Math.round((item.ratedTracks / item.totalTracks) * 100) : 0;
   const heroBackground = [
-    `radial-gradient(circle at 84% 18%, color-mix(in srgb, ${accent} 32%, transparent) 0%, transparent 38%)`,
-    `linear-gradient(135deg, ${bg} 0%, color-mix(in srgb, ${bg} 78%, #000000) 100%)`,
+    `radial-gradient(circle at 84% 18%, color-mix(in srgb, ${accent} 14%, transparent) 0%, transparent 38%)`,
+    `linear-gradient(135deg, ${bg} 0%, ${bgDeep} 100%)`,
   ].join(", ");
 
   return (
@@ -46,17 +45,17 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
           </div>
 
           <div className="min-w-0 text-center sm:text-left">
-            <p className="text-xs font-semibold tracking-[0.15em] uppercase opacity-70">
+            <p className="text-xs font-semibold tracking-[0.15em] uppercase" style={{ color: muted }}>
               Continue your listen
             </p>
             <h1 className="mt-2 text-balance font-serif text-3xl leading-tight font-bold sm:text-4xl">
               {item.album.title}
             </h1>
-            <p className="mt-1 text-base opacity-80">{item.album.artist}</p>
+            <p className="mt-1 text-base" style={{ color: muted }}>{item.album.artist}</p>
 
             <div className="mt-5 flex flex-wrap items-end justify-center gap-x-8 gap-y-3 sm:justify-start">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase opacity-60">
+                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase" style={{ color: muted }}>
                   Progress
                 </p>
                 <p className="mt-0.5 text-sm font-medium">
@@ -65,7 +64,7 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
               </div>
               {item.score != null ? (
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[0.14em] uppercase opacity-60">
+                  <p className="text-[10px] font-semibold tracking-[0.14em] uppercase" style={{ color: muted }}>
                     Current score
                   </p>
                   <p className="mt-0.5 font-serif text-2xl leading-none font-bold tabular-nums">
@@ -91,7 +90,7 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
             </div>
 
             {item.nextTrack ? (
-              <p className="mt-3 truncate text-sm opacity-75">
+              <p className="mt-3 truncate text-sm" style={{ color: muted }}>
                 Next up · {item.nextTrack.order}. {item.nextTrack.name}
               </p>
             ) : null}
@@ -116,13 +115,13 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
         </div>
       ) : (
         <div className="relative max-w-2xl py-4 sm:py-8">
-          <p className="text-xs font-semibold tracking-[0.15em] uppercase opacity-65">
+          <p className="text-xs font-semibold tracking-[0.15em] uppercase" style={{ color: muted }}>
             Your listening journal
           </p>
           <h1 className="mt-2 text-balance font-serif text-3xl leading-tight font-bold sm:text-4xl">
             Start your next listen.
           </h1>
-          <p className="mt-3 max-w-lg text-pretty opacity-75">
+          <p className="mt-3 max-w-lg text-pretty" style={{ color: muted }}>
             Add an album to rate it track by track, or capture a standalone song
             while it is still playing in your head.
           </p>

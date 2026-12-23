@@ -15,6 +15,7 @@ import {
   type Side,
 } from "@/components/compare/CompareParts";
 import type { Album, CoverColors, ReplayValue, Track } from "@/lib/types";
+import { panelColors } from "@/lib/coverColors";
 
 const NIL = "00000000-0000-0000-0000-000000000000";
 
@@ -144,11 +145,9 @@ export default async function ComparePage({
   const albumMatch =
     matchN > 0 ? Math.round(100 * (1 - matchSum / matchN / 10)) : null;
 
-  const colors = (a.cover_colors as CoverColors | null) ?? null;
-  const bg = colors?.bg ?? "#3a3632";
-  const heroText = colors?.text ?? "#ffffff";
-  const accent = colors?.accent ?? "#f4d9cc";
-  const heroGradient = `linear-gradient(165deg, ${bg} 0%, ${bg} 55%, rgba(0,0,0,0.14) 100%)`;
+  const hero = panelColors(a.cover_colors as CoverColors | null);
+  const { text: heroText, muted: heroMuted, accent } = hero;
+  const heroGradient = `linear-gradient(165deg, ${hero.bg} 0%, ${hero.bg} 55%, ${hero.bgDeep} 100%)`;
 
   return (
     <div className="space-y-6">
@@ -167,7 +166,7 @@ export default async function ComparePage({
             <Link
               href={`/album/${id}`}
               className="text-xs hover:underline"
-              style={{ color: heroText, opacity: 0.7 }}
+              style={{ color: heroMuted }}
             >
               ← back to album
             </Link>
@@ -179,7 +178,7 @@ export default async function ComparePage({
             </h1>
             <p
               className="truncate text-sm"
-              style={{ color: heroText, opacity: 0.75 }}
+              style={{ color: heroMuted }}
             >
               Your ratings vs {friendName}
             </p>
@@ -207,7 +206,6 @@ export default async function ComparePage({
                 ? Number(myRating.overall_rating)
                 : null
             }
-            accent={accent}
           />
           <PersonHeader
             name={friendName}
@@ -217,7 +215,6 @@ export default async function ComparePage({
                 ? Number(frRating.overall_rating)
                 : null
             }
-            accent={accent}
           />
         </div>
 

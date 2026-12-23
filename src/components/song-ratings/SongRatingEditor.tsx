@@ -190,7 +190,7 @@ export function SongRatingEditor({
                     }}
                     className={`min-h-11 rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-9 ${
                       replayValue === value
-                        ? "bg-accent text-white"
+                        ? "bg-accent-strong text-white"
                         : "bg-ivory text-muted hover:text-body"
                     }`}
                   >
@@ -229,7 +229,7 @@ export function SongRatingEditor({
                     <button type="button" onClick={() => setConfirmingRemove(false)} disabled={pending} className="rounded-md px-2 py-1 text-xs font-medium text-body transition-colors hover:bg-surface">
                       Keep
                     </button>
-                    <button type="button" onClick={remove} disabled={pending} className="rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white transition-[filter] hover:brightness-95 disabled:opacity-60">
+                    <button type="button" onClick={remove} disabled={pending} className="rounded-md bg-accent-strong px-2.5 py-1 text-xs font-semibold text-white transition-[filter] hover:brightness-95 disabled:opacity-60">
                       {pending ? "Removing…" : "Remove"}
                     </button>
                   </div>

@@ -73,7 +73,7 @@ export function AppNav({
               {link.section === "activity" && unreadCount > 0 ? (
                 <span
                   aria-label={`${unreadCount} unread`}
-                  className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-white ring-2 ring-paper"
+                  className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-strong px-1 text-[9px] font-bold text-white ring-2 ring-paper"
                 >
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>

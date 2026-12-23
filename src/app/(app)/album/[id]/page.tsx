@@ -26,6 +26,7 @@ import type {
   Track,
   TrackRating,
 } from "@/lib/types";
+import { panelColors } from "@/lib/coverColors";
 
 type OtherRater = {
   user_id: string;
@@ -207,14 +208,10 @@ export default async function AlbumDetailPage({
   )?.name;
 
   // Apple-Music-style tint from the cover art (falls back to a warm neutral).
-  const colors = (a.cover_colors as CoverColors | null) ?? null;
-  const bg = colors?.bg ?? "#3a3632";
-  const heroText = colors?.text ?? "#ffffff";
-  const accent = colors?.accent ?? "#f4d9cc";
-  // A contained color card floating on the cream page, rather than a full-bleed
-  // gradient fading into a (now light) background. Subtle top-down darkening
-  // adds depth while keeping heroText/accent contrast intact.
-  const heroGradient = `linear-gradient(165deg, ${bg} 0%, ${bg} 55%, rgba(0,0,0,0.14) 100%)`;
+  const hero = panelColors(a.cover_colors as CoverColors | null);
+  const { text: heroText, muted: heroMuted, accent } = hero;
+  // A solid color card floating on the page, a little darker towards the end.
+  const heroGradient = `linear-gradient(165deg, ${hero.bg} 0%, ${hero.bg} 55%, ${hero.bgDeep} 100%)`;
   const chipStyle = { color: heroText, borderColor: `${heroText}33` };
 
   return (
@@ -261,7 +258,7 @@ export default async function AlbumDetailPage({
           </h1>
           <p
             className="text-base sm:text-lg"
-            style={{ color: heroText, opacity: 0.75 }}
+            style={{ color: heroMuted }}
           >
             {a.artist}
           </p>
@@ -269,7 +266,7 @@ export default async function AlbumDetailPage({
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {a.release_year && (
               <span
-                className="rounded-full border bg-white/10 px-2.5 py-0.5 text-xs"
+                className="rounded-full border bg-black/15 px-2.5 py-0.5 text-xs"
                 style={chipStyle}
               >
                 {a.release_year}
@@ -277,7 +274,7 @@ export default async function AlbumDetailPage({
             )}
             {a.genre && (
               <span
-                className="rounded-full border bg-white/10 px-2.5 py-0.5 text-xs"
+                className="rounded-full border bg-black/15 px-2.5 py-0.5 text-xs"
                 style={chipStyle}
               >
                 {a.genre}
@@ -285,7 +282,7 @@ export default async function AlbumDetailPage({
             )}
             {runtimeMs != null && (
               <span
-                className="rounded-full border bg-white/10 px-2.5 py-0.5 text-xs"
+                className="rounded-full border bg-black/15 px-2.5 py-0.5 text-xs"
                 style={chipStyle}
               >
                 {tracks.length} tracks · {formatRuntime(runtimeMs)}
@@ -310,14 +307,14 @@ export default async function AlbumDetailPage({
                 </div>
                 <div
                   className="text-[10px] tracking-widest uppercase"
-                  style={{ color: heroText, opacity: 0.6 }}
+                  style={{ color: heroMuted }}
                 >
                   Your overall
                 </div>
                 {weighted != null && (
                   <div
                     className="mt-1 text-xs tabular-nums"
-                    style={{ color: heroText, opacity: 0.75 }}
+                    style={{ color: heroMuted }}
                     title="Each track counts in proportion to its length"
                   >
                     Length-weighted: <span className="font-semibold">{formatScore(weighted)}</span>
@@ -329,19 +326,19 @@ export default async function AlbumDetailPage({
                     style={chipStyle}
                   >
                     <span className="font-semibold">Draft</span>
-                    <span style={{ opacity: 0.8 }}>· {progress.label}</span>
+                    <span style={{ color: heroMuted }}>· {progress.label}</span>
                   </div>
                 )}
               </>
             ) : (
-              <div className="text-sm" style={{ color: heroText, opacity: 0.6 }}>
+              <div className="text-sm" style={{ color: heroMuted }}>
                 Not rated yet — rate the tracks below
               </div>
             )}
             {friendAverage != null && (
               <div
                 className="mt-3 text-sm tabular-nums"
-                style={{ color: heroText, opacity: 0.8 }}
+                style={{ color: heroMuted }}
               >
                 Friends: <span className="font-semibold">{formatScore(friendAverage)}</span>{" "}
                 {scoreTier(friendAverage)} ({friendScores.length}{" "}
@@ -353,7 +350,7 @@ export default async function AlbumDetailPage({
           {(myRating?.first_listen_date || favName || leastName) && (
             <div
               className="mt-3 space-y-0.5 text-sm"
-              style={{ color: heroText, opacity: 0.8 }}
+              style={{ color: heroMuted }}
             >
               {myRating?.first_listen_date && (
                 <div>First listen: {formatDate(myRating.first_listen_date)}</div>
@@ -361,13 +358,13 @@ export default async function AlbumDetailPage({
               {favName && (
                 <div className="flex items-center justify-center gap-1.5">
                   <IconHeart size={14} />
-                  <span style={{ opacity: 0.7 }}>Favourite:</span> {favName}
+                  <span>Favourite:</span> {favName}
                 </div>
               )}
               {leastName && (
                 <div className="flex items-center justify-center gap-1.5">
                   <IconMoon size={14} />
-                  <span style={{ opacity: 0.7 }}>Least favourite:</span>{" "}
+                  <span>Least favourite:</span>{" "}
                   {leastName}
                 </div>
               )}
@@ -378,7 +375,7 @@ export default async function AlbumDetailPage({
       </div>
 
       <div className="mx-auto max-w-4xl space-y-8">
-        <section aria-label="Your listening queue" className="surface-panel p-4 sm:p-5"><ListeningQueueControl albumId={id} initialStatus={(queueEntry?.status as QueueStatus) ?? null} rated={myRating?.overall_rating != null}/></section>
+        <section aria-label="Your listening queue" className="surface-panel p-4 sm:p-5"><ListeningQueueControl albumId={id} initialStatus={(queueEntry?.status as QueueStatus) ?? null} rated={myRating?.overall_rating != null} progress={progress}/></section>
         <AlbumLibraryStatus
           isInMyLibrary={isInMyLibrary}
           friends={others.map((other) => ({

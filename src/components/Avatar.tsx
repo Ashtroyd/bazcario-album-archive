@@ -52,7 +52,7 @@ export function Avatar({
   return (
     <div
       style={style}
-      className="flex items-center justify-center rounded-full bg-accent font-medium text-white"
+      className="flex items-center justify-center rounded-full bg-accent-strong font-medium text-white"
     >
       <span style={{ fontSize: size * 0.4 }}>{initials(name)}</span>
     </div>

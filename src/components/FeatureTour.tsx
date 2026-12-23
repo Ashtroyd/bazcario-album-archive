@@ -192,7 +192,7 @@ export function FeatureTour() {
             <button
               type="button"
               onClick={() => (isLast ? finish() : setStepIndex((i) => i + 1))}
-              className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+              className="rounded-full bg-accent-strong px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-strong-hover"
             >
               {isLast ? "Done" : "Next"}
             </button>

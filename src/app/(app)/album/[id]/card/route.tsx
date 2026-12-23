@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeTrustedCoverUrl } from "@/lib/coverUrl";
+import type { CoverColors } from "@/lib/types";
+import { panelColors } from "@/lib/coverColors";
 
 /** A shareable rating card (PNG) for the signed-in user's rating of an album. */
 export async function GET(
@@ -40,12 +42,7 @@ export async function GET(
     }
   }
 
-  const colors = (album.cover_colors ?? null) as {
-    bg?: string;
-    accent?: string;
-  } | null;
-  const bg = colors?.bg ?? "#312e81";
-  const accent = colors?.accent ?? "#a78bfa";
+  const { bg, accent } = panelColors(album.cover_colors as CoverColors | null, { bg: "#312e81", accent: "#a78bfa" });
   const scoreText =
     overall != null ? String(Math.round(overall * 100) / 100) : "—";
   const coverUrl = normalizeTrustedCoverUrl(album.cover_image_url);

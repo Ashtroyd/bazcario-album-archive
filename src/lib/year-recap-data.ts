@@ -1,20 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { HubPerson } from "./friends-hub";
 import { loadHubRatings } from "./friends-hub-data";
+import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "./finished";
+import { paginate } from "./paginate";
 import { heatmapRange, scopeBounds, type RecapScope, type YearRatingRow } from "./yearRecap";
 
 const TIMEOUT = 8000;
 
-async function paginate<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
-  const rows: T[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await fetchPage(offset, offset + 999);
-    if (error) throw error;
-    const page = (data ?? []) as T[];
-    rows.push(...page);
-    if (page.length < 1000) return rows;
-  }
-}
+type RatingRow = YearRatingRow & { album: (NonNullable<YearRatingRow["album"]> & TrackTotal) | null };
 
 function nextDay(date: string): string {
   const d = new Date(date + "T00:00:00Z");
@@ -27,10 +20,10 @@ export async function loadYearRecap(client: SupabaseClient, me: string, scope: R
   const range = heatmapRange(scope, now);
   const bounds = scopeBounds(scope);
 
-  const ratingsPromise = paginate<YearRatingRow>((from, to) =>
+  const ratingsPromise = paginate<RatingRow>((from, to) =>
     client
       .from("ratings")
-      .select("album_id, overall_rating, updated_at, album:albums(id, title, artist, cover_image_url, release_year, genre)")
+      .select("album_id, overall_rating, updated_at, album:albums(id, title, artist, cover_image_url, release_year, genre, tracks(count))")
       .eq("user_id", me)
       .not("overall_rating", "is", null)
       .order("updated_at", { ascending: false })
@@ -82,14 +75,17 @@ export async function loadYearRecap(client: SupabaseClient, me: string, scope: R
     });
   })().catch(() => null);
 
-  const [ratings, trackDates, listens, tracksRated, listenCount, people] = await Promise.all([
+  const [allRatings, trackScores, trackDates, listens, tracksRated, listenCount, people] = await Promise.all([
     ratingsPromise,
+    loadTrackScores(client, me),
     trackDatesPromise,
     listensPromise,
     countPromise("track_ratings", "updated_at"),
     countPromise("listens", "listened_on").catch(() => 0),
     peoplePromise,
   ]);
+
+  const { finished: ratings, unfinished } = splitFinished(allRatings, scoredPerAlbum(trackScores));
 
   let friendsUnavailable = people === null;
   const inScopeAlbumIds = [...new Set(ratings.filter((r) => !bounds || (r.updated_at >= bounds.start && r.updated_at < bounds.end)).map((r) => r.album_id))];
@@ -106,10 +102,11 @@ export async function loadYearRecap(client: SupabaseClient, me: string, scope: R
         })
       : [];
 
-  const years = [...new Set([now.getUTCFullYear(), ...ratings.map((r) => new Date(r.updated_at).getUTCFullYear())])].sort((a, b) => b - a);
+  const years = [...new Set([now.getUTCFullYear(), ...allRatings.map((r) => new Date(r.updated_at).getUTCFullYear())])].sort((a, b) => b - a);
 
   return {
     ratings,
+    unfinished,
     range,
     activityDates: [...trackDates.map((t) => t.updated_at), ...listens.map((l) => l.listened_on)],
     tracksRated,

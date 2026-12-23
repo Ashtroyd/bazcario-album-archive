@@ -162,7 +162,7 @@ export default async function DashboardPage() {
       </section>
 
       <div className="grid gap-8 border-t border-line pt-7 lg:grid-cols-[0.9fr_1.1fr]">
-        <section className="space-y-4" data-tour="monthly-favourites">
+        <section className="min-w-0 space-y-4" data-tour="monthly-favourites">
           <div className="flex items-end justify-between gap-3">
             <div>
               <h2 className="font-serif text-xl font-semibold text-ink">
