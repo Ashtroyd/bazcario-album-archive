@@ -3,13 +3,15 @@
 import { useRef, useState, useTransition } from "react";
 import { addAlbumToList, searchAlbumsForList, type AlbumPick } from "@/app/actions/lists";
 import { CoverImage } from "@/components/CoverImage";
-import { IconPlus } from "@/components/icons";
+import { SearchField } from "@/components/ui/SearchField";
+import { lostConnection } from "@/lib/lostConnection";
+import { cn } from "@/lib/utils";
 
 /** Search the archive and add an album to the end of a list. */
 export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; existingAlbumIds: string[] }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AlbumPick[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestId = useRef(0);
@@ -23,29 +25,30 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
     }
     timer.current = setTimeout(async () => {
       const id = ++requestId.current;
-      const found = await searchAlbumsForList(value);
-      if (id === requestId.current) setResults(found);
+      const found = await searchAlbumsForList(value).catch(lostConnection("Couldn’t search."));
+      if (id !== requestId.current) return;
+      setResults(Array.isArray(found) ? found : []);
+      setMessage(Array.isArray(found) ? null : { text: found.error, bad: true });
     }, 250);
   }
 
   function add(album: AlbumPick) {
     setMessage(null);
     startTransition(async () => {
-      const result = await addAlbumToList(listId, album.id);
+      const result = await addAlbumToList(listId, album.id).catch(lostConnection("That album wasn’t added."));
       if (!result.ok) {
-        setMessage(result.error);
+        setMessage({ text: result.error, bad: true });
         return;
       }
       setQuery("");
       setResults([]);
-      setMessage(`Added ${album.title}`);
+      setMessage({ text: `Added ${album.title}` });
     });
   }
 
   const existing = new Set(existingAlbumIds);
   return (
     <div
-      className="relative z-10"
       onKeyDown={(e) => {
         if (e.key === "Escape" && results.length > 0) {
           setResults([]);
@@ -53,24 +56,20 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
         }
       }}
     >
-      <IconPlus size={18} className="pointer-events-none absolute top-[0.8125rem] left-3.5 text-muted" />
-      <input
+      <SearchField
         id="list-album-search"
-        type="search"
         aria-label="Add an album"
         value={query}
         onChange={(e) => search(e.target.value)}
         placeholder="Add an album"
-        autoComplete="off"
-        className="input pl-10"
       />
       {results.length > 0 ? (
-        <ul aria-label="Albums found" className="menu absolute z-20 mt-2 max-h-96 w-full overflow-auto overscroll-contain">
+        <ul aria-label="Albums found" className="list-group mt-2.5 [--row-inset:4.5rem]">
           {results.map((album) => {
             const already = existing.has(album.id);
             return (
               <li key={album.id}>
-                <button type="button" disabled={pending || already} onClick={() => add(album)} className="menu-item py-1.5 disabled:cursor-default disabled:opacity-60">
+                <button type="button" disabled={pending || already} onClick={() => add(album)} className="list-row disabled:cursor-default disabled:opacity-60">
                   <CoverImage url={album.cover_image_url} alt="" className="size-11 shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{album.title}</span>
@@ -83,8 +82,8 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
           })}
         </ul>
       ) : null}
-      <p role="status" aria-live="polite" className="mt-1.5 min-h-5 px-4 text-sm text-muted">
-        {pending ? "Adding…" : message ?? ""}
+      <p role="status" aria-live="polite" className={cn("mt-2 px-4 text-sm empty:hidden", message?.bad && !pending ? "text-danger" : "text-muted")}>
+        {pending ? "Adding…" : (message?.text ?? "")}
       </p>
     </div>
   );

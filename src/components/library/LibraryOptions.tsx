@@ -124,12 +124,12 @@ export function SortOptions({ scope }: { scope: LibraryScope }) {
 /** One row: the name on the left, the device's own picker on the right. */
 function Choice({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
-    <label className="list-row min-h-[3.25rem] cursor-pointer py-0 pr-0 has-[:focus-visible]:bg-ivory">
-      <span className="shrink-0 text-base lg:text-sm">{label}</span>
+    <label className="form-row">
+      <span className="form-label">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="ml-auto min-w-0 cursor-pointer rounded-full bg-transparent pr-9 pl-3 text-right text-muted [text-align-last:right] -outline-offset-4! lg:text-sm"
+        className="form-value"
       >
         {children}
       </select>

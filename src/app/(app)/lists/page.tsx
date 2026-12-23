@@ -5,6 +5,7 @@ import { createList } from "@/app/actions/lists";
 import { CoverImage } from "@/components/CoverImage";
 import { IconChevronDown, IconPlus } from "@/components/icons";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
+import { ActionForm } from "@/components/ui/ActionForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn, timeAgo } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
@@ -75,32 +76,34 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
         </ul>
       )}
 
-      <details className="group surface-panel max-w-2xl" open={Boolean(formError) || lists.length === 0}>
-        <summary className="flex min-h-[3.75rem] cursor-pointer list-none items-center gap-3 rounded-card px-4 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+      <details className="group max-w-2xl" open={Boolean(formError) || lists.length === 0}>
+        <summary className="form-row cursor-pointer list-none rounded-card bg-surface font-semibold transition-colors [&::-webkit-details-marker]:hidden">
           <IconPlus size={22} className="shrink-0 text-accent-ink" />
           <h2 className="flex-1">New List</h2>
           <IconChevronDown size={18} className="shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <form action={createList} className="space-y-4 px-4 pt-1 pb-5">
-          {lists.length === 0 && !error ? <p className="text-sm text-muted">Make your first list here, then add albums to it.</p> : null}
-          <label className="block">
-            <span className="label">Title</span>
-            <input name="title" required maxLength={120} placeholder="Debut albums, ranked" className="input" />
-          </label>
-          <div>
-            <span id="list-type" className="label">Type</span>
-            <div role="radiogroup" aria-labelledby="list-type" className="segmented">
-              <label className="has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"><input type="radio" name="ranked" value="on" defaultChecked className="sr-only" />Ranked</label>
-              <label className="has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"><input type="radio" name="ranked" value="off" className="sr-only" />Unranked</label>
-            </div>
+        <ActionForm action={createList} problem="The list wasn’t created." className="space-y-5 pt-5">
+          {lists.length === 0 && !error ? <p className="px-4 text-sm text-muted">Make your first list here, then add albums to it.</p> : null}
+          <div className="list-group">
+            <label className="form-row" data-text>
+              <span className="form-label w-14!">Title</span>
+              <input name="title" required maxLength={120} placeholder="Debut albums, ranked" aria-describedby={formError ? "list-error" : undefined} className="form-value" />
+            </label>
+            <label className="form-row cursor-pointer justify-between">
+              Ranked
+              <input type="checkbox" role="switch" name="ranked" value="on" defaultChecked className="switch" />
+            </label>
           </div>
-          <label className="block">
-            <span className="label">Description (optional)</span>
-            <textarea name="description" maxLength={2000} rows={2} className="input" />
-          </label>
-          {formError ? <p role="status" className="notice" data-tone="bad">{formError}</p> : null}
-          <button type="submit" className="btn btn-lg btn-primary w-full sm:w-auto">Create List</button>
-        </form>
+          {/* The action reads the first "ranked" it finds: the switch when it's on, this when it's off. */}
+          <input type="hidden" name="ranked" value="off" />
+          <div className="list-group">
+            <textarea name="description" maxLength={2000} rows={2} aria-label="Description (optional)" placeholder="Description" className="form-area" />
+          </div>
+          {formError ? <p id="list-error" role="status" className="form-foot text-danger">{formError}</p> : null}
+          <div className="flex lg:justify-end">
+            <button type="submit" className="btn btn-lg btn-primary w-full lg:w-auto">Create List</button>
+          </div>
+        </ActionForm>
       </details>
     </div>
   );

@@ -165,8 +165,7 @@ export function BottomNav() {
           data-tour="add-album"
           aria-label="Add album"
           aria-current={pathname === "/album/new" ? "page" : undefined}
-          className="pointer-events-auto grid size-(--tabbar-size) shrink-0 place-items-center rounded-full bg-accent-strong text-on-accent transition active:scale-[0.96]"
-          style={{ boxShadow: "var(--shadow-float)" }}
+          className="glass pointer-events-auto grid size-(--tabbar-size) shrink-0 place-items-center rounded-full text-ink transition active:scale-[0.96]"
         >
           <IconPlus size={27} />
         </Link>

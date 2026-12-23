@@ -6,7 +6,6 @@ import { loadSendFriends, sendAlbum, takeBackAlbum } from "@/app/actions/album-s
 import { Avatar } from "@/components/Avatar";
 import { IconUsers, IconX } from "@/components/icons";
 import { SEND_NOTE_MAX, type SendFriend } from "@/lib/album-sends";
-import { cn } from "@/lib/utils";
 import { useBackToClose } from "./useBackToClose";
 import { useAboveKeyboard, usePullToClose } from "./useSheetTouch";
 
@@ -38,7 +37,7 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
   const version = useRef(0);
   /** The friend just taken back, until their checkbox is there to take the focus. */
   const takenBack = useRef<string | null>(null);
-  const noteId = useId();
+  const leftId = useId();
 
   const [friends, setFriends] = useState<SendFriend[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -96,6 +95,8 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
 
   const chosen = (friends ?? []).filter((friend) => !friend.sent && picked.has(friend.id));
   const canSend = friends?.some((friend) => !friend.sent) ?? false;
+
+  const nearLimit = note.length >= SEND_NOTE_MAX - 40;
 
   function pick(id: string, on: boolean) {
     const next = new Set(picked);
@@ -190,19 +191,22 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
             </button>
           </div>
         ) : !friends ? (
-          <div>
+          <>
             <p role="status" className="sr-only">Loading your friends</p>
-            {[0, 1, 2].map((row) => (
-              <div key={row} aria-hidden="true" className="flex min-h-[3.75rem] items-center gap-3 dense:min-h-13">
-                <span className="skeleton size-9 rounded-full" />
-                <span className="skeleton h-4 w-36 rounded-full" />
-              </div>
-            ))}
-          </div>
+            <div aria-hidden="true" className="list-group mt-2 bg-ivory [--row-inset:4rem]">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="list-row">
+                  <span className="skeleton size-9 rounded-full" />
+                  <span className="skeleton h-4 w-36 rounded-full" />
+                </div>
+              ))}
+            </div>
+          </>
         ) : friends.length === 0 ? (
           <div className="flex flex-col items-center gap-1 py-6 text-center">
             {notice}
-            <IconUsers size={34} className="mb-2 text-accent" />
+            {/* Not the accent: on an album page that's the cover's colour. */}
+            <IconUsers size={34} className="mb-2 text-muted" />
             <h3 className="text-lg font-semibold text-ink">No Friends Yet</h3>
             <p className="text-sm text-muted">Add a friend to send them albums.</p>
             {/* Only navigates: closing the sheet as well would race its own Back. */}
@@ -210,7 +214,7 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
           </div>
         ) : (
           <>
-            <ul aria-label="Friends" className="list-group -mx-4 rounded-none bg-transparent [--row-inset:4rem]">
+            <ul aria-label="Friends" className="list-group mt-2 bg-ivory [--row-inset:4rem]">
               {friends.map((friend) => {
                 const who = (
                   <>
@@ -231,7 +235,7 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
                           aria-label={`Take back from ${friend.name}`}
                           aria-disabled={busy != null}
                           onClick={() => takeBack(friend)}
-                          className="btn btn-ghost -mr-3 shrink-0 px-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                          className="btn btn-ghost -mr-3 shrink-0 px-3 hover:bg-surface aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                         >
                           Take Back
                         </button>
@@ -255,24 +259,24 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
             </ul>
             {canSend ? (
               <div className="send-foot">
-                <div className="flex items-baseline justify-between">
-                  <label htmlFor={noteId} className="label">Note (Optional)</label>
-                  {note.length >= SEND_NOTE_MAX - 40 ? (
-                    <span id={`${noteId}-left`} className="pr-4 text-xs text-muted tabular-nums">{SEND_NOTE_MAX - note.length} left</span>
-                  ) : null}
+                <div className="mb-3">
+                  <div className="list-group bg-ivory">
+                    <textarea
+                      rows={2}
+                      maxLength={SEND_NOTE_MAX}
+                      value={note}
+                      readOnly={busy === "sending"}
+                      placeholder="Note (Optional)"
+                      aria-label="Note (Optional)"
+                      aria-describedby={nearLimit ? leftId : undefined}
+                      onChange={(e) => setNote(e.target.value)}
+                      onFocus={() => setTyping(true)}
+                      onBlur={() => setTyping(false)}
+                      className="form-area max-h-28 min-h-[4.5rem] dense:min-h-16"
+                    />
+                  </div>
+                  {nearLimit ? <p id={leftId} className="form-foot text-right tabular-nums">{SEND_NOTE_MAX - note.length} left</p> : null}
                 </div>
-                <textarea
-                  id={noteId}
-                  rows={2}
-                  maxLength={SEND_NOTE_MAX}
-                  value={note}
-                  readOnly={busy === "sending"}
-                  aria-describedby={note.length >= SEND_NOTE_MAX - 40 ? `${noteId}-left` : undefined}
-                  onChange={(e) => setNote(e.target.value)}
-                  onFocus={() => setTyping(true)}
-                  onBlur={() => setTyping(false)}
-                  className="input mb-3 resize-none"
-                />
                 {notice}
                 <button
                   type="button"
@@ -280,12 +284,12 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
                   aria-disabled={busy != null || undefined}
                   aria-busy={busy === "sending" || undefined}
                   onClick={send}
-                  className={cn("btn btn-primary btn-lg w-full", busy && "cursor-not-allowed opacity-50")}
+                  className="btn btn-primary btn-lg w-full aria-disabled:cursor-not-allowed aria-disabled:bg-ivory aria-disabled:text-muted"
                 >
                   {chosen.length > 1 ? `Send to ${chosen.length} Friends` : "Send"}
                 </button>
               </div>
-            ) : notice}
+            ) : notice ? <div className="mt-4">{notice}</div> : null}
           </>
         )}
       </div>

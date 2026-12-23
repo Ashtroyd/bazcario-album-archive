@@ -40,12 +40,14 @@ export function AlbumSheet({
 }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
-  const notify = useCallback((notice: SaveNotice) => setToast({ ...notice, id: ++toastId.current }), []);
-  const { entries, save, saving } = useTrackScores(album.id, tracks, notify);
+  const notify = useCallback((notice: SaveNotice | null) => setToast((now) => (notice ? { ...notice, id: ++toastId.current } : now?.kind === "error" ? null : now)), []);
+  const { entries, save, saving, revealed } = useTrackScores(album.id, tracks, notify);
 
   const scores = tracks.map((t) => entries[t.id].rating);
   const scored = scores.filter((s) => s != null).length;
   const complete = tracks.length > 0 && scored === tracks.length;
+  /** Every track has earned friends' scores, so their averages and the story can show too. */
+  const allRevealed = tracks.length > 0 && tracks.every((t) => revealed(t.id));
   // The layout is chosen once per visit, so nothing jumps while you are scoring.
   const [startedComplete] = useState(complete);
 
@@ -56,7 +58,7 @@ export function AlbumSheet({
   /** Friends' scores before you've scored: all of them or none, apart from the tracks switched one by one. */
   const [peek, setPeek] = useState<{ all: boolean; except: string[] }>({ all: false, except: [] });
   const showAnyway = peek.all;
-  const shows = (id: string) => entries[id].rating != null || peek.all !== peek.except.includes(id);
+  const shows = (id: string) => revealed(id) || peek.all !== peek.except.includes(id);
   /** The track the sheet was first opened on; closing on another one moves focus to that row. */
   const openedOn = useRef<string | null>(null);
   const celebrated = useRef(false);
@@ -107,7 +109,8 @@ export function AlbumSheet({
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
+    // A score that isn't saved says so until it is.
+    if (!toast || toast.kind === "error") return;
     const timer = window.setTimeout(() => setToast(null), 6000);
     return () => window.clearTimeout(timer);
   }, [toast]);
@@ -121,11 +124,14 @@ export function AlbumSheet({
   const close = () => setSheet((s) => ({ ...s, open: false }));
   const moveTo = (id: string | null) => (id ? open(id) : close());
 
-  /** Puts a track back. The Undo button goes away, so focus moves to the open sheet or the track's row. */
-  function undo(before: TrackEntry) {
-    save(track, before);
+  /** The message goes away with its button, so focus moves to the open sheet or the track's row. */
+  function dismiss() {
+    setToast(null);
     (document.querySelector<HTMLElement>(".score-dialog[open] .score-slider") ?? document.querySelector<HTMLElement>(`#track-${CSS.escape(track.id)} button`))?.focus();
   }
+
+  /** Puts a track back. */
+  const undo = (before: TrackEntry) => void save(track, before);
 
   function closeAndSave(change: ScoreChange) {
     const before: TrackEntry = entries[track.id];
@@ -150,24 +156,26 @@ export function AlbumSheet({
   const counted = finishedFriends.length ? finishedFriends : friends;
   const friendAverage = averageScore(counted.map((f) => f.overall));
   const friendsLabel = counted.length === 1 ? counted[0].name : `${counted.length} friends`;
-  const story = complete ? albumStory(tracks.map((t, i) => ({ id: t.id, name: t.name, score: scores[i] })), friends) : "";
+  const story = complete && allRevealed ? albumStory(tracks.map((t, i) => ({ id: t.id, name: t.name, score: scores[i] })), friends) : "";
   const top = complete && tracks.length > 1 ? Math.max(...scores.map((s) => s ?? 0)) : null;
   const resume = tracks[resumeIndex(scores)];
-  const showFriends = complete || showAnyway;
+  const showFriends = allRevealed || showAnyway;
 
   const everyScore = [...scores, ...friends.flatMap((f) => Object.values(f.scores))].filter((s): s is number => s != null);
   const scaleFrom = Math.min(7, Math.floor(Math.min(...everyScore, 10)));
+  // Until one of your friends' scores shows, their columns would only be empty space.
+  const showing = tracks.some((t) => shows(t.id) && friends.some((f) => f.scores[t.id] != null));
   const friendColumns = friends.length <= MAX_COLUMNS;
-  const average = friends.length > 1;
+  const average = showing && friends.length > 1;
   const columns = [
     "1.75rem minmax(0, 1fr)",
-    friendColumns ? "" : "8rem",
+    showing && !friendColumns ? "8rem" : "",
     "4rem",
-    friendColumns && friends.length ? `repeat(${friends.length}, 4.5rem)` : "",
+    showing && friendColumns ? `repeat(${friends.length}, 4.5rem)` : "",
     average ? "4.75rem" : "",
   ].join(" ");
 
-  const message = toast ? <SaveToast key={toast.id} toast={toast} onDismiss={() => setToast(null)} /> : null;
+  const message = toast ? <SaveToast key={toast.id} toast={toast} onDismiss={dismiss} /> : null;
 
   return (
     <>
@@ -179,7 +187,7 @@ export function AlbumSheet({
               alt={`Cover of ${album.title}`}
               sizes="(max-width: 767px) 214px, 300px"
               priority
-              className="aspect-square w-full rounded-[1.125rem] shadow-[0_18px_44px_rgb(0_0_0/0.3)] md:rounded-[1.375rem] md:shadow-[0_26px_64px_rgb(0_0_0/0.32)]"
+              className="aspect-square w-full rounded-[0.75rem] shadow-[0_18px_44px_rgb(0_0_0/0.3)] md:shadow-[0_26px_64px_rgb(0_0_0/0.32)]"
             />
           </div>
           <AlbumTitle album={album} />
@@ -203,7 +211,7 @@ export function AlbumSheet({
         ) : null}
 
         <div className="flex flex-col">
-          {tracks.length > 0 ? (
+          {tracks.length > 1 ? (
             <ScoreShape
               tracks={tracks.map((t, i) => ({
                 id: t.id,
@@ -241,7 +249,7 @@ export function AlbumSheet({
         <p className="text-center text-muted">This album has no tracks yet.</p>
       ) : (
         <section aria-label="Tracks" className="album-panel space-y-3">
-          {friends.length > 0 && !complete ? (
+          {friends.length > 0 && !allRevealed ? (
             <p className="flex flex-wrap items-center justify-center gap-x-3 px-4 text-center text-sm text-muted">
               <span>
                 {showAnyway
@@ -255,14 +263,16 @@ export function AlbumSheet({
           ) : null}
 
           <div className="surface-panel overflow-clip" data-friends={friends.length} style={{ "--columns": columns } as React.CSSProperties}>
-            <div aria-hidden="true" className="album-row hidden min-h-9.5 text-xs text-muted md:grid">
-              <span />
-              <span>Track</span>
-              {friendColumns ? null : <span />}
-              <span className="text-right">You</span>
-              {friendColumns ? friends.map((f) => <span key={f.id} className="truncate pl-2 text-right">{f.name}</span>) : null}
-              {average ? <span className="text-right">Average</span> : null}
-            </div>
+            {showing ? (
+              <div aria-hidden="true" className="album-heads album-row hidden min-h-9.5 text-xs text-muted md:grid">
+                <span />
+                <span>Track</span>
+                {friendColumns ? null : <span />}
+                <span className="text-right">You</span>
+                {friendColumns ? friends.map((f) => <span key={f.id} className="truncate pl-2 text-right">{f.name}</span>) : null}
+                {average ? <span className="text-right">Average</span> : null}
+              </div>
+            ) : null}
             <ol className="album-tracks list-group rounded-none bg-transparent">
               {tracks.map((t) => (
                 <TrackLine
@@ -270,7 +280,7 @@ export function AlbumSheet({
                   track={t}
                   entry={entries[t.id]}
                   friends={friends}
-                  average={average}
+                  showing={showing}
                   scaleFrom={scaleFrom}
                   revealed={shows(t.id)}
                   best={top != null && entries[t.id].rating === top}
@@ -279,7 +289,7 @@ export function AlbumSheet({
               ))}
             </ol>
           </div>
-          {friends.length > 0 && tracks.some((t) => shows(t.id)) ? (
+          {showing ? (
             <p className={cn("album-strip-key px-4 text-xs text-muted", friendColumns && "md:hidden")}>The bar is you and the circles are your friends.</p>
           ) : null}
 
@@ -287,7 +297,7 @@ export function AlbumSheet({
             <section ref={finish} tabIndex={-1} aria-label="Finished" className="card py-7 text-center outline-none sm:py-8">
               <div className="mx-auto flex max-w-md justify-center gap-4 [&>p]:flex-1">
                 <BigScore score={overall} who="You" detail={word(overall)} />
-                {friendAverage != null ? <BigScore score={friendAverage} who={friendsLabel} detail={word(friendAverage)} quiet late /> : null}
+                {allRevealed && friendAverage != null ? <BigScore score={friendAverage} who={friendsLabel} detail={word(friendAverage)} quiet late /> : null}
               </div>
               {story ? <p className="mx-auto mt-5 max-w-[44ch] text-sm text-balance text-ink md:text-base">{story}</p> : null}
             </section>

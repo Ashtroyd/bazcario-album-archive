@@ -24,8 +24,9 @@ export function TrackBars({ album, className }: { album: Pick<LibraryAlbum, "id"
             <span
               key={t.id}
               className={cn(
-                "min-w-0 flex-1 rounded-[2px] bg-current transition-opacity duration-150 motion-reduce:transition-none",
-                active === i ? t.score == null && "text-ink" : active != null ? "opacity-35" : t.score == null && "opacity-45",
+                "min-w-0 flex-1 rounded-[2px] transition-opacity duration-150 motion-reduce:transition-none",
+                t.score != null ? "bg-current" : active === i ? "bg-ink" : "bg-(--stub)",
+                active != null && active !== i && "opacity-35",
               )}
               style={{ height: `${barHeight(t.score)}%` }}
             />

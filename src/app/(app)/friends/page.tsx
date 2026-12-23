@@ -55,8 +55,8 @@ export default async function FriendsPage() {
   const find = (
     <section id="find-friends" aria-labelledby="find-friends-title" className="scroll-mt-6">
       <h2 id="find-friends-title" className="mb-3 section-title">Add Friends</h2>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <InviteLinkCard initialToken={(invite?.token as string | undefined) ?? null} origin={await requestOrigin()} prominent={people.length === 0} />
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+        <InviteLinkCard initialToken={(invite?.token as string | undefined) ?? null} origin={await requestOrigin()} />
         <AddFriendSearch />
       </div>
     </section>

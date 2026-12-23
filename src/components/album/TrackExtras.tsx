@@ -16,31 +16,28 @@ export function TrackExtras({ track, entry, notes, onNotes, onDetails, viewer, r
   return (
     <div className="mt-4 space-y-5">
       {entry.rating != null ? (
-        <>
-          <fieldset>
-            <legend className="label">Would you replay it?</legend>
-            <div className="segmented flex-wrap rounded-[1.375rem]!">
-              {REPLAY_VALUES.map((value) => (
-                <button key={value} type="button" aria-pressed={entry.replay === value} onClick={() => onDetails({ replay: entry.replay === value ? null : value })} className="min-w-fit! px-1!">
-                  {value}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <label className="block">
-            <span className="label">Listening note</span>
+        <div className="list-group bg-ivory">
+          <label className="form-row">
+            <span className="form-label">Replay Value</span>
+            <select value={entry.replay ?? ""} onChange={(e) => onDetails({ replay: REPLAY_VALUES.find((v) => v === e.target.value) ?? null })} className="form-value">
+              <option value="">None</option>
+              {REPLAY_VALUES.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="form-row" data-text>
+            <span className="form-label">Note</span>
             <input
               value={notes}
               onChange={(e) => onNotes(e.target.value)}
               onBlur={() => onDetails({ notes: notes.trim() })}
-              placeholder="A lyric, feeling or moment"
+              placeholder="Lyric or moment"
               autoComplete="off"
-              className="input"
+              className="form-value"
             />
           </label>
-        </>
+        </div>
       ) : null}
-      <TrackComments key={track.id} trackId={track.id} trackName={track.name} comments={track.comments} viewer={viewer} revalidate={revalidate} />
+      <TrackComments key={track.id} trackId={track.id} comments={track.comments} viewer={viewer} revalidate={revalidate} />
     </div>
   );
 }

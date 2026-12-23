@@ -7,7 +7,7 @@ import { invitePath } from "@/lib/friend-invite";
 
 const never = () => () => {};
 
-export function InviteLinkCard({ initialToken, origin, prominent = false }: { initialToken: string | null; origin: string; prominent?: boolean }) {
+export function InviteLinkCard({ initialToken, origin }: { initialToken: string | null; origin: string }) {
   const [token, setToken] = useState(initialToken);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,36 +48,39 @@ export function InviteLinkCard({ initialToken, origin, prominent = false }: { in
   }
 
   return (
-    <div className="card space-y-3">
-      <div>
+    <div>
+      <div className="mb-3 px-1">
         <h3 className="card-title">Your Invite Link</h3>
         <p className="mt-0.5 text-sm text-muted">Send it to anyone, even without an account. They become your friend when they accept.</p>
       </div>
 
-      {token ? (
-        <>
-          <input aria-label="Your invite link" readOnly value={url} onFocus={(event) => event.target.select()} className="input" />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={copy} className={prominent ? "btn btn-primary" : "btn btn-outline"}>Copy Link</button>
-            {canShare && <button type="button" onClick={share} className="btn btn-outline"><IconShare size={16} />Share</button>}
-            {!confirming && <button type="button" onClick={() => { setMessage(null); setConfirming(true); }} className="btn btn-ghost">Replace</button>}
-          </div>
-          {confirming && (
-            <div className="space-y-3 rounded-field bg-ivory p-4">
-              <p className="text-sm text-body">Anyone you sent the old link to won&apos;t be able to use it. People who already joined stay friends.</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => create(true)} disabled={pending} className="btn btn-outline">Replace It</button>
-                <button type="button" onClick={() => setConfirming(false)} disabled={pending} className="btn btn-ghost">Keep It</button>
-              </div>
+      <div className="list-group">
+        {token ? (
+          <>
+            <div className="form-row" data-text>
+              <input aria-label="Your invite link" readOnly value={url} onFocus={(event) => event.target.select()} className="form-value truncate text-muted" />
             </div>
-          )}
-        </>
-      ) : (
-        <button type="button" onClick={() => create(false)} disabled={pending} className={prominent ? "btn btn-primary" : "btn btn-outline"}>{pending ? "Creating link…" : "Create Invite Link"}</button>
-      )}
+            <button type="button" onClick={copy} className="form-action">Copy Link</button>
+            {canShare && <button type="button" onClick={share} className="form-action justify-between">Share<IconShare size={18} /></button>}
+            {confirming ? (
+              <>
+                <button type="button" onClick={() => create(true)} disabled={pending} aria-describedby="replace-link" className="form-action text-danger">Replace It</button>
+                <button type="button" onClick={() => setConfirming(false)} disabled={pending} className="form-action">Keep It</button>
+              </>
+            ) : (
+              <button type="button" onClick={() => { setMessage(null); setConfirming(true); }} className="form-action">Replace Link</button>
+            )}
+          </>
+        ) : (
+          <button type="button" onClick={() => create(false)} disabled={pending} className="form-action">{pending ? "Creating link…" : "Create Invite Link"}</button>
+        )}
+      </div>
 
-      <p role="status" aria-live="polite" className="text-sm text-muted empty:hidden">{message}</p>
-      {error && <p role="alert" data-tone="bad" className="notice">{error}</p>}
+      {token && confirming ? (
+        <p id="replace-link" className="form-foot">Anyone you sent the old link to won&apos;t be able to use it. People who already joined stay friends.</p>
+      ) : null}
+      <p role="status" aria-live="polite" className="form-foot empty:hidden">{message}</p>
+      {error && <p role="alert" className="form-foot text-danger">{error}</p>}
     </div>
   );
 }

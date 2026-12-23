@@ -2,8 +2,11 @@
 
 import { useRef, useState, useTransition } from "react";
 import { createAlbum, lookupCover } from "@/app/actions/albums";
+import { ActionForm } from "@/components/ui/ActionForm";
+import { lostConnection } from "@/lib/lostConnection";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
-import { IconPlus, IconSearch, IconX } from "@/components/icons";
+import { IconPlus, IconX } from "@/components/icons";
+import { SearchField } from "@/components/ui/SearchField";
 
 type Suggestion = {
   id: number;
@@ -13,9 +16,6 @@ type Suggestion = {
   genre: string | null;
   coverUrl: string | null;
 };
-
-const fileInputCls =
-  "block min-h-11 w-full min-w-0 text-xs text-muted file:mr-2 file:min-h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-ivory file:px-4 file:text-sm file:font-semibold file:text-ink dense:file:min-h-9";
 
 export function AddAlbumForm() {
   const [title, setTitle] = useState("");
@@ -38,6 +38,7 @@ export function AddAlbumForm() {
   // Manual cover fallback
   const [fetching, startFetch] = useTransition();
   const [fetchMsg, setFetchMsg] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
 
   const setTrack = (i: number, v: string) =>
     setTracks((ts) => ts.map((t, idx) => (idx === i ? v : t)));
@@ -59,19 +60,23 @@ export function AddAlbumForm() {
       setOpen(false);
       return;
     }
-    timer.current = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const res = await fetch(`/api/albums/search?q=${encodeURIComponent(v)}`);
-        const data = await res.json();
-        setSuggestions(data.results ?? []);
-        setOpen(true);
-      } catch {
-        setSuggestions([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
+    timer.current = setTimeout(() => search(v), 300);
+  }
+
+  async function search(v: string) {
+    if (timer.current) clearTimeout(timer.current);
+    if (v.trim().length < 2) return;
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/albums/search?q=${encodeURIComponent(v)}`);
+      const data = await res.json();
+      setSuggestions(data.results ?? []);
+      setOpen(true);
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setSearching(false);
+    }
   }
 
   async function pick(s: Suggestion) {
@@ -110,33 +115,31 @@ export function AddAlbumForm() {
   function fetchCover() {
     setFetchMsg(null);
     startFetch(async () => {
-      const url = await lookupCover(title, artist);
-      if (url) setCover(url);
-      else setFetchMsg("No cover found. Try uploading one.");
+      const url = await lookupCover(title, artist).catch(lostConnection("Couldn’t look for a cover."));
+      if (url && typeof url === "object") setFetchMsg(url.error);
+      else if (url) setCover(url);
+      else setFetchMsg("No cover found. Try choosing a picture.");
     });
   }
 
   return (
-    <form action={createAlbum} className="space-y-5">
+    <ActionForm action={createAlbum} problem="The album wasn’t created." className="space-y-5">
       {/* Apple Music search */}
       <div className="relative">
-        <label className="label" htmlFor="album-search">
-          Search Apple Music
-        </label>
-        <div className="relative">
-          <IconSearch size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
-          <input
-            id="album-search"
-            type="search"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            onFocus={() => suggestions.length > 0 && setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
-            placeholder="Album or artist"
-            autoComplete="off"
-            className="input pl-11"
-          />
-        </div>
+        <SearchField
+          aria-label="Search Apple Music"
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          onFocus={() => suggestions.length > 0 && setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(e) => {
+            // Return searches; it doesn't create the album.
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            search(query);
+          }}
+          placeholder="Search Apple Music"
+        />
         {open && suggestions.length > 0 && (
           <ul className="menu absolute z-30 mt-2 max-h-80 w-full overflow-auto">
             {suggestions.map((s) => (
@@ -166,107 +169,60 @@ export function AddAlbumForm() {
             ))}
           </ul>
         )}
-        <p role="status" className="mt-1.5 px-4 text-xs text-muted">
+        <p role="status" className="form-foot">
           {searching ? "Searching…" : loadingPick ? "Loading album details…" : "Picking one fills in the cover, details and tracks. Or type them below."}
         </p>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[200px_minmax(0,1fr)]">
         {/* Cover column */}
-        <div className="grid grid-cols-[7rem_minmax(0,1fr)] content-start gap-4 md:grid-cols-1 md:gap-3">
-          <CoverImage
-            sizes={COVER_SIZES.grid}
-            url={cover}
-            alt="cover preview"
-            className="aspect-square w-full self-start"
-          />
-          <div className="min-w-0 space-y-2">
+        <div className="min-w-0">
+          <CoverImage sizes={COVER_SIZES.grid} url={cover} alt="cover preview" className="mx-auto aspect-square w-40 md:w-full" />
           <input type="hidden" name="cover_url" value={cover ?? ""} />
-          <button
-            type="button"
-            onClick={fetchCover}
-            disabled={!title || !artist || fetching}
-            className="btn btn-outline w-full"
-          >
-            {fetching ? "Searching…" : "Fetch Cover"}
-          </button>
-          <div>
-            <label className="label" htmlFor="cover-file">Or upload your own</label>
-            <input
-              type="file"
-              id="cover-file"
-              name="cover_file"
-              accept="image/*"
-              className={fileInputCls}
-            />
+          <div className="list-group mt-5 md:mt-3">
+            <button type="button" onClick={fetchCover} disabled={!title || !artist || fetching} className="form-action">
+              {fetching ? "Searching…" : "Find Cover"}
+            </button>
+            <label className="form-action">
+              Choose Picture
+              <input
+                type="file"
+                name="cover_file"
+                accept="image/*"
+                onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+                className="sr-only"
+              />
+            </label>
           </div>
-          {fetchMsg && <p className="text-xs text-star-ink" role="status">{fetchMsg}</p>}
-          </div>
+          <p role="status" className="form-foot break-words empty:hidden">{fetchMsg ?? (fileName ? `Chosen: ${fileName}` : "")}</p>
         </div>
 
         {/* Fields column */}
         <div className="min-w-0 space-y-6">
-          <div className="card grid grid-cols-2 gap-3">
-            <div className="col-span-2 min-w-0 sm:col-span-1">
-              <label className="label" htmlFor="title">
-                Title *
-              </label>
-              <input
-                id="title"
-                name="title"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="input"
-              />
-            </div>
-            <div className="col-span-2 min-w-0 sm:col-span-1">
-              <label className="label" htmlFor="artist">
-                Artist *
-              </label>
-              <input
-                id="artist"
-                name="artist"
-                required
-                value={artist}
-                onChange={(e) => setArtist(e.target.value)}
-                className="input"
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="release_year">
-                Release Year
-              </label>
-              <input
-                id="release_year"
-                name="release_year"
-                inputMode="numeric"
-                placeholder="2026"
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                className="input"
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="genre">
-                Genre
-              </label>
-              <input
-                id="genre"
-                name="genre"
-                placeholder="K-Pop"
-                value={genre}
-                onChange={(e) => setGenre(e.target.value)}
-                className="input"
-              />
-            </div>
+          <div className="list-group">
+            <label className="form-row" data-text>
+              <span className="form-label">Title</span>
+              <input name="title" required placeholder="Required" value={title} onChange={(e) => setTitle(e.target.value)} className="form-value" />
+            </label>
+            <label className="form-row" data-text>
+              <span className="form-label">Artist</span>
+              <input name="artist" required placeholder="Required" value={artist} onChange={(e) => setArtist(e.target.value)} className="form-value" />
+            </label>
+            <label className="form-row" data-text>
+              <span className="form-label">Year</span>
+              <input name="release_year" inputMode="numeric" placeholder="2026" value={year} onChange={(e) => setYear(e.target.value)} className="form-value" />
+            </label>
+            <label className="form-row" data-text>
+              <span className="form-label">Genre</span>
+              <input name="genre" placeholder="K-Pop" value={genre} onChange={(e) => setGenre(e.target.value)} className="form-value" />
+            </label>
           </div>
 
           <div>
             <h2 className="section-title mb-2.5 px-1">Tracks</h2>
             <ol className="list-group" style={{ "--row-inset": "3rem" } as React.CSSProperties}>
               {tracks.map((t, i) => (
-                <li key={i} className="flex items-center gap-3 pr-1 pl-4">
+                <li key={i} className="form-row flex-nowrap py-0 pr-1" data-text>
                   <span aria-hidden="true" className="w-5 shrink-0 text-sm text-muted tabular-nums">{i + 1}</span>
                   <input type="hidden" name="track_length" value={lengths[i] ?? ""} />
                   <input
@@ -275,7 +231,7 @@ export function AddAlbumForm() {
                     onChange={(e) => setTrack(i, e.target.value)}
                     placeholder={`Track ${i + 1}`}
                     aria-label={`Track ${i + 1}`}
-                    className="min-h-12 min-w-0 flex-1 rounded-lg bg-transparent text-base text-ink placeholder-muted dense:min-h-11"
+                    className="form-value text-base dense:text-sm"
                   />
                   <button
                     type="button"
@@ -289,7 +245,7 @@ export function AddAlbumForm() {
                 </li>
               ))}
               <li>
-                <button type="button" onClick={addTrack} className="list-row text-accent-ink">
+                <button type="button" onClick={addTrack} className="form-action">
                   <IconPlus size={20} />
                   Add Track
                 </button>
@@ -304,6 +260,6 @@ export function AddAlbumForm() {
           Create Album
         </button>
       </div>
-    </form>
+    </ActionForm>
   );
 }

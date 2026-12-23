@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { confirmAppleArtist, setArtistReview } from "@/app/actions/artists";
 import type { AppleArtist, ArtistMatch } from "@/lib/appleMusic";
+import { lostConnection } from "@/lib/lostConnection";
 
 export type ReviewItem = {
   followId: string;
@@ -38,7 +39,7 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
   function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>) {
     setError(null);
     startTransition(async () => {
-      const result = await action();
+      const result = await action().catch(lostConnection("Couldn’t update that artist."));
       if (result.ok) onDone(item.followId);
       else setError(result.error);
     });
@@ -134,7 +135,7 @@ export function AppleMusicReview({ items }: { items: ReviewItem[] }) {
     startTransition(async () => {
       let failed = 0;
       for (const item of matched) {
-        const result = await confirmAppleArtist(item.followId, item.match!.candidates[0].id);
+        const result = await confirmAppleArtist(item.followId, item.match!.candidates[0].id).catch(lostConnection(""));
         if (result.ok) setDone((prev) => new Set(prev).add(item.followId));
         else failed += 1;
       }

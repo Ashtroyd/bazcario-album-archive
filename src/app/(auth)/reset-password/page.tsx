@@ -35,49 +35,53 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="card w-full max-w-sm">
-      <h2 className="mb-4 section-title">
+    <div className="w-full max-w-sm">
+      <h2 className="mb-4 text-center section-title">
         Set a New Password
       </h2>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit}>
+        <div className="list-group">
+          <label className="form-row" data-text>
+            <span className="form-label">New</span>
+            <input
+              id="password"
+              type="password"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              aria-describedby={error ? "form-error" : undefined}
+              aria-label="New password"
+              className="form-value"
+            />
+          </label>
+          <label className="form-row" data-text>
+            <span className="form-label">Confirm</span>
+            <input
+              id="confirm"
+              type="password"
+              required
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="Required"
+              aria-describedby={error ? "form-error" : undefined}
+              aria-label="Confirm password"
+              className="form-value"
+            />
+          </label>
+        </div>
         {error && (
-          <p role="alert" data-tone="bad" className="notice">
+          <p id="form-error" role="alert" className="form-foot text-danger">
             {error}
           </p>
         )}
-        <div>
-          <label className="label" htmlFor="password">
-            New password
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            minLength={6}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="input"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="confirm">
-            Confirm password
-          </label>
-          <input
-            id="confirm"
-            type="password"
-            required
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            className="input"
-          />
-        </div>
         <button
           type="submit"
           disabled={loading}
-          className="btn btn-lg btn-primary mt-2 w-full"
+          className="btn btn-lg btn-primary mt-5 w-full"
         >
           {loading ? "Saving…" : "Update Password"}
         </button>

@@ -8,11 +8,18 @@ import { ListenLog } from "@/components/ListenLog";
 import { RatingMetaForm } from "@/components/RatingMetaForm";
 import { AlbumSheet } from "@/components/album/AlbumSheet";
 import { Sleeve } from "@/components/album/Sleeve";
+import { MAX_COLUMNS } from "@/components/album/TrackLine";
 import type { SheetTrack } from "@/components/album/types";
 import { loadAlbumPage } from "@/lib/album-page-data";
 import { getMyProfile, requireUser } from "@/lib/auth";
 import { formatRuntime } from "@/lib/scoreTier";
 import { createClient } from "@/lib/supabase/server";
+
+/** Room for a column per friend, so a table with few of them isn't stretched. */
+function sheetWidth(friends: number) {
+  if (friends < 2 || friends > MAX_COLUMNS) return "48rem";
+  return friends < 4 ? "54rem" : "60rem";
+}
 
 export default async function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, user] = await Promise.all([params, requireUser()]);
@@ -46,6 +53,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
       back="/albums"
       title={album.title}
       actions={<AlbumActionsMenu albumId={album.id} title={album.title} isOwner={isOwner} />}
+      width={sheetWidth(friends.length)}
       className="space-y-8 md:space-y-10"
     >
       <AlbumSheet
@@ -73,11 +81,9 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
 
       <section className="space-y-2.5">
         <h2 className="px-1">Comments</h2>
-        <div className="card">
-          <Suspense fallback={<div className="skeleton h-24" />}>
-            <Comments targetType="album" targetId={album.id} revalidate={`/album/${album.id}`} />
-          </Suspense>
-        </div>
+        <Suspense fallback={<div className="skeleton h-24 rounded-card" />}>
+          <Comments targetType="album" targetId={album.id} revalidate={`/album/${album.id}`} />
+        </Suspense>
       </section>
 
       <p className="text-center text-sm text-muted">

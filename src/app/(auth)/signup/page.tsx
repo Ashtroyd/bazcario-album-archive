@@ -14,62 +14,61 @@ export default async function SignupPage({
   const next = safePath(sp.redirect);
 
   return (
-    <div className="card w-full max-w-sm">
-      <h2 className="mb-4 section-title">
+    <div className="w-full max-w-sm">
+      <h2 className="mb-4 text-center section-title">
         Create Your Account
       </h2>
 
-      {sp.error && (
-        <p role="alert" data-tone="bad" className="mb-3 notice">
-          {sp.error}
-        </p>
-      )}
-
-      <form action={signup} className="space-y-4">
+      <form action={signup}>
         <input type="hidden" name="redirect" value={next} />
-        <div>
-          <label className="label" htmlFor="display_name">
-            Display name
+        <div className="list-group">
+          <label className="form-row" data-text>
+            <span className="form-label">Name</span>
+            <input
+              id="display_name"
+              name="display_name"
+              type="text"
+              required
+              placeholder="Bazcario"
+              aria-describedby={sp.error ? "form-error" : undefined}
+              aria-label="Display name"
+              className="form-value"
+            />
           </label>
-          <input
-            id="display_name"
-            name="display_name"
-            type="text"
-            required
-            className="input"
-            placeholder="Bazcario"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="email">
-            Email
+          <label className="form-row" data-text>
+            <span className="form-label">Email</span>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              placeholder="you@example.com"
+              aria-describedby={sp.error ? "form-error" : undefined}
+              className="form-value"
+            />
           </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            className="input"
-            placeholder="you@example.com"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="password">
-            Password
+          <label className="form-row" data-text>
+            <span className="form-label">Password</span>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={6}
+              placeholder="At least 6 characters"
+              aria-describedby={sp.error ? "form-error" : undefined}
+              className="form-value"
+            />
           </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={6}
-            className="input"
-            placeholder="At least 6 characters"
-          />
         </div>
-        <button type="submit" className="btn btn-lg btn-primary mt-2 w-full">
+        {sp.error && (
+          <p id="form-error" role="alert" className="form-foot text-danger">
+            {sp.error}
+          </p>
+        )}
+        <button type="submit" className="btn btn-lg btn-primary mt-5 w-full">
           Sign Up
         </button>
       </form>

@@ -1,6 +1,6 @@
 import type { Toast } from "./types";
 
-/** Bottom message for a failed save, or for a change with Undo. */
+/** Bottom message for a failed save with Try Again, or for a change with Undo. */
 export function SaveToast({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
   return (
     <div
@@ -14,18 +14,17 @@ export function SaveToast({ toast, onDismiss }: { toast: Toast; onDismiss: () =>
           : toast.kind === "saved" ? <>Saved {toast.score} for {toast.trackName}.</>
           : <>Cleared your score for {toast.trackName}.</>}
       </p>
-      {toast.kind !== "error" ? (
-        <button
-          type="button"
-          onClick={() => {
-            toast.undo();
-            onDismiss();
-          }}
-          className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-sm font-semibold underline underline-offset-4"
-        >
-          Undo
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={() => {
+          if (toast.kind === "error") toast.retry();
+          else toast.undo();
+          onDismiss();
+        }}
+        className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-sm font-semibold underline underline-offset-4"
+      >
+        {toast.kind === "error" ? "Try Again" : "Undo"}
+      </button>
     </div>
   );
 }

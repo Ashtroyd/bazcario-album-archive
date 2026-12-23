@@ -82,7 +82,6 @@ export function QueueList({ stage, albums, empty }: { stage: QueueStatus; albums
                 name={album.title}
                 button={<IconEllipsis size={22} />}
                 className="grid size-11 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory aria-expanded:bg-ivory"
-                menuClassName="w-max min-w-52 max-w-[calc(100vw-2*var(--gutter))]"
               >
                 <button type="button" onClick={() => change(album, other)} className="menu-item">Move to {QUEUE_LABELS[other]}</button>
                 <button type="button" onClick={() => change(album, null)} className="menu-item text-danger">Remove</button>

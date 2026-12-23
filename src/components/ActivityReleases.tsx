@@ -84,7 +84,7 @@ export async function ActivityReleases({ userId }: { userId: string }) {
                   </span>
                 </span>
                 {isWithinDays(release.release_date, NEW_WINDOW_DAYS) ? (
-                  <span className="chip shrink-0 bg-accent-soft font-semibold text-accent-ink">New</span>
+                  <span className="shrink-0 text-sm font-semibold text-accent-ink">New</span>
                 ) : null}
               </li>
             ))}

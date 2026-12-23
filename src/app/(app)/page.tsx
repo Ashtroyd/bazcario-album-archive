@@ -183,7 +183,7 @@ export default async function DashboardPage() {
           {friendsPicks.length > 0 ? (
             <div role="group" aria-label={`Friends’ ${month} favourites`} className="flex flex-wrap gap-2 pt-1">
               {friendsPicks.map((friend) => (
-                <Link key={friend.userId} href={`/friends/${friend.userId}/favourites/${monthParam(currentMonth)}`} className="pill max-w-full pl-2">
+                <Link key={friend.userId} href={`/friends/${friend.userId}/favourites/${monthParam(currentMonth)}`} className="btn btn-outline max-w-full pl-2">
                   <Avatar url={friend.avatar} name={friend.name} size={26} />
                   <span className="min-w-0 truncate">{friend.name ?? "A friend"}</span>
                   <span className="font-normal text-muted">{friend.picks.length} {friend.picks.length === 1 ? "pick" : "picks"}</span>

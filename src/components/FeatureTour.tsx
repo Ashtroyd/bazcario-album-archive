@@ -161,7 +161,7 @@ export function FeatureTour() {
         role="dialog"
         aria-label="Feature tour"
         style={{ position: "fixed", top, bottom, left, width: TOOLTIP_WIDTH }}
-        className="animate-tour-in pointer-events-auto z-[101] rounded-[1.375rem] bg-surface p-4 shadow-[0_16px_40px_rgb(0_0_0/0.24)] focus:outline-none"
+        className="animate-tour-in pointer-events-auto z-[101] rounded-card bg-surface p-4 shadow-[0_16px_40px_rgb(0_0_0/0.24)] focus:outline-none"
       >
         <div className="flex items-start justify-between gap-2">
           <p className="card-title">{step.title}</p>

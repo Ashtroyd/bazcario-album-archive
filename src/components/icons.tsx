@@ -39,6 +39,14 @@ export function IconPlus({ className, size }: IconProps) {
   );
 }
 
+export function IconCheck({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 export function IconUsers({ className, size, filled }: IconProps & { filled?: boolean }) {
   return (
     <svg {...svgProps(size)} fill={filled ? "currentColor" : "none"} className={className}>

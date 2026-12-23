@@ -43,7 +43,7 @@ export function PersonHeader({ name, avatarUrl, avatarName, overall }: {
   return (
     <div className="card flex flex-col items-center gap-1 text-center">
       <Avatar url={avatarUrl} name={avatarName ?? name} size={44} />
-      <span className="mt-1 max-w-full truncate text-sm text-muted">{name}</span>
+      <span className="mt-1 max-w-full text-sm wrap-anywhere text-muted">{name}</span>
       <span className={overall != null ? "stat" : "stat text-muted"}>{overall != null ? albumScore(overall) : "–"}</span>
     </div>
   );

@@ -125,31 +125,34 @@ export function SongRatingEditor({
         onScore={(score, settled) => change({ rating: score }, settled ? "soon" : "later")}
       />
 
-      <fieldset>
-        <legend className="label">Replay value</legend>
-        <div className="segmented max-sm:[&>*]:flex-auto max-sm:[&>*]:px-2">
-          {REPLAY_VALUES.map((value) => (
-            <button key={value} type="button" aria-pressed={replayValue === value} onClick={() => change({ replayValue: replayValue === value ? null : value }, "now")}>
-              {value}
-            </button>
-          ))}
+      <div className="list-group bg-ivory [--row-inset:1rem]">
+        <label className="form-row">
+          <span className="form-label">Replay Value</span>
+          <select
+            value={replayValue ?? ""}
+            onChange={(event) => change({ replayValue: (event.target.value || null) as ReplayValue | null }, "soon")}
+            className="form-value"
+          >
+            <option value="">None</option>
+            {REPLAY_VALUES.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+        {/* The hairline needs a box: a text area can't draw one itself. */}
+        <div>
+          <textarea
+            name={`notes-${song.trackKey}`}
+            value={notes}
+            onChange={(event) => change({ notes: event.target.value }, "later")}
+            onBlur={() => !isNew && save(entry)}
+            maxLength={1000}
+            rows={2}
+            autoComplete="off"
+            aria-label="Listening note"
+            placeholder="Listening note: a lyric, feeling, or moment…"
+            className="form-area"
+          />
         </div>
-      </fieldset>
-
-      <label className="block">
-        <span className="label">Listening note</span>
-        <textarea
-          name={`notes-${song.trackKey}`}
-          value={notes}
-          onChange={(event) => change({ notes: event.target.value }, "later")}
-          onBlur={() => !isNew && save(entry)}
-          maxLength={1000}
-          rows={2}
-          autoComplete="off"
-          placeholder="A lyric, feeling, or moment…"
-          className="input resize-y"
-        />
-      </label>
+      </div>
 
       {isNew ? (
         <div className="space-y-1 text-center">

@@ -49,7 +49,7 @@ export function MonthlyFavoritesMonthChooser({
   return (
     <div>
       <div className="list-group">
-        <div className="list-row justify-between">
+        <div className="form-row">
           <label className="shrink-0" htmlFor="favourites-month">Month</label>
           <input
             ref={field}
@@ -62,7 +62,7 @@ export function MonthlyFavoritesMonthChooser({
             onChange={(event) => change(event.target.value)}
             onBlur={() => { if (timer.current) open(value); }}
             onKeyDown={(event) => event.key === "Enter" && open(value)}
-            className="input w-auto min-w-0 font-medium"
+            className="form-date"
           />
         </div>
       </div>

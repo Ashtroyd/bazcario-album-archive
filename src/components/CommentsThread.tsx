@@ -1,10 +1,11 @@
 "use client";
 
-import { useOptimistic, useRef, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { addComment, deleteComment } from "@/app/actions/comments";
 import { Avatar } from "@/components/Avatar";
 import { IconTrash } from "@/components/icons";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+import { lostConnection } from "@/lib/lostConnection";
 import type { CommentTarget } from "@/lib/types";
 
 export type CommentRow = {
@@ -38,6 +39,7 @@ export function CommentsThread({
   revalidate,
   me,
   placeholder = "Add a comment…",
+  groupClassName,
 }: {
   initialComments: CommentRow[];
   targetType: CommentTarget;
@@ -46,23 +48,27 @@ export function CommentsThread({
   me: { id: string; name: string | null; avatar: string | null };
   /** Placeholder for the input, e.g. "Comment on this track…". */
   placeholder?: string;
+  /** For the group of rows, e.g. a grey fill inside a sheet. */
+  groupClassName?: string;
 }) {
   const [comments, applyOptimistic] = useOptimistic(initialComments, reducer);
   const [, startTransition] = useTransition();
-  const formRef = useRef<HTMLFormElement>(null);
+  const [body, setBody] = useState(() => unsent.get(targetId) ?? "");
+  const [error, setError] = useState<string | null>(null);
 
-  function submit(formData: FormData) {
-    const body = String(formData.get("body") || "").trim();
-    if (!body) return;
+  function submit() {
+    const words = body.trim();
+    if (!words) return;
     unsent.delete(targetId);
-    formRef.current?.reset();
+    setBody("");
+    setError(null);
 
     startTransition(async () => {
       applyOptimistic({
         type: "add",
         comment: {
           id: `temp-${Date.now()}`,
-          body,
+          body: words,
           created_at: new Date().toISOString(),
           user_id: me.id,
           author: { display_name: me.name, avatar_url: me.avatar },
@@ -71,76 +77,81 @@ export function CommentsThread({
       const fd = new FormData();
       fd.set("target_type", targetType);
       fd.set("target_id", targetId);
-      fd.set("body", body);
+      fd.set("body", words);
       fd.set("revalidate", revalidate);
-      await addComment(fd);
+      const failed = await addComment(fd).catch(lostConnection("Your comment wasn’t posted."));
+      if (!failed) return;
+      // Back in the field, before anything typed since.
+      const since = unsent.get(targetId);
+      const kept = since ? `${words} ${since}` : words;
+      unsent.set(targetId, kept);
+      setBody(kept);
+      setError(failed.error);
     });
   }
 
   function remove(id: string) {
+    setError(null);
     startTransition(async () => {
       applyOptimistic({ type: "remove", id });
       const fd = new FormData();
       fd.set("id", id);
       fd.set("revalidate", revalidate);
-      await deleteComment(fd);
+      const failed = await deleteComment(fd).catch(lostConnection("Your comment wasn’t deleted."));
+      if (failed) setError(failed.error);
     });
   }
 
   return (
-    <div className="space-y-4">
-      <form
-        ref={formRef}
-        action={submit}
-        className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"
-      >
-        <input
-          name="body"
-          required
-          maxLength={2000}
-          placeholder={placeholder}
-          aria-label="Comment"
-          ref={(field) => {
-            if (field && !field.value) field.value = unsent.get(targetId) ?? "";
-          }}
-          onChange={(e) => unsent.set(targetId, e.target.value)}
-          autoComplete="off"
-          className="input"
-        />
-        <button type="submit" className="btn btn-outline">
-          Post
-        </button>
-      </form>
-
-      {comments.length === 0 ? (
-        <p className="px-4 text-sm text-muted">No comments yet. Start the thread.</p>
-      ) : (
-        <ul className="space-y-3.5">
-          {comments.map((c) => (
-            <li key={c.id} className="flex gap-3">
-              <Avatar url={c.author?.avatar_url} name={c.author?.display_name} size={36} />
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-sm font-semibold text-ink">{c.author?.display_name ?? "User"}</span>
-                  <span className="text-xs text-muted">{formatDate(c.created_at)}</span>
-                </p>
-                <p className="text-base break-words whitespace-pre-wrap text-body dense:text-sm">{c.body}</p>
-              </div>
-              {c.user_id === me.id ? (
-                <button
-                  type="button"
-                  onClick={() => remove(c.id)}
-                  aria-label="Delete your comment"
-                  title="Delete"
-                  className="-my-1 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-ivory hover:text-danger"
-                >
-                  <IconTrash size={18} />
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+    <div>
+      <ul className={cn("list-group", groupClassName)}>
+        {comments.map((c) => (
+          <li key={c.id} className="flex gap-3 py-2.5 pr-2 pl-4">
+            <Avatar url={c.author?.avatar_url} name={c.author?.display_name} size={36} />
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-sm font-semibold text-ink">{c.author?.display_name ?? "User"}</span>
+                <span className="text-xs text-muted">{formatDate(c.created_at)}</span>
+              </p>
+              <p className="text-base break-words whitespace-pre-wrap text-body dense:text-sm">{c.body}</p>
+            </div>
+            {c.user_id === me.id ? (
+              <button
+                type="button"
+                onClick={() => remove(c.id)}
+                aria-label="Delete your comment"
+                title="Delete"
+                className="-my-1 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-ivory hover:text-danger"
+              >
+                <IconTrash size={18} />
+              </button>
+            ) : null}
+          </li>
+        ))}
+        <li>
+          <form action={submit} className="form-row pr-1" data-text>
+            <input
+              name="body"
+              required
+              maxLength={2000}
+              placeholder={placeholder}
+              aria-label="Comment"
+              value={body}
+              onChange={(e) => {
+                setBody(e.target.value);
+                unsent.set(targetId, e.target.value);
+              }}
+              autoComplete="off"
+              className="form-value"
+            />
+            <button type="submit" aria-disabled={!body.trim()} className="ml-auto min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-semibold text-accent-ink aria-disabled:text-muted dense:min-h-9">
+              Post
+            </button>
+          </form>
+        </li>
+      </ul>
+      {error ? <p role="alert" className="form-foot text-danger">{error}</p> : null}
+      {comments.length === 0 ? <p className="form-foot">No comments yet. Start the thread.</p> : null}
     </div>
   );
 }

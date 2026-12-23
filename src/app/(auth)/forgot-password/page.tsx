@@ -27,8 +27,8 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="card w-full max-w-sm">
-      <h2 className="mb-4 section-title">
+    <div className="w-full max-w-sm">
+      <h2 className="mb-4 text-center section-title">
         Reset Your Password
       </h2>
 
@@ -38,31 +38,32 @@ export default function ForgotPasswordPage() {
           its way. Check your inbox (and spam).
         </p>
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit}>
+          <div className="list-group">
+            <label className="form-row" data-text>
+              <span className="form-label">Email</span>
+              <input
+                id="email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                aria-describedby={error ? "form-error" : undefined}
+                className="form-value"
+              />
+            </label>
+          </div>
           {error && (
-            <p role="alert" data-tone="bad" className="notice">
+            <p id="form-error" role="alert" className="form-foot text-danger">
               {error}
             </p>
           )}
-          <div>
-            <label className="label" htmlFor="email">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="input"
-            />
-          </div>
           <button
             type="submit"
             disabled={loading}
-            className="btn btn-lg btn-primary mt-2 w-full"
+            className="btn btn-lg btn-primary mt-5 w-full"
           >
             {loading ? "Sending…" : "Send Reset Link"}
           </button>

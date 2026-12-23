@@ -40,7 +40,7 @@ export function MonthlyFavoritesMonthSection({ userId }: { userId: string }) {
         <Link href={param === currentParam ? "/favourites" : `/favourites/${param}`} className="see-all">Edit</Link>
       </div>
       <div className="list-group">
-        <div className="list-row justify-between">
+        <div className="form-row">
           <label htmlFor="monthly-picks-month">Month</label>
           <input
             id="monthly-picks-month"
@@ -50,7 +50,7 @@ export function MonthlyFavoritesMonthSection({ userId }: { userId: string }) {
             max={currentParam}
             // Clearing the field gives an empty month; keep the last real one.
             onChange={(e) => e.target.value && setParam(e.target.value)}
-            className="input w-auto min-w-0 font-medium"
+            className="form-date"
           />
         </div>
         <div className="min-h-[7.5rem] p-4">

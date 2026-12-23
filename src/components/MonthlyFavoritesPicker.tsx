@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   moveMonthlyFavorite,
   removeMonthlyFavorite,
@@ -8,12 +8,10 @@ import {
   swapMonthlyFavoritePosition,
 } from "@/app/actions/monthlyFavorites";
 import { CoverImage } from "@/components/CoverImage";
-import {
-  IconChevronDown,
-  IconChevronUp,
-  IconPlus,
-  IconTrash,
-} from "@/components/icons";
+import { IconEllipsis, IconPlus } from "@/components/icons";
+import { PopupMenu } from "@/components/ui/PopupMenu";
+import { SearchField } from "@/components/ui/SearchField";
+import { lostConnection } from "@/lib/lostConnection";
 import type { MonthlyFavorite } from "@/lib/monthlyFavorites";
 
 type Suggestion = {
@@ -23,6 +21,8 @@ type Suggestion = {
   album: string | null;
   coverUrl: string | null;
 };
+
+type Search = { query: string; results: Suggestion[] };
 
 const SLOTS = [1, 2, 3, 4, 5];
 
@@ -64,13 +64,38 @@ export function MonthlyFavoritesPicker({
   const [optimisticPicks, applyOptimistic] = useOptimistic(picks, reducer);
   const [, startTransition] = useTransition();
   const byPosition = new Map(optimisticPicks.map((p) => [p.position, p]));
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  /** A search whose song wasn't added, to open again as it was. */
+  const [again, setAgain] = useState<(Search & { position: number; key: number }) | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  /** The slot whose button takes the focus once the change has drawn. */
+  const focusSlot = useRef<number | null>(null);
+
+  // The menu closes with its buttons, so keyboard focus follows the song, or stays on the emptied slot.
+  useEffect(() => {
+    if (focusSlot.current == null) return;
+    const row = root.current?.children[focusSlot.current - 1];
+    focusSlot.current = null;
+    (row?.matches("button") ? (row as HTMLElement) : row?.querySelector<HTMLElement>("button"))?.focus();
+  }, [optimisticPicks]);
+
+  function fail(message: string) {
+    setStatus("");
+    setError(message);
+  }
 
   function move(pick: MonthlyFavorite, dir: 1 | -1) {
     const target = pick.position + dir;
     if (target < 1 || target > 5) return;
     const other = byPosition.get(target);
+    focusSlot.current = target;
+    setError(null);
+    setStatus(`${pick.title}: moved to number ${target}`);
 
     startTransition(async () => {
+      const problem = lostConnection(`${pick.title} wasn’t moved.`);
+      let failed;
       if (other) {
         applyOptimistic({ type: "swap", a: pick.position, b: target });
         const fd = new FormData();
@@ -83,29 +108,38 @@ export function MonthlyFavoritesPicker({
         fd.set("artist", pick.artist);
         fd.set("cover_url", pick.cover_url ?? "");
         fd.set("external_id", pick.external_id ?? "");
-        await swapMonthlyFavoritePosition(fd);
+        failed = await swapMonthlyFavoritePosition(fd).catch(problem);
       } else {
         applyOptimistic({ type: "relocate", id: pick.id, target });
         const fd = new FormData();
         fd.set("id", pick.id);
         fd.set("month", month);
         fd.set("target", String(target));
-        await moveMonthlyFavorite(fd);
+        failed = await moveMonthlyFavorite(fd).catch(problem);
       }
+      if (failed) fail(failed.error);
     });
   }
 
   function remove(pick: MonthlyFavorite) {
+    focusSlot.current = pick.position;
+    setError(null);
+    setStatus(`${pick.title}: removed`);
     startTransition(async () => {
       applyOptimistic({ type: "remove", id: pick.id });
       const fd = new FormData();
       fd.set("id", pick.id);
       fd.set("month", month);
-      await removeMonthlyFavorite(fd);
+      const failed = await removeMonthlyFavorite(fd).catch(lostConnection(`${pick.title} wasn’t removed.`));
+      if (failed) fail(failed.error);
     });
   }
 
-  function add(position: number, s: Suggestion) {
+  function add(position: number, s: Suggestion, search: Search) {
+    focusSlot.current = position;
+    setAgain(null);
+    setError(null);
+    setStatus(`${s.title}: added at number ${position}`);
     startTransition(async () => {
       applyOptimistic({
         type: "add",
@@ -128,31 +162,40 @@ export function MonthlyFavoritesPicker({
       fd.set("artist", s.artist);
       fd.set("cover_url", s.coverUrl ?? "");
       fd.set("external_id", String(s.id));
-      await setMonthlyFavorite(fd);
+      const failed = await setMonthlyFavorite(fd).catch(lostConnection(`${s.title} wasn’t added.`));
+      if (!failed) return;
+      setAgain({ ...search, position, key: Date.now() });
+      fail(failed.error);
     });
   }
 
   return (
-    <div className="list-group overflow-visible [--row-inset:3.25rem]">
-      {SLOTS.map((pos) => {
-        const pick = byPosition.get(pos);
-        return pick ? (
-          <FilledSlot
-            key={pos}
-            pick={pick}
-            onMoveUp={() => move(pick, -1)}
-            onMoveDown={() => move(pick, 1)}
-            onRemove={() => remove(pick)}
-          />
-        ) : (
-          <EmptySlot
-            key={pos}
-            position={pos}
-            onPick={(s) => add(pos, s)}
-          />
-        );
-      })}
-    </div>
+    <>
+      <div ref={root} className="list-group overflow-visible [--row-inset:3.25rem]">
+        {SLOTS.map((pos) => {
+          const pick = byPosition.get(pos);
+          return pick ? (
+            <FilledSlot
+              key={pos}
+              pick={pick}
+              onMoveUp={() => move(pick, -1)}
+              onMoveDown={() => move(pick, 1)}
+              onRemove={() => remove(pick)}
+            />
+          ) : (
+            <EmptySlot
+              // A new key opens the search afresh, with what was typed.
+              key={again?.position === pos ? again.key : pos}
+              position={pos}
+              start={again?.position === pos ? again : null}
+              onPick={(s, search) => add(pos, s, search)}
+            />
+          );
+        })}
+      </div>
+      {error ? <p role="alert" className="form-foot text-danger">{error}</p> : null}
+      <p role="status" className="sr-only">{status}</p>
+    </>
   );
 }
 
@@ -181,48 +224,35 @@ function FilledSlot({
         <div className="line-clamp-2 font-semibold text-ink">{pick.title}</div>
         <div className="truncate text-sm text-muted">{pick.artist}</div>
       </div>
-      <div className="ml-auto flex shrink-0">
-        <button
-          type="button"
-          disabled={pick.position === 1}
-          onClick={onMoveUp}
-          aria-label={`Move ${pick.title} up`}
-          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
-        >
-          <IconChevronUp size={16} />
-        </button>
-        <button
-          type="button"
-          disabled={pick.position === 5}
-          onClick={onMoveDown}
-          aria-label={`Move ${pick.title} down`}
-          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
-        >
-          <IconChevronDown size={16} />
-        </button>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${pick.title}`}
-        className="grid h-11 w-11 dense:w-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-danger"
+      <PopupMenu
+        label={`Options for ${pick.title}`}
+        name={pick.title}
+        button={<IconEllipsis size={22} />}
+        className="grid size-11 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory aria-expanded:bg-ivory"
       >
-        <IconTrash size={16} />
-      </button>
-      </div>
+        <button type="button" disabled={pick.position === 1} onClick={onMoveUp} className="menu-item">Move Up</button>
+        <button type="button" disabled={pick.position === 5} onClick={onMoveDown} className="menu-item">Move Down</button>
+        <button type="button" onClick={onRemove} className="menu-item text-danger">Remove</button>
+      </PopupMenu>
     </div>
   );
 }
 
 function EmptySlot({
   position,
+  start,
   onPick,
 }: {
   position: number;
-  onPick: (s: Suggestion) => void;
+  /** A search to open with. */
+  start: Search | null;
+  onPick: (s: Suggestion, search: Search) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Suggestion[]>([]);
+  const [open, setOpen] = useState(start != null);
+  /** Closed with Escape, so the button that opened it takes the focus back. */
+  const [escaped, setEscaped] = useState(false);
+  const [query, setQuery] = useState(start?.query ?? "");
+  const [results, setResults] = useState<Suggestion[]>(start?.results ?? []);
   const [searching, setSearching] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -248,7 +278,7 @@ function EmptySlot({
   }
 
   function pick(s: Suggestion) {
-    onPick(s);
+    onPick(s, { query, results });
     setOpen(false);
     setQuery("");
     setResults([]);
@@ -258,7 +288,11 @@ function EmptySlot({
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        autoFocus={escaped}
+        onClick={() => {
+          setEscaped(false);
+          setOpen(true);
+        }}
         className="list-row text-accent-ink"
       >
         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
@@ -278,16 +312,19 @@ function EmptySlot({
         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
           {position}
         </span>
-        <input
+        <SearchField
+          wrapperClassName="flex-1"
           autoFocus
           value={query}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           placeholder="Search for a song"
           aria-label={`Search for song ${position}`}
-          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-          autoComplete="off"
-          className="input"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            setEscaped(true);
+            setOpen(false);
+          }}
         />
         {searching && (
           <span className="shrink-0 animate-pulse text-xs text-muted">
@@ -297,14 +334,14 @@ function EmptySlot({
       </div>
 
       {results.length > 0 && (
-        <ul className="mt-2 max-h-80 overflow-auto">
+        <ul className="list-group -mx-4 mt-2 -mb-2 max-h-80 overflow-y-auto! rounded-none">
           {results.map((s) => (
             <li key={s.id}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(s)}
-                className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[0.875rem] px-2 py-1.5 text-left hover:bg-ivory"
+                className="list-row"
               >
                 <CoverImage
                   url={s.coverUrl}

@@ -32,7 +32,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
 
   if (!invite) {
     return (
-      <div className="card w-full max-w-sm">
+      <div className="w-full max-w-sm text-center">
         <h2 className="section-title">This invite has ended</h2>
         <p className="mt-2 text-sm text-muted">The link was replaced or copied incompletely. Ask your friend for their new one.</p>
         <Link href={user ? "/friends" : "/login"} className="btn btn-lg btn-outline mt-5 w-full">{user ? "Go to Friends" : "Sign In"}</Link>
@@ -52,13 +52,11 @@ export default async function InvitePage({ params, searchParams }: Props) {
         : "Make an account to become friends, see each other’s scores and compare albums track by track.";
 
   return (
-    <div className="card w-full max-w-sm">
-      <div className="flex items-center gap-4">
-        <div className="shrink-0"><Avatar url={invite.avatar_url} name={name} size={56} /></div>
-        <h2 className="line-clamp-3 min-w-0 section-title wrap-anywhere">{title}</h2>
-      </div>
-      <p className="mt-4 text-sm text-muted">{detail}</p>
-      {error && <p role="alert" data-tone="bad" className="mt-4 notice">That didn&apos;t go through. Try again.</p>}
+    <div className="w-full max-w-sm text-center">
+      <div className="flex justify-center"><Avatar url={invite.avatar_url} name={name} size={72} /></div>
+      <h2 className="mt-3 line-clamp-3 section-title text-balance wrap-anywhere">{title}</h2>
+      <p className="mt-2 text-sm text-balance text-muted">{detail}</p>
+      {error && <p role="alert" className="form-foot mt-4 text-danger">That didn&apos;t go through. Try again.</p>}
 
       <div className="mt-5 space-y-2">
         {invite.relation === "self" ? (

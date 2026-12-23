@@ -11,12 +11,13 @@ type Press<T> = {
   shown: string;
 };
 
-/** Whether a press landed on the handle, which is as wide as the slider is tall (`.slider` in globals.css). */
+/** Whether a press landed on the handle: 40 by 26 on a 44 tall slider (`.slider` in globals.css), with a finger's width allowed. */
 function hitsHandle(slider: HTMLInputElement, x: number): boolean {
   const box = slider.getBoundingClientRect();
   const min = Number(slider.min);
   const along = (Number(slider.value) - min) / (Number(slider.max) - min);
-  const middle = box.left + box.height / 2 + along * (box.width - box.height);
+  const handle = (box.height * 40) / 44;
+  const middle = box.left + handle / 2 + along * (box.width - handle);
   return Math.abs(x - middle) <= box.height / 2;
 }
 

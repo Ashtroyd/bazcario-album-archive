@@ -52,8 +52,9 @@ Tailwind v4 with theme tokens from `src/app/globals.css`: colours `ink`,
 `body`, `muted`, `paper`, `surface`, `ivory`, `line`, `accent`, `sage`, `star`.
 Reusable classes: `card`, `surface-panel`, `surface-item`, `btn btn-primary`,
 `btn btn-outline`, `btn btn-ghost`, `input`, `label`, `eyebrow`. Also
-`list-group` with `list-row`, and `page-title`, `section-title`, `album-name`, `stat`. Everything uses
-the system font. Corners follow the `rounded-*` scale in `designing-archive-pages`. Start each page
+`list-group` with `list-row`, and `page-title`, `section-title`, `album-name`, `stat`. Text uses the
+system font on Apple devices and Inter elsewhere. Forms use the grouped `form-row` rows (in a
+`list-group`). Corners follow the `rounded-*` scale in `designing-archive-pages`. Start each page
 with `<PageHeader>`.
 Track bars: wrap in `<BarReadout>` so pointing or sliding shows the track. Scores: `<ScoreBadge>`, `formatScore`, `scoreColor`. Bar charts:
 `<StatBars>`. Respect `motion-reduce:` on animations and give icon-only buttons

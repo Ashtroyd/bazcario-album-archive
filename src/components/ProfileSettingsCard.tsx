@@ -26,6 +26,7 @@ export function ProfileSettingsCard({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picture, setPicture] = useState<string | null>(null);
 
   async function handleSubmit(formData: FormData) {
     setSaving(true);
@@ -45,7 +46,7 @@ export function ProfileSettingsCard({
           <Avatar url={avatarUrl} name={displayName} size={96} />
           <h2 className="mt-3 max-w-full section-title wrap-anywhere">{displayName || "No name yet"}</h2>
           <p className="max-w-full text-sm text-muted wrap-anywhere">{email}</p>
-          <button type="button" onClick={() => setEditing(true)} className="btn btn-outline mt-3 bg-surface">Edit Profile</button>
+          <button type="button" onClick={() => { setPicture(null); setError(null); setEditing(true); }} className="btn btn-outline mt-3 bg-surface">Edit Profile</button>
         </div>
         <div>
           <dl className="list-group">
@@ -62,80 +63,75 @@ export function ProfileSettingsCard({
   }
 
   return (
-    <form action={handleSubmit} className="card space-y-4">
-      {error && <p role="alert" data-tone="bad" className="notice">{error}</p>}
-      <div className="flex items-center gap-4">
-        <Avatar url={avatarUrl} name={displayName} size={64} />
-        <div className="min-w-0 flex-1">
-          <label className="label" htmlFor="avatar">
-            Picture
-          </label>
+    <form action={handleSubmit} className="space-y-5" aria-describedby={error ? "profile-error" : undefined}>
+      <div className="flex flex-col items-center text-center">
+        <Avatar url={avatarUrl} name={displayName} size={96} />
+        <label className="btn btn-ghost relative mt-2 text-base font-medium has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent">
+          Change Picture
           <input
             id="avatar"
             name="avatar"
             type="file"
             accept="image/*"
-            className="block w-full max-w-full text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-ivory file:px-4 file:font-semibold file:text-ink"
+            onChange={(e) => setPicture(e.target.files?.[0]?.name ?? null)}
+            className="sr-only"
           />
-        </div>
-      </div>
-
-      <div>
-        <label className="label" htmlFor="display_name">
-          Display name
         </label>
-        <input
-          id="display_name"
-          name="display_name"
-          type="text"
-          defaultValue={displayName ?? ""}
-          className="input"
-        />
+        <p aria-live="polite" className="max-w-full px-4 text-xs text-muted wrap-anywhere">{picture}</p>
+      </div>
+
+      <div className="list-group">
+        <label className="form-row" data-text>
+          <span className="form-label">Name</span>
+          <input
+            id="display_name"
+            name="display_name"
+            type="text"
+            aria-label="Display name"
+            defaultValue={displayName ?? ""}
+            placeholder="Your name"
+            className="form-value"
+          />
+        </label>
+        <label className="form-row" data-text>
+          <span className="form-label">Email</span>
+          <input id="profile-email" type="email" value={email ?? ""} disabled className="form-value text-muted" />
+        </label>
       </div>
 
       <div>
-        <label className="label" htmlFor="profile-email">Email</label>
-        <input
-          id="profile-email"
-          type="email"
-          value={email ?? ""}
-          disabled
-          className="input opacity-60"
-        />
-      </div>
-
-      <div>
-        <label className="label" htmlFor="visibility">Who sees your ratings</label>
-        <select id="visibility" name="visibility" defaultValue={visibility} className="input">
-          <option value="friends">Friends Only</option>
-          <option value="public">Public</option>
-          <option value="private">Private, only me</option>
-        </select>
-        <p className="mt-1.5 px-4 text-xs text-muted">
+        <div className="list-group">
+          <label className="form-row">
+            <span className="form-label">Who Sees Your Ratings</span>
+            <select id="visibility" name="visibility" defaultValue={visibility} aria-describedby="visibility-help" className="form-value">
+              <option value="friends">Friends Only</option>
+              <option value="public">Public</option>
+              <option value="private">Private, only me</option>
+            </select>
+          </label>
+        </div>
+        <p id="visibility-help" className="form-foot">
           Controls ratings, reviews and monthly favourites. Your name remains discoverable to signed-in users for friend requests.
         </p>
       </div>
 
       <div>
         <input type="hidden" name="hide_activity_field" value="1" />
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 px-4">
-          <span>
-            <span className="block text-ink">Hide My Activity</span>
-            <span className="block text-xs text-muted">
-              Your ratings, listens and added albums won&apos;t appear in friends&apos; feeds or notifications. Friends can still open your profile.
-            </span>
-          </span>
-          <input type="checkbox" role="switch" name="hide_activity" defaultChecked={hideActivity} className="switch" />
-        </label>
+        <div className="list-group">
+          <label className="form-row cursor-pointer justify-between">
+            Hide My Activity
+            <input type="checkbox" role="switch" name="hide_activity" defaultChecked={hideActivity} aria-describedby="hide-activity-help" className="switch" />
+          </label>
+        </div>
+        <p id="hide-activity-help" className="form-foot">
+          Your ratings, listens and added albums won&apos;t appear in friends&apos; feeds or notifications. Friends can still open your profile.
+        </p>
       </div>
 
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing(false)}
-          disabled={saving}
-          className="btn btn-outline"
-        >
+      {error && <p id="profile-error" role="alert" className="form-foot text-danger">{error}</p>}
+
+      <div className="form-buttons">
+        <button type="button" onClick={() => setEditing(false)} disabled={saving} className="btn btn-outline">
           Cancel
         </button>
         <button type="submit" disabled={saving} className="btn btn-primary">

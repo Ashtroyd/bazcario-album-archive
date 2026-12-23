@@ -19,55 +19,54 @@ export default async function LoginPage({
   const next = safePath(sp.redirect);
 
   return (
-    <div className="card w-full max-w-sm">
-      <h2 className="mb-4 section-title">Sign In</h2>
+    <div className="w-full max-w-sm">
+      <h2 className="mb-4 text-center section-title">Sign In</h2>
 
       {sp.message && (
         <p role="status" data-tone="good" className="mb-3 notice">
           {sp.message}
         </p>
       )}
-      {sp.error && (
-        <p role="alert" data-tone="bad" className="mb-3 notice">
-          {sp.error}
-        </p>
-      )}
-
-      <form action={login} className="space-y-4">
+      <form action={login}>
         <input type="hidden" name="redirect" value={next} />
-        <div>
-          <label className="label" htmlFor="email">
-            Email
+        <div className="list-group">
+          <label className="form-row" data-text>
+            <span className="form-label">Email</span>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              defaultValue={sp.email ?? ""}
+              placeholder="you@example.com"
+              aria-describedby={sp.error ? "form-error" : undefined}
+              className="form-value"
+            />
           </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            defaultValue={sp.email ?? ""}
-            className="input"
-            placeholder="you@example.com"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="password">
-            Password
+          <label className="form-row" data-text>
+            <span className="form-label">Password</span>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              placeholder="Required"
+              aria-describedby={sp.error ? "form-error" : undefined}
+              className="form-value"
+            />
           </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            className="input"
-            placeholder="••••••••"
-          />
         </div>
-        <div className="text-right">
+        {sp.error && (
+          <p id="form-error" role="alert" className="form-foot text-danger">
+            {sp.error}
+          </p>
+        )}
+        <div className="mt-2 text-right">
           <Link
             href="/forgot-password"
-            className="-my-2 inline-flex min-h-11 items-center px-4 text-sm text-accent-ink hover:underline"
+            className="inline-flex min-h-11 items-center px-4 text-sm text-accent-ink hover:underline"
           >
             Forgot password?
           </Link>

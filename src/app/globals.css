@@ -3,34 +3,56 @@
 /* 44px controls for thumbs, 36px once there's a mouse and a wide window. */
 @custom-variant dense (@media (min-width: 64rem) and (pointer: fine));
 
+/* Inter, SIL Open Font License (fonts/OFL.txt). No preload: Apple devices never fetch it. */
+@font-face {
+  font-family: "Archive Inter";
+  src: url("./fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archive Inter";
+  src: url("./fonts/inter-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   color-scheme: light;
   /* Grouped pages: a grey page, white groups, grey see-through fills on either. */
   --paper: #f2f2f7;
   --surface: #ffffff;
-  --ivory: rgb(118 118 128 / 0.14);
+  --ivory: rgb(120 120 128 / 0.12);
   /* The chosen part of a segmented control. */
   --raised: #ffffff;
-  --sidebar: #f9f9fb;
+  --sidebar: #f7f7f9;
   --ink: #000000;
-  --body: #2c2c2e;
+  --body: #1c1c1e;
   --muted: #636368;
-  --line: rgb(60 60 67 / 0.18);
+  --line: rgb(60 60 67 / 0.2);
   --line-strong: rgb(60 60 67 / 0.36);
-  --accent: #b5442a;
-  --accent-hover: #9a3821;
-  --accent-soft: #fbeae5;
-  --accent-ink: #a63c23;
+  /* The low bar of a track with no score: 3:1, and no more, on the page and on a group. */
+  --stub: #8a8a8f;
+  /* Marks, bars and the focus ring. Words use --accent-ink. */
+  --accent: #d44200;
+  --accent-hover: #bd3b00;
+  --accent-soft: #fdeae1;
+  /* 4.5:1 on a grey fill (--ivory) as well. */
+  --accent-ink: #b83800;
   /* Filled buttons, always with --on-accent on top. */
-  --accent-strong: #b5442a;
-  --accent-strong-hover: #9a3821;
+  --accent-strong: #d44200;
+  --accent-strong-hover: #bd3b00;
   --on-accent: #ffffff;
   --star: #cf8a3b;
   --star-ink: #855519;
   --sage: #66805c;
   --sage-ink: #4b6442;
   --sage-soft: #e4ebdf;
-  /* Errors and deleting. Stays red when a cover tints the page. */
+  /* A switch that is on: green, as on an iPhone. */
+  --switch-on: #28a745;
+  /* Errors and deleting. */
   --danger: #c4161c;
   --badge: #d70015;
   /* Glass is only for controls that float over content. */
@@ -43,11 +65,14 @@
   --shadow-lifted: 0 8px 28px rgb(0 0 0 / 0.14);
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.14);
 
-  --card-radius: 1.625rem;
+  --card-radius: 1.25rem;
+  --cover-radius: 0.625rem;
+  --hero-radius: 1.5rem;
+  --sheet-radius: 2.125rem;
 
-  /* San Francisco on Apple devices, the device's own font elsewhere. The share
-     picture reads this one for its headings. */
-  --font-display-face: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  /* San Francisco on Apple devices (below), Inter elsewhere: Apple doesn't allow serving
+     its font. The share picture reads this one too. */
+  --font-display-face: "Archive Inter", system-ui, "Segoe UI", Roboto, sans-serif;
 
   /* Space at the page's sides, clear of the notch when a phone is on its side. */
   --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -69,35 +94,44 @@
   :root {
     --gutter: 1.75rem;
     --tabbar-space: 1.5rem;
-    --card-radius: 1.375rem;
+    --card-radius: 0.75rem;
+    --cover-radius: 0.5rem;
+    --hero-radius: 1rem;
+    --sheet-radius: 1.25rem;
   }
+}
+/* Set by the script in layout.tsx. One stack with -apple-system first would not do:
+   Chrome on other systems takes that name for the device's own font. */
+:root[data-apple] {
+  --font-display-face: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #000000;
   --surface: #1c1c1e;
-  --ivory: rgb(118 118 128 / 0.28);
+  --ivory: rgb(120 120 128 / 0.24);
   --raised: #636366;
-  --sidebar: #111113;
+  --sidebar: #161618;
   --ink: #ffffff;
-  --body: #e5e5ea;
+  --body: #ebebf0;
   --muted: #a1a1a8;
-  --line: rgb(84 84 88 / 0.6);
+  --line: rgb(84 84 88 / 0.65);
   --line-strong: rgb(142 142 147 / 0.6);
-  --accent: #ff9270;
-  --accent-hover: #ffa88d;
-  --accent-soft: #3a2019;
-  --accent-ink: #ff9270;
-  --accent-strong: #ff9270;
-  --accent-strong-hover: #ffa88d;
-  --on-accent: #2a0f06;
+  --stub: #6a6a6e;
+  --accent: #ff5c21;
+  --accent-hover: #ff7a4a;
+  --accent-soft: #3a1a0d;
+  --accent-ink: #ff6e3a;
+  --accent-strong: #d44200;
+  --accent-strong-hover: #bd3b00;
+  --on-accent: #ffffff;
   --star: #dc9e52;
   --star-ink: #dc9e52;
   --sage: #8fa883;
   --sage-ink: #9bb48f;
   --sage-soft: #222b1e;
-  --danger: #ff7b73;
+  --danger: #ff5a5f;
   --glass: rgb(44 44 48 / 0.86);
   --glass-solid: #2c2c30;
   --glass-menu: rgb(44 44 48 / 0.95);
@@ -107,53 +141,22 @@
 }
 
 /*
- * Album pages take their colour from the cover. The page sets --hue and --tint (0
- * for a grey cover, up to 1); lightness is fixed here per theme, which is what
- * keeps text readable on any artwork. In dark mode the accent can use the cover's
- * second colour: set --accent-hue and --accent-tint, or leave them out.
+ * An album page is the same neutral grey as the rest. Its cover colours only the main
+ * button, the artist and links, the bars and your marks: Sleeve.tsx sets the --c-* values,
+ * worked out for contrast in lib/albumColors.ts.
  */
-body:has(.sleeve) {
-  --paper: oklch(0.93 calc(0.022 * var(--tint)) var(--hue));
-  --surface: oklch(0.98 calc(0.008 * var(--tint)) var(--hue));
-  --ivory: oklch(0.45 calc(0.09 * var(--tint)) var(--hue) / 0.13);
-  --sidebar: oklch(0.965 calc(0.012 * var(--tint)) var(--hue));
-  --ink: oklch(0.23 calc(0.04 * var(--tint)) var(--hue));
-  --body: oklch(0.31 calc(0.04 * var(--tint)) var(--hue));
-  --muted: oklch(0.44 calc(0.045 * var(--tint)) var(--hue));
-  --line: oklch(0.23 calc(0.04 * var(--tint)) var(--hue) / 0.14);
-  --line-strong: oklch(0.23 calc(0.04 * var(--tint)) var(--hue) / 0.34);
-  --accent: oklch(0.445 calc(0.12 * var(--tint)) var(--hue));
-  --accent-hover: oklch(0.38 calc(0.1 * var(--tint)) var(--hue));
-  --accent-soft: oklch(0.89 calc(0.04 * var(--tint)) var(--hue));
-  --accent-ink: var(--accent);
-  --accent-strong: var(--accent);
-  --accent-strong-hover: var(--accent-hover);
-  --star-ink: #714510;
-  --sage-ink: #41593a;
-  --danger: #b01217;
+.sleeve {
+  --accent: var(--c-ink);
+  --accent-ink: var(--c-ink);
+  --accent-strong: var(--c-fill);
+  --accent-strong-hover: color-mix(in srgb, var(--c-fill) 88%, black);
+  --on-accent: var(--c-on);
+  --accent-soft: color-mix(in srgb, var(--c-fill) 16%, var(--surface));
+  max-width: var(--sheet, 60rem);
+  margin-inline: auto;
 }
-
-:root[data-theme="dark"] body:has(.sleeve) {
-  --paper: oklch(0.19 calc(0.028 * var(--tint)) var(--hue));
-  --surface: oklch(0.265 calc(0.026 * var(--tint)) var(--hue));
-  --ivory: rgb(255 255 255 / 0.13);
-  --raised: oklch(0.5 calc(0.04 * var(--tint)) var(--hue));
-  --sidebar: oklch(0.24 calc(0.026 * var(--tint)) var(--hue));
-  --ink: #ffffff;
-  --body: oklch(0.93 calc(0.012 * var(--tint)) var(--hue));
-  --muted: oklch(0.79 calc(0.035 * var(--tint)) var(--hue));
-  --line: rgb(255 255 255 / 0.12);
-  --line-strong: rgb(255 255 255 / 0.3);
-  --accent: oklch(0.79 calc(0.125 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
-  --accent-hover: oklch(0.85 calc(0.09 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
-  --accent-soft: oklch(0.33 calc(0.05 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
-  --on-accent: oklch(0.22 calc(0.045 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
-  --star-ink: #dfa65f;
-  --sage-ink: #a3bb98;
-  --danger: #ff8078;
-  --glass: oklch(0.32 calc(0.045 * var(--tint)) var(--hue) / 0.86);
-  --glass-solid: oklch(0.32 calc(0.045 * var(--tint)) var(--hue));
-  --glass-menu: oklch(0.32 calc(0.045 * var(--tint)) var(--hue) / 0.95);
+:root[data-theme="dark"] .sleeve {
+  --accent-strong-hover: color-mix(in srgb, var(--c-fill) 92%, black);
 }
 
 /* Someone who asks for more contrast gets darker greys and firmer lines. */
@@ -237,13 +240,13 @@ body:has(.sleeve) {
   --text-4xl: 2.125rem;
   --text-4xl--line-height: calc(41 / 34);
 
-  --radius-thumb: 0.5rem;
-  --radius-cover: 0.875rem;
-  --radius-field: 1.125rem;
-  --radius-menu: 1.25rem;
+  --radius-thumb: 0.375rem;
+  --radius-cover: var(--cover-radius);
+  --radius-field: 0.75rem;
+  --radius-menu: 0.875rem;
   --radius-card: var(--card-radius);
-  --radius-hero: 1.875rem;
-  --radius-sheet: 2.375rem;
+  --radius-hero: var(--hero-radius);
+  --radius-sheet: var(--sheet-radius);
 }
 
 html {
@@ -275,7 +278,7 @@ body {
   font-family: var(--font-display-face);
   font-size: 1.0625rem;
   line-height: calc(22 / 17);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
   transition:
     background-color 0.3s ease,
@@ -293,9 +296,12 @@ body {
   color: var(--ink);
 }
 
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* In the base layer, so groups can draw it inside and text rows can go without. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 /* Press feedback on touch devices (no hover to rely on). */
@@ -317,7 +323,7 @@ body {
     @apply min-w-0 rounded-card bg-surface;
   }
   .surface-item {
-    @apply min-w-0 rounded-[1.375rem] bg-surface transition;
+    @apply min-w-0 rounded-card bg-surface transition;
   }
   .surface-selected {
     @apply ring-2 ring-accent;
@@ -344,6 +350,10 @@ body {
     border-top: 0.5px solid var(--line);
     pointer-events: none;
   }
+  /* React puts a hidden input first in a form with a server action; the row after it is still the first. */
+  .list-group > input[type="hidden"]:first-child + *::before {
+    display: none;
+  }
   .list-row {
     @apply flex min-h-[3.75rem] w-full items-center gap-3 px-4 py-2 text-left text-ink dense:min-h-11;
   }
@@ -354,19 +364,19 @@ body {
 
   /* Large title. */
   .page-title {
-    @apply text-4xl font-bold tracking-[-0.025em] text-balance break-words text-ink lg:text-[2.5rem] lg:leading-[1.15];
+    @apply text-4xl font-bold tracking-[-0.012em] text-balance break-words text-ink lg:text-[2.5rem] lg:leading-[1.15];
   }
   .page-title + p {
     margin-top: 0.25rem;
   }
   .card-title {
-    @apply text-base font-semibold tracking-[-0.015em] text-ink;
+    @apply text-base font-semibold tracking-[-0.012em] text-ink;
   }
   .album-name {
     @apply font-semibold tracking-[-0.01em] text-ink;
   }
   .stat {
-    @apply text-3xl font-bold tracking-[-0.025em] text-ink tabular-nums;
+    @apply text-3xl font-bold tracking-[-0.012em] text-ink tabular-nums;
   }
   .eyebrow {
     @apply text-xs font-medium text-muted;
@@ -383,6 +393,10 @@ body {
   .btn-primary {
     @apply bg-accent-strong text-on-accent hover:bg-accent-strong-hover;
   }
+  /* Plain grey: a faded fill turns pastel. */
+  .btn-primary:is(:disabled, [aria-disabled="true"]) {
+    @apply bg-ivory text-muted opacity-100;
+  }
   .btn-outline {
     @apply bg-ivory text-ink hover:bg-line;
   }
@@ -398,13 +412,15 @@ body {
   }
 
   .input {
-    @apply block min-h-11 w-full max-w-full min-w-0 rounded-full bg-ivory px-4 py-2.5 text-base text-ink placeholder-muted transition-colors dense:text-sm;
+    @apply block min-h-11 w-full max-w-full min-w-0 rounded-full bg-ivory px-4 py-2.5 text-base text-ink placeholder-muted transition-colors dense:min-h-9 dense:py-1.5 dense:text-sm;
+    /* Set at rest too, or the ring fades in from black. */
+    outline-color: var(--muted);
   }
-  textarea.input {
-    @apply rounded-field px-4 py-3;
-  }
-  .label {
-    @apply mb-1.5 block px-4 text-xs font-medium text-muted;
+  /* Thin and grey: a thick coloured outline looks like Android's. */
+  .input:focus-visible {
+    outline: 2px solid var(--muted);
+    outline-offset: -2px;
+    caret-color: var(--accent);
   }
   .chip {
     @apply inline-flex items-center rounded-full bg-ivory px-2.5 py-1 text-xs font-medium text-body;
@@ -443,12 +459,6 @@ body {
   .pill-row::-webkit-scrollbar {
     display: none;
   }
-  .pill {
-    @apply inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ivory px-[1.0625rem] text-sm font-semibold whitespace-nowrap text-ink transition-colors dense:min-h-9 dense:px-4 dense:text-[0.8125rem];
-  }
-  .pill:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
-    @apply bg-ink text-paper;
-  }
 
   .btn-round {
     @apply glass inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition active:scale-[0.96] disabled:opacity-50 dense:size-9;
@@ -465,36 +475,125 @@ body {
     box-shadow: var(--glass-edge), 0 12px 40px rgb(0 0 0 / 0.22);
   }
   .menu-item {
-    @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[0.875rem] px-3 text-left text-base text-ink transition-colors hover:bg-ivory dense:min-h-9 dense:text-sm;
+    @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-1 text-left text-base text-ink transition-colors hover:bg-ivory disabled:cursor-default disabled:bg-transparent disabled:opacity-30 dense:min-h-9 dense:text-sm;
   }
   .menu-line {
     @apply mx-3 my-1.5;
     border-top: 0.5px solid var(--line);
   }
 
-  /* On or off: <input type="checkbox" role="switch" class="switch">. */
+  /* The library's modes: plain words in a row. */
+  .mode {
+    @apply inline-flex min-h-11 shrink-0 cursor-pointer items-center text-base font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink;
+  }
+  .mode:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+    @apply text-ink;
+  }
+
+  /* On or off: <input type="checkbox" role="switch" class="switch">, at the right end of a
+     .form-row, which is what gives it a big enough target. */
   .switch {
-    @apply relative h-[1.9375rem] w-[3.1875rem] shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors checked:bg-accent-strong disabled:opacity-50;
+    @apply relative h-7 w-16 shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors checked:bg-(--switch-on) disabled:opacity-50 dense:h-6 dense:w-[3.375rem];
   }
   .switch::after {
     content: "";
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 1.6875rem;
-    height: 1.6875rem;
+    width: 2.4375rem;
+    height: 1.5rem;
     border-radius: 999px;
     background: #ffffff;
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
     transition: transform 0.2s ease;
   }
   .switch:checked::after {
-    transform: translateX(1.25rem);
+    transform: translateX(1.3125rem);
+  }
+  @media (min-width: 64rem) and (pointer: fine) {
+    .switch::after {
+      width: 2rem;
+      height: 1.25rem;
+    }
+    .switch:checked::after {
+      transform: translateX(1.125rem);
+    }
   }
 
-  /* Pick any number from a list: <input type="checkbox" class="tick">. */
+  /* Forms are rows in a .list-group, as in Settings: the label on the left, the value or
+     control on the right. Put data-text on rows you type in, so their values line up. */
+  /* The value drops under its label when text is set very large. */
+  .form-row {
+    @apply flex min-h-[3.25rem] w-full flex-wrap items-center gap-x-3 px-4 py-1 text-base text-ink dense:min-h-11 dense:text-sm;
+  }
+  .form-label {
+    @apply max-w-full shrink-0;
+  }
+  .form-row[data-text] > .form-label {
+    width: 7.5rem;
+  }
+  .form-value {
+    @apply min-h-11 min-w-0 flex-[1_1_7rem] self-stretch border-0 bg-transparent p-0 text-ink placeholder-muted dense:min-h-9;
+    caret-color: var(--accent);
+  }
+  .form-row[data-text]:focus-within,
+  .form-area:focus {
+    background: var(--ivory);
+  }
+  /* The grey fill and the caret show where you are typing. */
+  .form-value:is(input, textarea):focus-visible,
+  .form-area:focus-visible {
+    outline: none;
+  }
+  select.form-value {
+    @apply cursor-pointer pr-[1.375rem] text-right text-muted;
+    height: auto;
+    text-align-last: right;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16' fill='none' stroke='%23808080' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 3-3 3 3M3 10l3 3 3-3'/%3E%3C/svg%3E") right center / 0.75rem no-repeat;
+  }
+  .form-date {
+    /* An empty date has no width of its own on an iPhone. */
+    @apply ml-auto h-[2.125rem] min-w-28 rounded-lg border-0 bg-ivory px-2.5 text-ink dense:h-7 dense:rounded-md dense:text-sm;
+  }
+  /* Wrap it in a <div>: a textarea can't carry the hairline above it. */
+  .form-area {
+    @apply block min-h-24 w-full resize-none border-0 bg-transparent px-4 py-3.5 text-base text-ink placeholder-muted dense:min-h-20 dense:py-3 dense:text-sm;
+    caret-color: var(--accent);
+    field-sizing: content;
+  }
+  /* In a grey group, white: grey on grey would be too dark for the words. */
+  .list-group.bg-ivory :is(.form-row[data-text]:focus-within, .form-area:focus) {
+    background: var(--surface);
+  }
+  .form-foot {
+    @apply mt-2 px-4 text-xs text-muted;
+  }
+  /* Cancel and Save under a form. One above the other when text is set very large. */
+  .form-buttons {
+    @apply flex flex-wrap gap-2 pt-1 lg:justify-end;
+  }
+  .form-buttons > * {
+    @apply flex-1 lg:flex-none;
+  }
+  /* A row that does something. Also a label round a hidden file input. */
+  .form-action {
+    @apply flex min-h-[3.25rem] w-full cursor-pointer items-center gap-3 px-4 text-left text-base font-medium text-accent-ink hover:bg-ivory disabled:cursor-default disabled:bg-transparent disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:text-muted dense:min-h-11 dense:text-sm;
+  }
+  .form-action:has(> input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+  }
+  @media (prefers-contrast: more) {
+    .form-row[data-text]:focus-within,
+    .form-area:focus {
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+  }
+
+  /* Pick any number from a list: <input type="checkbox" class="tick">. Black or white, not
+     the accent: on an album page that is the cover's colour, which is kept for the button. */
   .tick {
-    @apply relative size-6 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-muted transition-colors duration-[180ms] checked:border-accent-strong checked:bg-accent-strong disabled:opacity-50 motion-reduce:transition-none;
+    @apply relative size-6 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-muted transition-colors duration-[180ms] checked:border-ink checked:bg-ink disabled:opacity-50 motion-reduce:transition-none;
   }
   .tick::after {
     content: "";
@@ -503,7 +602,7 @@ body {
     left: 50%;
     width: 0.4375rem;
     height: 0.75rem;
-    border: solid var(--on-accent);
+    border: solid var(--surface);
     border-width: 0 2.25px 2.25px 0;
     opacity: 0;
     transform: translate(-50%, -50%) rotate(45deg);
@@ -525,14 +624,14 @@ body {
   /* A score slider: <input type="range" class="slider" style={{ "--fill": "72%" }}>. */
   .slider {
     @apply block h-11 w-full cursor-pointer appearance-none bg-transparent;
-    background: linear-gradient(to right, var(--accent-strong) var(--fill, 0%), var(--ivory) var(--fill, 0%)) center / 100% 0.5rem no-repeat;
+    background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--ivory) var(--fill, 0%)) center / 100% 0.375rem no-repeat;
   }
   .slider::-webkit-slider-thumb {
-    @apply h-8 w-11 appearance-none rounded-full bg-white;
+    @apply h-[1.625rem] w-10 appearance-none rounded-full bg-white;
     box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 3px 10px rgb(0 0 0 / 0.22);
   }
   .slider::-moz-range-thumb {
-    @apply h-8 w-11 rounded-full border-0 bg-white;
+    @apply h-[1.625rem] w-10 rounded-full border-0 bg-white;
     box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 3px 10px rgb(0 0 0 / 0.22);
   }
 
@@ -622,7 +721,7 @@ body {
   }
   .sleeve-score {
     font-size: min(2.875rem, 17vw);
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
   }
 
   /* Cover in the middle; the two scores mirror each other under it, or either side
@@ -657,7 +756,6 @@ body {
     }
     .sleeve-top[data-pair] .sleeve-score {
       font-size: clamp(4rem, 8vw, 5.75rem);
-      letter-spacing: -0.045em;
     }
   }
 
@@ -685,9 +783,11 @@ body {
       padding-inline: 1.125rem;
       grid-template-columns: var(--columns);
     }
-    /* Under the column names, so the first row needs its line too. */
     .album-tracks {
       --row-inset: 1.125rem;
+    }
+    /* Under the column names, so the first row needs its line too. */
+    .album-heads + .album-tracks {
       border-top: 0.5px solid var(--line);
     }
   }
@@ -721,7 +821,7 @@ html:has(.sleeve-bar) {
 
 /* A utility, so other component classes can build on it. */
 @utility section-title {
-  @apply text-2xl font-bold tracking-[-0.02em] text-ink;
+  @apply text-2xl font-bold tracking-[-0.012em] text-ink;
 }
 
 /* Glass: floating controls only, never content. */
@@ -738,12 +838,16 @@ html:has(.sleeve-bar) {
   padding-inline: var(--gutter);
 }
 
-/* Track bars take the cover's hue at a fixed lightness, so they show on any page. */
+/* Track bars take the cover's hue at a fixed lightness, so they show on any page. On an
+   album page they use the worked-out colour instead. */
 .track-bars {
-  color: oklch(0.58 calc(0.12 * var(--tint)) var(--hue));
+  color: oklch(0.6 calc(0.18 * var(--tint)) var(--hue));
 }
 :root[data-theme="dark"] .track-bars {
-  color: oklch(0.62 calc(0.115 * var(--tint)) var(--hue));
+  color: oklch(0.62 calc(0.18 * var(--tint)) var(--hue));
+}
+:root .sleeve .track-bars {
+  color: var(--c-bar);
 }
 
 /* A finished album: your score lands, then your friends'. */
@@ -806,18 +910,15 @@ html:has(.sleeve-bar) {
   textarea {
     font-size: 1.0625rem;
   }
+  /* Very large text stops growing where a month still fits. The id only outweighs the rule above. */
+  input.form-date:is(input, #form-date) {
+    font-size: min(1.0625rem, 6.5vw);
+  }
 }
 
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--accent-strong);
-}
-
-/* Until every page's own markup says text-on-accent: white on the pale dark-mode
-   accent can't be read. */
-.bg-accent-strong.text-white,
-.bg-accent.text-white {
-  color: var(--on-accent);
 }
 
 /* Page-transition entrance (applied per navigation via app/(app)/template.tsx) */
@@ -1139,6 +1240,11 @@ html:has(.score-dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
+/* The backdrop can't cover the empty scrollbar gutter, so it takes the same 26% dim.
+   On dark the gutter is already black. */
+:root:not([data-theme="dark"]):has(.score-dialog[open]) {
+  background: color-mix(in srgb, var(--paper) 74%, black);
+}
 .score-dialog {
   position: fixed;
   inset: 0;
@@ -1153,6 +1259,7 @@ html:has(.score-dialog[open]) {
   overscroll-behavior: contain;
   background: transparent;
   color: inherit;
+  container: sheet / size;
   transition:
     display 0.28s allow-discrete,
     overlay 0.28s allow-discrete;
@@ -1235,7 +1342,6 @@ html:has(.score-dialog[open]) {
     --sheet-top: 1.25rem;
     --sheet-side: 1.5rem;
     padding-bottom: 1.5rem;
-    border-radius: 1.875rem;
     box-shadow: 0 24px 80px rgb(0 0 0 / 0.32);
     opacity: 0;
     translate: 0 calc(-50% + 0.75rem);
@@ -1268,7 +1374,7 @@ html:has(.score-dialog[open]) {
   font-size: clamp(min(4rem, 21.5vw), 21.5vw, 5.25rem);
   line-height: 1;
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .score-number[data-long] {
@@ -1314,23 +1420,31 @@ html:has(.score-dialog[open]) {
 .send-sheet {
   --sheet-end: 1.375rem;
   padding-bottom: var(--sheet-end);
-  scroll-padding-bottom: 14rem;
+  scroll-padding-bottom: 16rem;
 }
 .send-foot {
   position: sticky;
   bottom: calc(-1 * var(--sheet-end));
   z-index: 1;
-  margin: 0 calc(-1 * var(--sheet-side)) calc(-1 * var(--sheet-end));
-  padding: 0.75rem var(--sheet-side) var(--sheet-end);
-  border-top: 0.5px solid var(--line);
+  margin: 1.25rem calc(-1 * var(--sheet-side)) calc(-1 * var(--sheet-end));
+  padding: 0 var(--sheet-side) var(--sheet-end);
   background: var(--surface);
+}
+/* Friends fade out as they pass under it. At rest this only covers the gap. */
+.send-foot::before {
+  content: "";
+  position: absolute;
+  inset: -1.25rem 0 100%;
+  background: linear-gradient(to top, var(--surface), transparent);
+  pointer-events: none;
 }
 @media (min-width: 64rem) {
   .send-sheet {
     --sheet-end: 1.5rem;
   }
 }
-@media (height < 30rem) {
+/* A container rather than a media query, because its rem follows the reader's text size. */
+@container sheet (height < 30rem) {
   .send-sheet {
     scroll-padding-bottom: 1rem;
   }

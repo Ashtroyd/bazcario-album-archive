@@ -80,7 +80,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
   }, [open, openKey]);
 
   const value = draft.score ?? entry.rating;
-  // A save that fails, or Clear, switches Save Score off while it has the focus.
+  // Clear switches Save Score off while it has the focus.
   useEffect(() => {
     const at = document.activeElement;
     if (open && value == null && (at === document.body || at === main.current)) slider.current?.focus({ preventScroll: true });
@@ -122,7 +122,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
 
   function onKeyDown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
-    if (e.ctrlKey || e.metaKey || e.altKey || target.matches("input:not([type=range]), textarea")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || target.matches("input:not([type=range]), textarea, select")) return;
     const onSlider = target === slider.current;
     if (e.key === "Enter") {
       // On a button, Enter presses it.
@@ -207,7 +207,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
           </div>
         </div>
 
-        <h2 className="mt-2 text-center text-3xl leading-[1.15] font-bold tracking-[-0.025em] text-balance break-words text-ink">{track.name}</h2>
+        <h2 className="mt-2 text-center text-3xl leading-[1.15] font-bold tracking-[-0.012em] text-balance break-words text-ink">{track.name}</h2>
 
         <div className="mt-4 mb-3 flex items-center justify-center gap-2">
           <button type="button" onClick={() => value !== 0 && step(-1)} aria-disabled={value === 0} aria-label="Lower by a tenth" className="score-step">
@@ -244,7 +244,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
         <div aria-hidden="true" className="flex justify-between px-1 text-xs text-muted tabular-nums"><span>0</span><span>5</span><span>10</span></div>
 
         {heard.length > 0 ? (
-          <div className="mt-4 flex min-h-[5.25rem] flex-wrap items-center rounded-3xl bg-ivory px-4 py-3">
+          <div className="mt-4 flex min-h-[5.25rem] flex-wrap items-center rounded-card bg-ivory px-4 py-3">
             {revealed ? (
               <ul aria-label="Friends’ scores" className="flex flex-1 flex-wrap items-center justify-around gap-x-3 gap-y-2 text-center">
                 {heard.map((f) => (

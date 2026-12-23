@@ -13,6 +13,7 @@ import {
   type LibraryAlbum, type LibraryScope, type LibraryView,
 } from "@/lib/library";
 import { PageBar } from "@/components/ui/PageBar";
+import { SearchField } from "@/components/ui/SearchField";
 import { cn } from "@/lib/utils";
 
 const GRID: Record<LibraryView, string> = {
@@ -99,10 +100,8 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
   ].filter((c) => !!c);
 
   const search = (extra: { className?: string; autoFocus?: boolean }) => (
-    <div role="search" className={cn("relative min-w-0", extra.className)}>
-      <IconSearch size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-      <input
-        type="search"
+    <div role="search" className={cn("min-w-0", extra.className)}>
+      <SearchField
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -114,9 +113,6 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
         autoFocus={extra.autoFocus}
         aria-label="Search albums by title or artist"
         placeholder="Title or artist"
-        autoComplete="off"
-        enterKeyHint="search"
-        className="input pl-10 dense:h-9 dense:min-h-9 dense:py-0"
       />
     </div>
   );
@@ -184,16 +180,14 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
         </div>
 
         <div className="hidden min-w-0 items-center gap-3 lg:max-xl:contents xl:flex">
-          <div className="glass relative rounded-full lg:max-xl:order-2">
-            <select
-              aria-label="Sort"
-              value={sort}
-              onChange={(e) => setParams({ sort: e.target.value === "recent" ? "" : e.target.value })}
-              className="block cursor-pointer rounded-full bg-transparent pr-9 pl-4 text-[0.8125rem] font-semibold text-ink dense:h-9"
-            >
-              <SortOptions scope={scope} />
-            </select>
-          </div>
+          <select
+            aria-label="Sort"
+            value={sort}
+            onChange={(e) => setParams({ sort: e.target.value === "recent" ? "" : e.target.value })}
+            className="form-value h-11! flex-none! rounded-lg font-medium lg:max-xl:order-2 dense:h-9! dense:text-[0.8125rem]"
+          >
+            <SortOptions scope={scope} />
+          </select>
           <button {...filterButton} title="Filter and view" className={cn("btn-round lg:max-xl:order-2", filters > 0 && "text-accent-ink")}>
             <IconFilter size={18} />
           </button>
@@ -225,7 +219,7 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
           {narrowed ? `${shown.length} of ${inTab.length} album${inTab.length === 1 ? "" : "s"}` : ""}
         </p>
         {shown.length > 0 && chips.map((c) => (
-          <button key={c.key} type="button" onClick={() => setParams({ [c.key]: "" })} aria-label={`Remove filter: ${c.label}`} className="pill gap-1 pr-3 dense:pr-2.5">
+          <button key={c.key} type="button" onClick={() => setParams({ [c.key]: "" })} aria-label={`Remove filter: ${c.label}`} className="relative inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-ivory pr-2 pl-3 text-[0.8125rem] font-medium text-ink transition-colors after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-line">
             {c.label}
             <IconX size={15} className="text-muted" />
           </button>
