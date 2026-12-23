@@ -19,18 +19,28 @@ const users = people.map((name, i) => ({
   id: `00000001-0000-4000-8000-${String(i).padStart(12, "0")}`, email: `${name.split(" ")[0].toLowerCase()}@example.test`,
   aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: { display_name: name }, created_at: "2026-01-01T00:00:00Z",
 }));
+function sign(claims) {
+  const body = `${b64({ alg: "ES256", typ: "JWT", kid: "preview" })}.${b64(claims)}`;
+  return `${body}.${createSign("SHA256").update(body).sign({ key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+}
+// Deleting someone from auth.users removes their profile, so that shows who is left.
+async function stillExists(user) {
+  const token = sign({ role: "service_role", exp: Math.floor(Date.now() / 1000) + 60 });
+  const res = await fetch(`http://127.0.0.1:${rest}/profiles?select=id&id=eq.${user.id}`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(`PostgREST said ${res.status}`);
+  return (await res.json()).length > 0;
+}
 function session(user) {
   const now = Math.floor(Date.now() / 1000), exp = now + 86400;
-  const body = `${b64({ alg: "ES256", typ: "JWT", kid: "preview" })}.${b64({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", session_id: user.id, iat: now, exp })}`;
-  const sig = createSign("SHA256").update(body).sign({ key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
-  return { access_token: `${body}.${sig}`, refresh_token: user.email, token_type: "bearer", expires_in: 86400, expires_at: exp, user };
+  return { access_token: sign({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", session_id: user.id, iat: now, exp }), refresh_token: user.email, token_type: "bearer", expires_in: 86400, expires_at: exp, user };
 }
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
 let calls = [];
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
-  const json = (v, status = 200) => { res.writeHead(status, { ...cors, "content-type": "application/json" }); res.end(JSON.stringify(v)); };
+  // The version header makes the client read error codes the way it does on Supabase.
+  const json = (v, status = 200) => { res.writeHead(status, { ...cors, "content-type": "application/json", "x-supabase-api-version": "2024-01-01" }); res.end(JSON.stringify(v)); };
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   if (url.pathname === "/__calls") { const c = calls; calls = []; return json(c); }
   if (url.pathname === "/__latency") { latency = Number(url.searchParams.get("ms")); return json({ latency }); }
@@ -52,13 +62,16 @@ http.createServer(async (req, res) => {
     log();
     const input = JSON.parse(body.toString() || "{}");
     const user = users.find((u) => u.email === (input.email ?? input.refresh_token));
-    return user ? json(session(user)) : json({ code: "invalid_credentials", message: "Invalid login credentials" }, 400);
+    return user && await stillExists(user).catch(() => true) ? json(session(user)) : json({ code: "invalid_credentials", message: "Invalid login credentials" }, 400);
   }
   if (url.pathname === "/auth/v1/user") {
     log();
     const sub = JSON.parse(Buffer.from((req.headers.authorization ?? "").split(".")[1] ?? "e30", "base64url").toString() || "{}").sub;
     const user = users.find((u) => u.id === sub);
-    return user ? json(user) : json({ code: "bad_jwt", message: "invalid" }, 401);
+    if (!user) return json({ code: "bad_jwt", message: "invalid" }, 401);
+    try {
+      return await stillExists(user) ? json(user) : json({ code: "user_not_found", message: "User from sub claim in JWT does not exist" }, 403);
+    } catch { return json({ code: "unexpected_failure", message: "Database error" }, 500); }
   }
   if (url.pathname.startsWith("/auth/v1/")) { log(); return json({}); }
   if (url.pathname.startsWith("/rest/v1/")) {
