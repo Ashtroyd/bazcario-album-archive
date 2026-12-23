@@ -17,18 +17,19 @@ export function ScoreShape({ tracks, current, onPick, className }: {
   return (
     <BarReadout tracks={tracks} onPick={onPick} className={className}>
       {(active) => (
-        <div role="img" aria-label={label} className="flex h-full items-end">
+        <div role="img" aria-label={label} className={cn("track-bars flex h-full items-end", tracks.length > 16 ? "gap-0.5" : "gap-1 md:gap-1.5")}>
           {tracks.map(({ id, score }, i) => {
             const strong = score == null ? i === current || i === active : active == null ? score === top || i === current : i === active;
             return (
               <span
                 key={id}
                 className={cn(
-                  "min-w-0 flex-1 border-x-[1.5px] border-transparent bg-clip-padding transition-[height,opacity] duration-200 motion-reduce:transition-none",
-                  strong ? "bg-accent-ink" : score == null ? "bg-line-strong" : "bg-accent opacity-80",
+                  "min-w-0 flex-1 transition-[height,opacity] duration-200 motion-reduce:transition-none",
+                  tracks.length > 16 ? "rounded-[3px]" : "rounded-md md:rounded-lg",
+                  strong ? "bg-accent-ink" : score == null ? "bg-line-strong" : "bg-current",
                   active != null && i !== active && "opacity-40",
                 )}
-                style={{ height: score == null ? 3 : `max(3px, ${score * 10}%)` }}
+                style={{ height: score == null ? 4 : `max(4px, ${score * 10}%)` }}
               />
             );
           })}

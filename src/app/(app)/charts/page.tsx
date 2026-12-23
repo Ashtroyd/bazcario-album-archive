@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import { CoverImage } from "@/components/CoverImage";
+import { IconChevronDown } from "@/components/icons";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
-import { ScoreBadge } from "@/components/ScoreBadge";
+import { ScoreStack } from "@/components/ScoreBadge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { PopupMenu } from "@/components/ui/PopupMenu";
 import { buildChart, chartFacets, parseChartScope, type ChartRow } from "@/lib/lists";
 import { albumProgress, loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
 import { paginate } from "@/lib/paginate";
+import { scoreTier } from "@/lib/scoreTier";
 import { createClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Charts" };
 
@@ -17,10 +21,6 @@ type RatingRow = {
   overall_rating: number | string;
   album: ({ id: string; title: string; artist: string; release_year: number | null; cover_image_url: string | null } & TrackTotal) | null;
 };
-
-function chip(active: boolean) {
-  return cn("btn shrink-0 text-xs", active ? "btn-primary" : "btn-outline");
-}
 
 export default async function ChartsPage({ searchParams }: { searchParams: Promise<{ by?: string; value?: string }> }) {
   const sp = await searchParams;
@@ -58,104 +58,112 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
   const scope = parseChartScope(sp.by, sp.value);
   const chart = buildChart(rows, scope);
   const stillScoring = buildChart(unfinished.map(toRow), scope);
-  const progress = new Map(unfinished.map((r) => [r.album_id, albumProgress(r.album!, scored).label]));
+  const progress = new Map(unfinished.map((r) => [r.album_id, albumProgress(r.album!, scored)]));
   const { decades, years } = chartFacets(rows);
   const heading =
-    scope.kind === "all" ? "All-time" : scope.kind === "decade" ? `Best of the ${scope.value}` : `Best of ${scope.value}`;
+    scope.kind === "all" ? "Top Albums" : scope.kind === "decade" ? `Best of the ${scope.value}` : `Best of ${scope.value}`;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Charts</h1>
-          <p className="mt-2 text-sm text-muted">Your finished albums, ranked by score.</p>
-        </div>
-        <LibraryModeSwitch active="charts" />
-      </header>
+    <div className="mx-auto max-w-3xl lg:mx-0 space-y-4 lg:space-y-5">
+      <PageHeader title="Charts" subtitle="Your finished albums, ranked by score." />
+      <LibraryModeSwitch active="charts" />
 
-      <nav aria-label="Chart period" className="space-y-2">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          <Link href="/charts" aria-current={scope.kind === "all" ? "page" : undefined} className={chip(scope.kind === "all")}>
-            All-time
-          </Link>
-          {decades.map(([decade, count]) => (
-            <Link
-              key={decade}
-              href={`/charts?by=decade&value=${decade}`}
-              aria-current={scope.kind === "decade" && scope.value === decade ? "page" : undefined}
-              className={chip(scope.kind === "decade" && scope.value === decade)}
-            >
-              {decade} · {count}
-            </Link>
-          ))}
-        </div>
-        {years.length > 0 ? (
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {years.map(([year, count]) => (
-              <Link
-                key={year}
-                href={`/charts?by=year&value=${year}`}
-                aria-current={scope.kind === "year" && scope.value === year ? "page" : undefined}
-                className={chip(scope.kind === "year" && scope.value === year)}
-              >
-                {year} · {count}
-              </Link>
-            ))}
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="chart-heading" className="px-1 section-title">{heading}</h2>
+        {decades.length > 0 || scope.kind !== "all" ? (
+          <PopupMenu
+            name="Chart period"
+            button={<><span className="sr-only">Period: </span>{scope.kind === "all" ? "All Time" : scope.value}<IconChevronDown size={16} /></>}
+            className="btn btn-outline"
+            menuClassName="max-h-[min(26rem,55dvh)] w-56 max-w-[calc(100vw-2*var(--gutter))] overflow-y-auto overscroll-contain"
+          >
+            <Period href="/charts" current={scope.kind === "all"} label="All Time" />
+            <PeriodGroup label="Decades">
+              {decades.map(([decade, count]) => (
+                <Period key={decade} href={`/charts?by=decade&value=${decade}`} current={scope.kind === "decade" && scope.value === decade} label={decade} count={count} />
+              ))}
+            </PeriodGroup>
+            <PeriodGroup label="Years">
+              {years.map(([year, count]) => (
+                <Period key={year} href={`/charts?by=year&value=${year}`} current={scope.kind === "year" && scope.value === year} label={String(year)} count={count} />
+              ))}
+            </PeriodGroup>
+          </PopupMenu>
         ) : null}
-      </nav>
+      </div>
 
       {error ? (
-        <p role="status" className="bg-accent-soft p-5 text-sm text-accent">Your charts couldn’t load. Reload to try again.</p>
+        <p role="status" className="notice" data-tone="bad">Your charts couldn’t load. Reload to try again.</p>
       ) : chart.length === 0 ? (
-        <section className="surface-panel p-7 text-center">
-          <h2 className="section-title">No finished albums here yet</h2>
+        <section className="surface-panel px-6 py-9 text-center">
+          <h3 className="section-title">No Finished Albums Here Yet</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">Score every track on an album and it appears in your charts.</p>
         </section>
       ) : (
-        <section aria-labelledby="chart-heading" className="space-y-2">
-          <h2 id="chart-heading" className="card-title">{heading}</h2>
-          <ol className="surface-panel divide-y divide-line">
+          <ol aria-labelledby="chart-heading" className="list-group [--row-inset:7.25rem]">
             {chart.map((row, index) => (
-              <li key={row.album_id} className="flex items-center gap-3 p-3">
-                <span className="w-8 shrink-0 text-center font-serif text-xl font-bold text-ink tabular-nums">{index + 1}</span>
-                <CoverImage url={row.cover_image_url} alt="" className="h-12 w-12 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <Link href={`/album/${row.album_id}`} className="album-name block truncate text-sm hover:text-accent">
-                    {row.title}
-                  </Link>
-                  <p className="truncate text-xs text-muted">
-                    {row.artist}
-                    {row.release_year ? ` · ${row.release_year}` : ""}
-                  </p>
-                </div>
-                <ScoreBadge tier score={row.score} className="shrink-0 text-sm" />
+              <li key={row.album_id}>
+                <Link href={`/album/${row.album_id}`} className="list-row flex-wrap">
+                  <span className="w-7 shrink-0 text-center text-xl font-semibold tabular-nums">{index + 1}</span>
+                  <Album row={row} />
+                  <ScoreStack score={row.score} note={scoreTier(row.score)} />
+                </Link>
               </li>
             ))}
           </ol>
-        </section>
       )}
 
       {stillScoring.length > 0 ? (
-        <section aria-labelledby="still-scoring-heading" className="space-y-2">
-          <h2 id="still-scoring-heading" className="card-title">Still scoring</h2>
-          <p className="text-sm text-muted">These join the ranking once every track has a score.</p>
-          <ul className="surface-panel divide-y divide-line">
-            {stillScoring.map((row) => (
-              <li key={row.album_id} className="flex items-center gap-3 p-3">
-                <CoverImage url={row.cover_image_url} alt="" className="h-12 w-12 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <Link href={`/album/${row.album_id}`} className="album-name block truncate text-sm hover:text-accent">
-                    {row.title}
+        <section aria-labelledby="still-scoring-heading" className="space-y-2.5 pt-1.5">
+          <div className="px-1">
+            <h2 id="still-scoring-heading" className="section-title">Still Scoring</h2>
+            <p className="text-sm text-muted">These join the ranking once every track has a score.</p>
+          </div>
+          <ul className="list-group [--row-inset:4.75rem]">
+            {stillScoring.map((row) => {
+              const done = progress.get(row.album_id);
+              return (
+                <li key={row.album_id}>
+                  <Link href={`/album/${row.album_id}`} className="list-row flex-wrap">
+                    <Album row={row} />
+                    <ScoreStack score={row.score} settled={false} note={done ? `${done.rated} of ${done.total}` : null} />
                   </Link>
-                  <p className="truncate text-xs text-muted">{row.artist}</p>
-                </div>
-                <span className="shrink-0 text-xs text-muted tabular-nums">{progress.get(row.album_id)}</span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
     </div>
+  );
+}
+
+function PeriodGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p aria-hidden className="px-3 pt-3 pb-1 text-xs font-medium text-muted">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function Period({ href, current, label, count }: { href: string; current: boolean; label: string; count?: number }) {
+  return (
+    <Link href={href} aria-current={current ? "page" : undefined} className="menu-item aria-[current]:bg-ivory aria-[current]:font-semibold">
+      <span className="flex-1">{label}</span>
+      {count != null ? <span className="text-sm font-normal text-muted tabular-nums">{count}<span className="sr-only">{count === 1 ? " album" : " albums"}</span></span> : null}
+    </Link>
+  );
+}
+
+function Album({ row }: { row: ChartRow }) {
+  return (
+    <>
+      <CoverImage url={row.cover_image_url} alt="" className="size-12 shrink-0" />
+      <span className="min-w-20 flex-1">
+        <span title={row.title} className="album-name block truncate text-base lg:text-sm">{row.title}</span>
+        <span className="block truncate text-sm text-muted lg:text-xs">{[row.artist, row.release_year].filter(Boolean).join(", ")}</span>
+      </span>
+    </>
   );
 }

@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
-import { AlbumCard } from "@/components/AlbumCard";
+import { AlbumScore, albumScore } from "@/components/AlbumScore";
+import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
+import { IconChevronRight } from "@/components/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { MonthlyFavoritesCard } from "@/components/MonthlyFavoritesCard";
 import { NowPlayingCard } from "@/components/NowPlaying";
 import { getFriendsListening } from "@/lib/now-playing-data";
-import { cn, formatScore } from "@/lib/utils";
-import { albumAgreement, computeTasteMatch, matchColor, matchWords, suggestFromFriend } from "@/lib/tasteMatch";
+import { albumAgreement, computeTasteMatch, matchWords, suggestFromFriend } from "@/lib/tasteMatch";
 import {
   formatMonthLabel,
   getMonthlyFavorites,
@@ -138,121 +140,79 @@ export default async function FriendProfilePage({
     : [[], [], []];
   const pastMonths = favouriteMonths.filter((m) => m !== currentMonth);
 
-  return (
-    <div className="space-y-6">
-      <Link href="/friends" className="text-sm text-muted hover:underline">
-        ← Friends
-      </Link>
+  const name = profile.display_name ?? "Friend";
+  const summary = [
+    agreement.closest ? { label: "Agree Most", ...agreement.closest } : null,
+    agreement.furthest ? { label: "Split Most", ...agreement.furthest } : null,
+  ].filter((row) => row != null);
 
-      <div className="flex items-center gap-4">
-        <Avatar url={profile.avatar_url} name={profile.display_name} size={64} />
-        <div>
-          <h1 data-long className="page-title">
-            {profile.display_name ?? "Friend"}
-          </h1>
-          <p className="text-sm text-muted">
-            {rated.length} album{rated.length === 1 ? "" : "s"} · avg{" "}
-            {formatScore(avg)}
-          </p>
-        </div>
+  return (
+    <div className="space-y-8">
+      <PageHeader back={{ href: "/friends", label: "Friends" }} barTitle={name} />
+      <div className="-mt-11 flex flex-col items-center px-12 text-center">
+        <Avatar url={profile.avatar_url} name={profile.display_name} size={96} />
+        <h1 className="mt-3 max-w-full page-title wrap-anywhere">{name}</h1>
+        <p className="text-sm text-muted">
+          {rated.length} {rated.length === 1 ? "album" : "albums"}{avg != null ? `, ${albumScore(avg)} on average` : ""}
+        </p>
       </div>
 
-      {listening && (
-        <div className="max-w-md">
-          <NowPlayingCard item={listening} showFriend={false} />
+      {listening || (areFriends && (taste.matchPct != null || sharedAlbums.length > 0)) ? (
+        <div className="mx-auto max-w-2xl space-y-4">
+          {listening ? <NowPlayingCard item={listening} showFriend={false} /> : null}
+          {areFriends && (taste.matchPct != null || sharedAlbums.length > 0) ? (
+            <section aria-label="Taste match" className="list-group">
+              <div className="flex items-center gap-4 px-4 py-4">
+                {taste.matchPct != null ? <p className="text-5xl leading-none font-bold tracking-[-0.03em] text-ink tabular-nums">{taste.matchPct}%</p> : null}
+                <div className="min-w-0">
+                  <p className="font-semibold text-ink">{matchWords(taste.matchPct) ?? "Taste Match"}</p>
+                  <p className="text-sm text-muted">
+                    {sharedAlbums.length} shared {sharedAlbums.length === 1 ? "album" : "albums"}
+                    {taste.matchPct != null ? `, ${taste.sharedTracks} ${taste.sharedTracks === 1 ? "track" : "tracks"}` : ""}
+                  </p>
+                </div>
+              </div>
+              {summary.map((row) => (
+                <Link key={row.label} href={`/album/${row.albumId}/compare/${id}`} className="list-row">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs text-muted">{row.label}</span>
+                    <span className="block truncate album-name">{row.title}</span>
+                  </span>
+                  <span className="shrink-0 text-sm text-muted tabular-nums">You <b className="font-semibold text-ink">{albumScore(row.mine)}</b>, them <b className="font-semibold text-ink">{albumScore(row.theirs)}</b></span>
+                  <IconChevronRight size={16} className="shrink-0 text-muted" />
+                </Link>
+              ))}
+            </section>
+          ) : null}
         </div>
-      )}
-
-      {areFriends && (taste.matchPct != null || sharedAlbums.length > 0) && (
-        <div className="card flex flex-col gap-x-8 gap-y-3 sm:flex-row sm:items-center">
-          {taste.matchPct != null && (
-            <div>
-              <div
-                className={cn("font-serif text-5xl leading-none font-extrabold tracking-[-0.03em] tabular-nums", matchColor(taste.matchPct))}
-              >
-                {taste.matchPct}%
-              </div>
-              <div className="mt-1 text-[13px] text-muted">
-                Taste match · {taste.sharedTracks} shared track
-                {taste.sharedTracks === 1 ? "" : "s"}
-              </div>
-            </div>
-          )}
-          <div className="min-w-0 flex-1 space-y-1 text-sm text-muted">
-            {matchWords(taste.matchPct) ? (
-              <div className="font-medium text-ink">{matchWords(taste.matchPct)}</div>
-            ) : null}
-            <div>
-              {sharedAlbums.length} shared album
-              {sharedAlbums.length === 1 ? "" : "s"}
-            </div>
-            {agreement.closest ? (
-              <div>
-                Agree most on{" "}
-                <Link href={`/album/${agreement.closest.albumId}/compare/${id}`} className="text-body hover:underline">
-                  {agreement.closest.title}
-                </Link>{" "}
-                ({formatScore(agreement.closest.mine)} vs {formatScore(agreement.closest.theirs)})
-              </div>
-            ) : null}
-            {agreement.furthest ? (
-              <div>
-                Split most on{" "}
-                <Link href={`/album/${agreement.furthest.albumId}/compare/${id}`} className="text-body hover:underline">
-                  {agreement.furthest.title}
-                </Link>{" "}
-                ({formatScore(agreement.furthest.mine)} vs {formatScore(agreement.furthest.theirs)})
-              </div>
-            ) : null}
-          </div>
-        </div>
-      )}
+      ) : null}
 
       {suggestions.length > 0 && (
-        <section className="space-y-2">
-          <div>
-            <h2 className="card-title">You&apos;d probably like</h2>
-            <p className="text-sm text-muted">
-              {profile.display_name ?? "Their"}
-              {profile.display_name ? "’s" : ""} highest scores that you haven&apos;t rated yet.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {suggestions.map((s) => (
-              <AlbumCard
-                key={s.albumId}
-                album={s.album}
-                rating={{ kind: "friend", score: s.score, name: profile.display_name, avatarUrl: profile.avatar_url }}
-              />
-            ))}
-          </div>
+        <section>
+          <h2 className="section-title">You’d Probably Like</h2>
+          <p className="mt-0.5 mb-3 text-sm text-muted">Their highest scores that you haven’t rated yet.</p>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+            {suggestions.map((s) => <li key={s.albumId} className="min-w-0"><FriendAlbum album={s.album} score={s.score} /></li>)}
+          </ul>
         </section>
       )}
 
       {areFriends && monthlyPicks.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="card-title">
-            {formatMonthLabel(currentMonth)} favourites
-          </h2>
-          <div className="card">
-            <MonthlyFavoritesCard picks={monthlyPicks} />
-          </div>
+        <section>
+          <h2 className="mb-3 section-title">{formatMonthLabel(currentMonth)} Favourites</h2>
+          <div className="card"><MonthlyFavoritesCard picks={monthlyPicks} /></div>
         </section>
       )}
 
       {areFriends && pastMonths.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="card-title">
-            Past favourites
-          </h2>
-          <ul className="space-y-1.5">
+        <section>
+          <h2 className="mb-3 section-title">Past Favourites</h2>
+          <ul className="list-group">
             {pastMonths.map((m) => (
               <li key={m}>
-                <Link
-                  href={`/friends/${id}/favourites/${monthParam(m)}`}
-                  className="block border border-line bg-surface px-3 py-2 text-sm text-body transition hover:border-line-strong"
-                >
+                <Link href={`/friends/${id}/favourites/${monthParam(m)}`} className="list-row justify-between">
                   {formatMonthLabel(m)}
+                  <IconChevronRight size={16} className="shrink-0 text-muted" />
                 </Link>
               </li>
             ))}
@@ -261,35 +221,40 @@ export default async function FriendProfilePage({
       )}
 
       {!areFriends ? (
-        <div className="card text-sm text-muted">
-          You&apos;re not friends yet — their ratings are private.
-        </div>
+        <p className="card text-center text-sm text-muted">You’re not friends yet, so their ratings are private.</p>
       ) : rated.length === 0 ? (
-        <div className="card text-sm text-muted">No ratings yet.</div>
+        <p className="card text-center text-sm text-muted">No ratings yet.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {rated.map((r) => (
-            <div key={r.album!.id} className="space-y-1">
-              <AlbumCard
-                album={r.album!}
-                rating={{
-                  kind: "friend",
-                  score:
-                    r.overall_rating != null ? Number(r.overall_rating) : null,
-                  name: profile.display_name,
-                  avatarUrl: profile.avatar_url,
-                }}
-              />
-              <Link
-                href={`/album/${r.album!.id}/compare/${id}`}
-                className="block text-center text-xs text-accent hover:underline"
-              >
-                compare →
-              </Link>
-            </div>
-          ))}
-        </div>
+        <section>
+          <h2 className="mb-3 section-title">All Albums</h2>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 lg:grid-cols-5">
+            {rated.map((r) => (
+              <li key={r.album!.id} className="min-w-0">
+                <FriendAlbum album={r.album!} score={r.overall_rating} />
+                <Link href={`/album/${r.album!.id}/compare/${id}`} aria-label={`Compare ${r.album!.title}`} className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline dense:min-h-8 dense:text-xs">
+                  Compare
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
+  );
+}
+
+/** A cover with their score, laid out as in the library. */
+function FriendAlbum({ album, score }: { album: Album; score: number | null }) {
+  return (
+    <Link href={`/album/${album.id}`} className="group block">
+      <CoverImage sizes={COVER_SIZES.tile} url={album.cover_image_url} alt="" className="aspect-square w-full" />
+      <div className="mt-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="truncate album-name text-sm group-hover:underline" title={album.title}>{album.title}</h3>
+          <p className="truncate text-xs text-muted">{album.artist}</p>
+        </div>
+        <AlbumScore score={score} className="text-base leading-5" />
+      </div>
+    </Link>
   );
 }

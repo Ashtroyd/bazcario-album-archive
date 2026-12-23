@@ -17,16 +17,16 @@ export function PasswordSettingsCard() {
     } catch { setError("Couldn't change your password. Check your connection and try again."); }
     finally { setSaving(false); }
   }
-  return <section className="card space-y-3" aria-labelledby="password-settings">
-    <h2 id="password-settings" className="card-title">Password</h2>
-    {message && <p role="status" className="text-sm text-body">{message}</p>}
-    {!editing ? <button type="button" className="btn btn-outline text-sm" onClick={() => { setEditing(true); setError(null); setMessage(null); }}>Change password</button> :
-      <form action={submit} className="space-y-3">
-        {error && <p role="alert" className="text-sm text-accent">{error}</p>}
+  return <section className="list-group" aria-labelledby="password-settings">
+    <div className="list-row justify-between"><div><h3 id="password-settings">Password</h3>{message && <p role="status" className="text-sm text-muted">{message}</p>}</div>
+    {!editing && <button type="button" aria-label="Change password" className="btn btn-ghost -mr-2 px-3" onClick={() => { setEditing(true); setError(null); setMessage(null); }}>Change</button>}</div>
+    {editing &&
+      <form action={submit} className="space-y-4 p-4">
+        {error && <p role="alert" data-tone="bad" className="notice">{error}</p>}
         <div><label className="label" htmlFor="current-password">Current password</label><input id="current-password" name="current_password" type="password" autoComplete="current-password" required disabled={saving} className="input" /></div>
-        <div><label className="label" htmlFor="new-password">New password</label><input id="new-password" name="new_password" type="password" autoComplete="new-password" minLength={12} required disabled={saving} className="input" /><p className="mt-1 text-xs text-muted">Use at least 12 characters.</p></div>
+        <div><label className="label" htmlFor="new-password">New password</label><input id="new-password" name="new_password" type="password" autoComplete="new-password" minLength={12} required disabled={saving} className="input" /><p className="mt-1.5 px-4 text-xs text-muted">Use at least 12 characters.</p></div>
         <div><label className="label" htmlFor="confirm-password">Confirm new password</label><input id="confirm-password" name="confirm_password" type="password" autoComplete="new-password" required disabled={saving} className="input" /></div>
-        <div className="flex gap-2"><button type="button" disabled={saving} className="btn btn-outline" onClick={() => setEditing(false)}>Cancel</button><button type="submit" disabled={saving} className="btn btn-primary">{saving ? "Saving…" : "Update password"}</button></div>
+        <div className="flex gap-2"><button type="button" disabled={saving} className="btn btn-outline" onClick={() => setEditing(false)}>Cancel</button><button type="submit" disabled={saving} className="btn btn-primary">{saving ? "Saving…" : "Update Password"}</button></div>
       </form>}
   </section>;
 }

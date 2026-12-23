@@ -1,44 +1,54 @@
+import type { ReactNode } from "react";
+import { albumScore } from "@/components/AlbumScore";
+import { trackScore } from "@/lib/albumStory";
 import { scoreTier } from "@/lib/scoreTier";
-import { cn, formatScore, scoreColor } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
-/** A 0–10 score in its band colour, optionally with the band's word ("Great"). */
+const isScore = (score: number | null | undefined): score is number => score != null && !Number.isNaN(score);
+
+/**
+ * A 0–10 score, optionally with its word ("Great"). One decimal, as for an album;
+ * `exact` keeps the second one, for a track or a song.
+ */
 export function ScoreBadge({
   score,
   className,
   tier = false,
+  exact = false,
 }: {
   score: number | null | undefined;
   className?: string;
   tier?: boolean;
+  exact?: boolean;
 }) {
-  const isRated = score !== null && score !== undefined && !Number.isNaN(score);
-  const word = tier && isRated ? scoreTier(score) : null;
+  const rated = isScore(score);
+  const word = tier && rated ? scoreTier(score) : null;
   return (
-    <span className={cn("font-serif font-bold tabular-nums", scoreColor(score), className)}>
-      {isRated ? formatScore(score) : "Not rated"}
+    <span className={cn("font-bold tabular-nums", rated ? "text-ink" : "text-muted", className)}>
+      {!rated ? "Not rated" : exact ? trackScore(score) : albumScore(score)}
       {word ? (
-        <span className="ml-1 font-sans text-[0.75em] font-medium text-muted">{word}</span>
+        <span className="ml-1 text-[0.75em] font-medium text-muted">{word}</span>
       ) : null}
     </span>
   );
 }
 
-/** Larger circular overall-score display. */
-export function ScoreCircle({
-  score,
-  label = "Overall",
-}: {
+/** The score at the end of a row, with a few quiet words under it. Grey while the album is still being scored. */
+export function ScoreStack({ score, note, settled = true, exact = false, className }: {
   score: number | null | undefined;
-  label?: string;
+  note?: ReactNode;
+  settled?: boolean;
+  exact?: boolean;
+  className?: string;
 }) {
-  const word = scoreTier(score);
   return (
-    <div className="flex flex-col items-center justify-center border border-line bg-surface px-5 py-3">
-      <ScoreBadge score={score} className={score == null ? "text-sm" : "text-3xl"} />
-      {word ? <span className="text-xs font-medium text-body">{word}</span> : null}
-      <span className="mt-0.5 text-xs text-muted">
-        {label}
-      </span>
-    </div>
+    <span className={cn("block shrink-0 text-right", className)}>
+      {isScore(score) ? (
+        <span className={cn("block text-[1.0625rem] leading-[1.3] font-bold tabular-nums", settled ? "text-ink" : "text-muted")}>
+          {exact ? trackScore(score) : albumScore(score)}
+        </span>
+      ) : null}
+      {note ? <span className="block text-xs whitespace-nowrap text-muted tabular-nums">{note}</span> : null}
+    </span>
   );
 }

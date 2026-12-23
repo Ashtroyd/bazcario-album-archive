@@ -133,7 +133,7 @@ export function MonthlyFavoritesPicker({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="list-group overflow-visible [--row-inset:3.25rem]">
       {SLOTS.map((pos) => {
         const pick = byPosition.get(pos);
         return pick ? (
@@ -168,7 +168,7 @@ function FilledSlot({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 border border-line bg-surface p-2.5 transition">
+    <div className="list-row flex-wrap gap-y-0 pr-2">
       <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
         {pick.position}
       </span>
@@ -177,17 +177,17 @@ function FilledSlot({
         alt=""
         className="h-12 w-12 shrink-0"
       />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-medium text-ink">{pick.title}</div>
+      <div className="min-w-24 flex-1">
+        <div className="line-clamp-2 font-semibold text-ink">{pick.title}</div>
         <div className="truncate text-sm text-muted">{pick.artist}</div>
       </div>
-      <div className="flex shrink-0 flex-col">
+      <div className="ml-auto flex shrink-0">
         <button
           type="button"
           disabled={pick.position === 1}
           onClick={onMoveUp}
-          aria-label="Move up"
-          className="p-0.5 text-muted transition hover:text-ink disabled:opacity-20"
+          aria-label={`Move ${pick.title} up`}
+          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
         >
           <IconChevronUp size={16} />
         </button>
@@ -195,20 +195,20 @@ function FilledSlot({
           type="button"
           disabled={pick.position === 5}
           onClick={onMoveDown}
-          aria-label="Move down"
-          className="p-0.5 text-muted transition hover:text-ink disabled:opacity-20"
+          aria-label={`Move ${pick.title} down`}
+          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
         >
           <IconChevronDown size={16} />
         </button>
-      </div>
       <button
         type="button"
         onClick={onRemove}
-        aria-label="Remove"
-        className="shrink-0 p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
+        aria-label={`Remove ${pick.title}`}
+        className="grid h-11 w-11 dense:w-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-danger"
       >
         <IconTrash size={16} />
       </button>
+      </div>
     </div>
   );
 }
@@ -259,21 +259,21 @@ function EmptySlot({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 border border-dashed border-line-strong p-2.5 text-left text-muted transition hover:border-accent hover:text-body"
+        className="list-row text-accent-ink"
       >
-        <span className="w-5 shrink-0 text-center text-sm font-semibold">
+        <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
           {position}
         </span>
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-dashed border-line-strong">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-thumb bg-ivory">
           <IconPlus size={18} />
         </span>
-        <span className="text-sm">Add a song</span>
+        <span>Add a Song</span>
       </button>
     );
   }
 
   return (
-    <div className="relative border border-line-strong bg-surface p-2.5">
+    <div className="px-4 py-2">
       <div className="flex items-center gap-3">
         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
           {position}
@@ -283,7 +283,9 @@ function EmptySlot({
           value={query}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          placeholder="Search for a song…"
+          placeholder="Search for a song"
+          aria-label={`Search for song ${position}`}
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           autoComplete="off"
           className="input"
         />
@@ -295,14 +297,14 @@ function EmptySlot({
       </div>
 
       {results.length > 0 && (
-        <ul className="mt-2 max-h-72 overflow-auto border border-line bg-surface">
+        <ul className="mt-2 max-h-80 overflow-auto">
           {results.map((s) => (
             <li key={s.id}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(s)}
-                className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-ivory"
+                className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[0.875rem] px-2 py-1.5 text-left hover:bg-ivory"
               >
                 <CoverImage
                   url={s.coverUrl}
@@ -310,12 +312,12 @@ function EmptySlot({
                   className="h-10 w-10 shrink-0"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-ink">
+                  <span className="block truncate text-sm font-semibold text-ink">
                     {s.title}
                   </span>
                   <span className="block truncate text-xs text-muted">
                     {s.artist}
-                    {s.album ? ` · ${s.album}` : ""}
+                    {s.album ? `, ${s.album}` : ""}
                   </span>
                 </span>
               </button>

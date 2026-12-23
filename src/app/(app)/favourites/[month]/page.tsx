@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { monthTitle, titled } from "@/lib/page-metadata";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { MonthlyFavoritesPicker } from "@/components/MonthlyFavoritesPicker";
 import { MonthlyFavoritesMonthChooser } from "@/components/MonthlyFavoritesMonthChooser";
 import {
@@ -21,7 +21,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { month } = await params;
   const label = monthTitle(month);
-  return titled(label ? `${label} favourites` : "Monthly favourites");
+  return titled(label ? `${label} favourites` : "Monthly Favourites");
 }
 
 export default async function FavouritesMonthPage({
@@ -38,15 +38,8 @@ export default async function FavouritesMonthPage({
   const picks = await getMonthlyFavorites(supabase, user.id, month);
 
   return (
-    <div className="max-w-lg space-y-6">
-      <Link href="/favourites" className="text-sm text-muted hover:underline">
-        ← Favourite songs
-      </Link>
-
-      <div>
-        <h1 data-long className="page-title">Favourite songs</h1>
-        <p className="text-muted">Pick up to 5 songs for a month.</p>
-      </div>
+    <div className="mx-auto max-w-2xl lg:mx-0 space-y-6">
+      <PageHeader title={formatMonthLabel(month)} subtitle="Up to 5 favourite songs. Friends can see your list." back={{ href: "/favourites", label: "Monthly Favourites" }} />
 
       <MonthlyFavoritesMonthChooser
         key={month}
@@ -54,7 +47,7 @@ export default async function FavouritesMonthPage({
         currentMonth={monthKey()}
       />
 
-      <section className="space-y-3">
+      <section>
         <h2 className="sr-only">{formatMonthLabel(month)} picks</h2>
         <MonthlyFavoritesPicker key={month} month={month} picks={picks} />
       </section>

@@ -1,110 +1,196 @@
 @import "tailwindcss";
 
+/* 44px controls for thumbs, 36px once there's a mouse and a wide window. */
+@custom-variant dense (@media (min-width: 64rem) and (pointer: fine));
+
 :root {
   color-scheme: light;
-  /* Neutral greys, so the only strong colour on a page is its covers. */
-  --paper: oklch(0.985 0 0);
-  --ivory: oklch(0.95 0 0);
+  /* Grouped pages: a grey page, white groups, grey see-through fills on either. */
+  --paper: #f2f2f7;
   --surface: #ffffff;
-  --ink: oklch(0.2 0 0);
-  --body: oklch(0.34 0 0);
-  --muted: oklch(0.48 0 0);
-  --line: oklch(0.91 0 0);
-  --line-strong: oklch(0.83 0 0);
-  --accent: #c96442;
-  --accent-hover: #ae5234;
-  --accent-soft: #f6e9e2;
+  --ivory: rgb(118 118 128 / 0.14);
+  /* The chosen part of a segmented control. */
+  --raised: #ffffff;
+  --sidebar: #f9f9fb;
+  --ink: #000000;
+  --body: #2c2c2e;
+  --muted: #636368;
+  --line: rgb(60 60 67 / 0.18);
+  --line-strong: rgb(60 60 67 / 0.36);
+  --accent: #b5442a;
+  --accent-hover: #9a3821;
+  --accent-soft: #fbeae5;
+  --accent-ink: #a63c23;
+  /* Filled buttons, always with --on-accent on top. */
+  --accent-strong: #b5442a;
+  --accent-strong-hover: #9a3821;
+  --on-accent: #ffffff;
   --star: #cf8a3b;
-  --star-ink: #936024;
-  /* Darker text versions of the mark colours: pass 4.5:1 on paper/surface/ivory. */
-  --sage-ink: #56704c;
-  --accent-ink: #ac5031;
-  /* Filled-button background: white text on it passes 4.5:1. */
-  --accent-strong: #ac5031;
-  --accent-strong-hover: #9a4529;
+  --star-ink: #855519;
   --sage: #66805c;
-  --sage-soft: #e9eee3;
+  --sage-ink: #4b6442;
+  --sage-soft: #e4ebdf;
   /* Errors and deleting. Stays red when a cover tints the page. */
-  --danger: oklch(0.5 0.18 27);
-  /* Corners are square everywhere except people, count badges and dots. Panels get
-     a hairline, not a glow. */
-  --shadow-soft: 0 0 0 1px var(--line);
-  --shadow-lifted: 0 0 0 1px var(--line-strong), 0 14px 36px rgba(0, 0, 0, 0.08);
+  --danger: #c4161c;
+  --badge: #d70015;
+  /* Glass is only for controls that float over content. */
+  --glass: rgb(255 255 255 / 0.84);
+  --glass-solid: #ffffff;
+  --glass-bar: color-mix(in srgb, var(--paper) 88%, transparent);
+  --glass-menu: rgb(255 255 255 / 0.94);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --shadow-soft: 0 0 #0000;
+  --shadow-lifted: 0 8px 28px rgb(0 0 0 / 0.14);
+  --shadow-float: 0 8px 28px rgb(0 0 0 / 0.14);
+
+  --card-radius: 1.625rem;
+
+  /* San Francisco on Apple devices, the device's own font elsewhere. The share
+     picture reads this one for its headings. */
+  --font-display-face: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+
+  /* Space at the page's sides, clear of the notch when a phone is on its side. */
+  --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  /* A row of round buttons at the top of a page. Stops growing so three still fit with
+     very large text; the icons don't grow either. */
+  --bar-row: min(2.75rem, 52px);
+  /* The floating tab bar, and how much room to leave for it. */
+  --tabbar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem));
+  --tabbar-size: min(3.875rem, 72px);
+  --tabbar-space: calc(var(--tabbar-size) + var(--tabbar-bottom) + 0.75rem);
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --gutter: max(1.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --gutter: 1.75rem;
+    --tabbar-space: 1.5rem;
+    --card-radius: 1.375rem;
+  }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: oklch(0.17 0 0);
-  --ivory: oklch(0.26 0 0);
-  --surface: oklch(0.215 0 0);
-  --ink: oklch(0.96 0 0);
-  --body: oklch(0.85 0 0);
-  --muted: oklch(0.7 0 0);
-  --line: oklch(0.3 0 0);
-  --line-strong: oklch(0.4 0 0);
-  --accent: #d5795a;
-  --accent-hover: #e58d6c;
-  --accent-soft: #3a2a22;
+  --paper: #000000;
+  --surface: #1c1c1e;
+  --ivory: rgb(118 118 128 / 0.28);
+  --raised: #636366;
+  --sidebar: #111113;
+  --ink: #ffffff;
+  --body: #e5e5ea;
+  --muted: #a1a1a8;
+  --line: rgb(84 84 88 / 0.6);
+  --line-strong: rgb(142 142 147 / 0.6);
+  --accent: #ff9270;
+  --accent-hover: #ffa88d;
+  --accent-soft: #3a2019;
+  --accent-ink: #ff9270;
+  --accent-strong: #ff9270;
+  --accent-strong-hover: #ffa88d;
+  --on-accent: #2a0f06;
   --star: #dc9e52;
   --star-ink: #dc9e52;
-  --sage-ink: #8fa883;
-  --accent-ink: #dd8465;
-  --accent-strong: #b4542f;
-  --accent-strong-hover: #a84c2c;
   --sage: #8fa883;
-  --sage-soft: #2b3427;
-  --danger: oklch(0.76 0.13 25);
-  --shadow-lifted: 0 0 0 1px var(--line-strong), 0 18px 42px rgba(0, 0, 0, 0.2);
+  --sage-ink: #9bb48f;
+  --sage-soft: #222b1e;
+  --danger: #ff7b73;
+  --glass: rgb(44 44 48 / 0.86);
+  --glass-solid: #2c2c30;
+  --glass-menu: rgb(44 44 48 / 0.95);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 0.5px rgb(255 255 255 / 0.12);
+  --shadow-lifted: 0 8px 28px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 8px 28px rgb(0 0 0 / 0.5);
 }
 
 /*
- * Album pages take their colour from the cover. The page sets only --hue and
- * --tint (0 for a grey cover, up to 1); lightness is fixed here per theme, which
- * is what keeps text readable on any artwork. Overriding the tokens on <body>
- * tints the navigation and every existing component too.
+ * Album pages take their colour from the cover. The page sets --hue and --tint (0
+ * for a grey cover, up to 1); lightness is fixed here per theme, which is what
+ * keeps text readable on any artwork. In dark mode the accent can use the cover's
+ * second colour: set --accent-hue and --accent-tint, or leave them out.
  */
 body:has(.sleeve) {
-  --paper: oklch(0.95 calc(0.03 * var(--tint)) var(--hue));
-  --ivory: oklch(0.905 calc(0.055 * var(--tint)) var(--hue));
-  --surface: oklch(0.985 calc(0.01 * var(--tint)) var(--hue));
-  --ink: oklch(0.25 calc(0.02 * var(--tint)) var(--hue));
-  --body: oklch(0.33 calc(0.025 * var(--tint)) var(--hue));
-  --muted: oklch(0.43 calc(0.03 * var(--tint)) var(--hue));
-  --line: oklch(0.86 calc(0.03 * var(--tint)) var(--hue));
-  --line-strong: oklch(0.72 calc(0.04 * var(--tint)) var(--hue));
-  --accent: oklch(0.58 calc(0.14 * var(--tint)) var(--hue));
-  --accent-hover: oklch(0.42 calc(0.12 * var(--tint)) var(--hue));
-  --accent-soft: oklch(0.905 calc(0.055 * var(--tint)) var(--hue));
-  --accent-ink: oklch(0.42 calc(0.12 * var(--tint)) var(--hue));
-  --accent-strong: oklch(0.46 calc(0.14 * var(--tint)) var(--hue));
-  --accent-strong-hover: oklch(0.4 calc(0.13 * var(--tint)) var(--hue));
-  --sage-ink: #475f3e;
-  --star-ink: #7a4d17;
+  --paper: oklch(0.93 calc(0.022 * var(--tint)) var(--hue));
+  --surface: oklch(0.98 calc(0.008 * var(--tint)) var(--hue));
+  --ivory: oklch(0.45 calc(0.09 * var(--tint)) var(--hue) / 0.13);
+  --sidebar: oklch(0.965 calc(0.012 * var(--tint)) var(--hue));
+  --ink: oklch(0.23 calc(0.04 * var(--tint)) var(--hue));
+  --body: oklch(0.31 calc(0.04 * var(--tint)) var(--hue));
+  --muted: oklch(0.44 calc(0.045 * var(--tint)) var(--hue));
+  --line: oklch(0.23 calc(0.04 * var(--tint)) var(--hue) / 0.14);
+  --line-strong: oklch(0.23 calc(0.04 * var(--tint)) var(--hue) / 0.34);
+  --accent: oklch(0.445 calc(0.12 * var(--tint)) var(--hue));
+  --accent-hover: oklch(0.38 calc(0.1 * var(--tint)) var(--hue));
+  --accent-soft: oklch(0.89 calc(0.04 * var(--tint)) var(--hue));
+  --accent-ink: var(--accent);
+  --accent-strong: var(--accent);
+  --accent-strong-hover: var(--accent-hover);
+  --star-ink: #714510;
+  --sage-ink: #41593a;
+  --danger: #b01217;
 }
 
 :root[data-theme="dark"] body:has(.sleeve) {
-  --paper: oklch(0.22 calc(0.04 * var(--tint)) var(--hue));
-  --ivory: oklch(0.29 calc(0.055 * var(--tint)) var(--hue));
-  --surface: oklch(0.26 calc(0.045 * var(--tint)) var(--hue));
-  --ink: oklch(0.96 calc(0.01 * var(--tint)) var(--hue));
-  --body: oklch(0.88 calc(0.02 * var(--tint)) var(--hue));
-  --muted: oklch(0.77 calc(0.03 * var(--tint)) var(--hue));
-  --line: oklch(0.34 calc(0.045 * var(--tint)) var(--hue));
-  --line-strong: oklch(0.48 calc(0.05 * var(--tint)) var(--hue));
-  --accent: oklch(0.66 calc(0.13 * var(--tint)) var(--hue));
-  --accent-hover: oklch(0.88 calc(0.09 * var(--tint)) var(--hue));
-  --accent-soft: oklch(0.29 calc(0.055 * var(--tint)) var(--hue));
-  --accent-ink: oklch(0.83 calc(0.1 * var(--tint)) var(--hue));
-  --accent-strong: oklch(0.5 calc(0.13 * var(--tint)) var(--hue));
-  --accent-strong-hover: oklch(0.45 calc(0.12 * var(--tint)) var(--hue));
-  --sage-ink: #a3bb98;
+  --paper: oklch(0.19 calc(0.028 * var(--tint)) var(--hue));
+  --surface: oklch(0.265 calc(0.026 * var(--tint)) var(--hue));
+  --ivory: rgb(255 255 255 / 0.13);
+  --raised: oklch(0.5 calc(0.04 * var(--tint)) var(--hue));
+  --sidebar: oklch(0.24 calc(0.026 * var(--tint)) var(--hue));
+  --ink: #ffffff;
+  --body: oklch(0.93 calc(0.012 * var(--tint)) var(--hue));
+  --muted: oklch(0.79 calc(0.035 * var(--tint)) var(--hue));
+  --line: rgb(255 255 255 / 0.12);
+  --line-strong: rgb(255 255 255 / 0.3);
+  --accent: oklch(0.79 calc(0.125 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
+  --accent-hover: oklch(0.85 calc(0.09 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
+  --accent-soft: oklch(0.33 calc(0.05 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
+  --on-accent: oklch(0.22 calc(0.045 * var(--accent-tint, var(--tint))) var(--accent-hue, var(--hue)));
   --star-ink: #dfa65f;
+  --sage-ink: #a3bb98;
+  --danger: #ff8078;
+  --glass: oklch(0.32 calc(0.045 * var(--tint)) var(--hue) / 0.86);
+  --glass-solid: oklch(0.32 calc(0.045 * var(--tint)) var(--hue));
+  --glass-menu: oklch(0.32 calc(0.045 * var(--tint)) var(--hue) / 0.95);
+}
+
+/* Someone who asks for more contrast gets darker greys and firmer lines. */
+@media (prefers-contrast: more) {
+  :root:root:root,
+  :root:root:root body {
+    --muted: var(--body);
+    --line: var(--line-strong);
+    --glass: var(--glass-solid);
+    --glass-menu: var(--glass-solid);
+    --glass-bar: var(--paper);
+  }
+}
+/* Glass goes solid when asked to, or where blur isn't supported. */
+@media (prefers-reduced-transparency: reduce) {
+  :root:root:root,
+  :root:root:root body {
+    --glass: var(--glass-solid);
+    --glass-menu: var(--glass-solid);
+    --glass-bar: var(--paper);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:root:root,
+  :root:root:root body {
+    --glass: var(--glass-solid);
+    --glass-menu: var(--glass-solid);
+    --glass-bar: var(--paper);
+  }
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-ivory: var(--ivory);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sidebar: var(--sidebar);
   --color-ink: var(--ink);
   --color-body: var(--body);
   --color-muted: var(--muted);
@@ -119,31 +205,65 @@ body:has(.sleeve) {
   --color-accent-ink: var(--accent-ink);
   --color-accent-strong: var(--accent-strong);
   --color-accent-strong-hover: var(--accent-strong-hover);
+  --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-badge: var(--badge);
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);
   /* Words use the darker versions (4.5:1); bars, borders and marks keep the brighter ones. */
   --text-color-accent: var(--accent-ink);
   --text-color-sage: var(--sage-ink);
   --text-color-star: var(--star-ink);
-  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
-  /* Headings and scores. The class name `font-serif` is historical. */
-  --font-serif: var(--font-display-face), "Arial Narrow", Arial, sans-serif;
+
+  /* One typeface. The class name `font-serif` is historical. */
+  --font-sans: var(--font-display-face);
+  --font-serif: var(--font-display-face);
+
+  /* Apple's text sizes under Tailwind's names, in rem so they grow with the reader's setting. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(18 / 13);
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: calc(20 / 15);
+  --text-base: 1.0625rem;
+  --text-base--line-height: calc(22 / 17);
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: calc(24 / 19);
+  --text-xl: 1.25rem;
+  --text-xl--line-height: calc(25 / 20);
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: calc(28 / 22);
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: calc(34 / 28);
+  --text-4xl: 2.125rem;
+  --text-4xl--line-height: calc(41 / 34);
+
+  --radius-thumb: 0.5rem;
+  --radius-cover: 0.875rem;
+  --radius-field: 1.125rem;
+  --radius-menu: 1.25rem;
+  --radius-card: var(--card-radius);
+  --radius-hero: 1.875rem;
+  --radius-sheet: 2.375rem;
 }
 
 html {
   /* Visible flash when tapping links/buttons on touch devices. */
   -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  -webkit-text-size-adjust: 100%;
   overflow-x: clip;
-  /* WCAG 2.4.11 Focus Not Obscured: keep focused or linked-to content clear
-     of the sticky header (h-14) and, on phones, the floating bottom nav. */
-  scroll-padding-top: 4.5rem;
-  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  background: var(--paper);
+  /* WCAG 2.4.11 Focus Not Obscured: keep focused or linked-to content clear of the
+     bar at the top and the floating tab bar. */
+  scroll-padding-top: calc(env(safe-area-inset-top) + var(--bar-row) + 1.5rem);
+  scroll-padding-bottom: calc(var(--tabbar-space) + 0.75rem);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 64rem) {
   html {
-    scroll-padding-bottom: 1rem;
+    scroll-padding-top: 1rem;
+  }
+  html:has(.library-bar) {
+    scroll-padding-top: 5rem;
   }
 }
 
@@ -152,11 +272,20 @@ body {
   overflow-x: clip;
   background: var(--paper);
   color: var(--body);
-  font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-display-face);
+  font-size: 1.0625rem;
+  line-height: calc(22 / 17);
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   transition:
     background-color 0.3s ease,
     color 0.3s ease;
+}
+@media (min-width: 64rem) {
+  body {
+    font-size: 0.9375rem;
+    line-height: calc(20 / 15);
+  }
 }
 
 ::selection {
@@ -165,7 +294,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -180,122 +309,325 @@ body {
 }
 
 @layer components {
+  /* Groups: white (or near-black) shapes on the grey page. No outlines, no shadow. */
   .card {
-    @apply min-w-0 bg-surface p-4 transition sm:p-5;
-    box-shadow: var(--shadow-soft);
+    @apply min-w-0 rounded-card bg-surface p-4 transition sm:p-5;
   }
   .surface-panel {
-    @apply min-w-0 bg-surface;
-    box-shadow: var(--shadow-soft);
+    @apply min-w-0 rounded-card bg-surface;
   }
   .surface-item {
-    @apply min-w-0 bg-surface transition;
-    box-shadow: var(--shadow-soft);
+    @apply min-w-0 rounded-[1.375rem] bg-surface transition;
   }
   .surface-selected {
-    @apply bg-ivory ring-1 ring-line-strong;
+    @apply ring-2 ring-accent;
   }
-  /* Archivo carries page titles, sections, album names and every score. */
+
+  /* A grouped list. Any children; a hairline sits between them, inset from the left.
+     Line it up with the words by setting --row-inset on the list. */
+  /* The group clips its corners, so rows draw their focus ring inside. */
+  .list-group :focus-visible {
+    outline-offset: -3px;
+  }
+  .list-group {
+    @apply min-w-0 overflow-clip rounded-card bg-surface;
+  }
+  .list-group > * {
+    position: relative;
+  }
+  .list-group > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 1rem;
+    left: var(--row-inset, 1rem);
+    border-top: 0.5px solid var(--line);
+    pointer-events: none;
+  }
+  .list-row {
+    @apply flex min-h-[3.75rem] w-full items-center gap-3 px-4 py-2 text-left text-ink dense:min-h-11;
+  }
+  a.list-row,
+  button.list-row {
+    @apply cursor-pointer transition-colors hover:bg-ivory;
+  }
+
+  /* Large title. */
   .page-title {
-    @apply font-serif leading-[0.92] font-extrabold tracking-[-0.04em] text-balance break-words text-ink;
-    font-size: clamp(2.75rem, 13vw, 4.5rem);
-    font-stretch: 125%;
-  }
-  .page-title[data-long] {
-    font-size: clamp(2.125rem, 9.5vw, 3.5rem);
-    font-stretch: 112%;
-  }
-  @media (min-width: 1024px) {
-    .page-title {
-      font-size: 6rem;
-    }
-    .page-title[data-long] {
-      font-size: 4.25rem;
-    }
+    @apply text-4xl font-bold tracking-[-0.025em] text-balance break-words text-ink lg:text-[2.5rem] lg:leading-[1.15];
   }
   .page-title + p {
-    margin-top: 0.75rem;
+    margin-top: 0.25rem;
   }
   .card-title {
-    @apply font-serif text-lg leading-6 font-extrabold tracking-[-0.01em] text-ink;
+    @apply text-base font-semibold tracking-[-0.015em] text-ink;
   }
   .album-name {
-    @apply font-serif font-bold tracking-[-0.005em] text-ink;
+    @apply font-semibold tracking-[-0.01em] text-ink;
   }
   .stat {
-    @apply font-serif text-3xl leading-none font-extrabold tracking-[-0.02em] text-ink tabular-nums;
+    @apply text-3xl font-bold tracking-[-0.025em] text-ink tabular-nums;
   }
   .eyebrow {
-    @apply text-[13px] font-medium text-muted;
+    @apply text-xs font-medium text-muted;
   }
+
+  /* Capsule buttons. btn-primary is the page's one main action; btn-outline is the
+     grey one beside it; btn-ghost is plain coloured words. */
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-[1.125rem] py-2 text-center text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dense:min-h-9 dense:px-4 dense:py-1.5 dense:text-[0.8125rem];
+  }
+  .btn-lg {
+    @apply min-h-[3.125rem] px-6 text-base dense:min-h-11 dense:px-5 dense:text-sm;
   }
   .btn-primary {
-    @apply bg-accent-strong text-white hover:bg-accent-strong-hover;
-  }
-  .btn-ghost {
-    @apply text-body hover:bg-ivory hover:text-ink;
+    @apply bg-accent-strong text-on-accent hover:bg-accent-strong-hover;
   }
   .btn-outline {
-    @apply border border-line-strong text-body hover:bg-ivory hover:text-ink;
+    @apply bg-ivory text-ink hover:bg-line;
+  }
+  .btn-ghost {
+    @apply text-accent-ink hover:bg-ivory;
   }
   .btn-danger {
-    @apply text-accent hover:bg-accent-soft;
+    @apply text-danger hover:bg-ivory;
   }
+  /* Plain words at the end of a section heading, such as See All. */
+  .see-all {
+    @apply -my-2 inline-flex min-h-11 shrink-0 cursor-pointer items-center text-base text-accent-ink hover:underline dense:min-h-9 dense:text-sm;
+  }
+
   .input {
-    @apply block min-h-11 w-full min-w-0 max-w-full border border-line bg-paper px-3.5 py-2.5 text-sm leading-5 text-ink placeholder-muted transition-colors focus:border-line-strong;
+    @apply block min-h-11 w-full max-w-full min-w-0 rounded-full bg-ivory px-4 py-2.5 text-base text-ink placeholder-muted transition-colors dense:text-sm;
+  }
+  textarea.input {
+    @apply rounded-field px-4 py-3;
   }
   .label {
-    @apply mb-1.5 block text-[13px] font-medium text-muted;
+    @apply mb-1.5 block px-4 text-xs font-medium text-muted;
   }
   .chip {
-    @apply inline-flex items-center bg-ivory px-2.5 py-1 text-xs font-medium text-body;
+    @apply inline-flex items-center rounded-full bg-ivory px-2.5 py-1 text-xs font-medium text-body;
+  }
+
+  /* Pick one of two to four. Children are buttons (aria-pressed), links (aria-current)
+     or labels around a radio. */
+  .segmented {
+    @apply flex h-11 overflow-x-auto rounded-full bg-ivory p-[3px] [scrollbar-width:none] dense:h-9;
+  }
+  /* Never narrower than its words: with very large text the row slides instead. */
+  .segmented > * {
+    @apply flex min-w-max flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors dense:px-4 dense:text-[0.8125rem];
+  }
+  .segmented > :is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], :has(:checked)) {
+    @apply bg-raised font-semibold;
+    box-shadow: 0 1px 5px rgb(0 0 0 / 0.16);
+  }
+
+  .segmented > :focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* A row of pills that scrolls sideways and reaches both edges of the screen. */
+  .pill-row {
+    @apply flex gap-2 overflow-x-auto;
+    width: calc(100% + 2 * var(--gutter));
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    /* Room for the focus ring, which a scrolling box would cut. */
+    padding-block: 5px;
+    margin-block: -5px;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .pill-row::-webkit-scrollbar {
+    display: none;
+  }
+  .pill {
+    @apply inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ivory px-[1.0625rem] text-sm font-semibold whitespace-nowrap text-ink transition-colors dense:min-h-9 dense:px-4 dense:text-[0.8125rem];
+  }
+  .pill:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+    @apply bg-ink text-paper;
+  }
+
+  .btn-round {
+    @apply glass inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition active:scale-[0.96] disabled:opacity-50 dense:size-9;
+  }
+  .btn-round:is([aria-expanded="true"], [aria-pressed="true"]) {
+    @apply text-accent-ink;
+  }
+  /* A pop-up menu and its rows. Place it with absolute and a z-index. */
+  .menu {
+    @apply rounded-menu p-1.5;
+    background: var(--glass-menu);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+    box-shadow: var(--glass-edge), 0 12px 40px rgb(0 0 0 / 0.22);
+  }
+  .menu-item {
+    @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[0.875rem] px-3 text-left text-base text-ink transition-colors hover:bg-ivory dense:min-h-9 dense:text-sm;
+  }
+  .menu-line {
+    @apply mx-3 my-1.5;
+    border-top: 0.5px solid var(--line);
+  }
+
+  /* On or off: <input type="checkbox" role="switch" class="switch">. */
+  .switch {
+    @apply relative h-[1.9375rem] w-[3.1875rem] shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors checked:bg-accent-strong disabled:opacity-50;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 1.6875rem;
+    height: 1.6875rem;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+    transition: transform 0.2s ease;
+  }
+  .switch:checked::after {
+    transform: translateX(1.25rem);
+  }
+
+  /* A score slider: <input type="range" class="slider" style={{ "--fill": "72%" }}>. */
+  .slider {
+    @apply block h-11 w-full cursor-pointer appearance-none bg-transparent;
+    background: linear-gradient(to right, var(--accent-strong) var(--fill, 0%), var(--ivory) var(--fill, 0%)) center / 100% 0.5rem no-repeat;
+  }
+  .slider::-webkit-slider-thumb {
+    @apply h-8 w-11 appearance-none rounded-full bg-white;
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 3px 10px rgb(0 0 0 / 0.22);
+  }
+  .slider::-moz-range-thumb {
+    @apply h-8 w-11 rounded-full border-0 bg-white;
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 3px 10px rgb(0 0 0 / 0.22);
+  }
+
+  /* A sheet over the page: one short task. */
+  .sheet {
+    @apply rounded-sheet bg-surface;
+    box-shadow: 0 -8px 40px rgb(0 0 0 / 0.18);
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-cover bg-ivory motion-reduce:animate-none;
+  }
+
+  /* A message after a form: good news or a problem. */
+  .notice {
+    @apply rounded-field bg-ivory px-4 py-3 text-sm text-ink;
+  }
+  .notice[data-tone="good"] {
+    @apply bg-sage-soft text-sage-ink;
+  }
+  .notice[data-tone="bad"] {
+    @apply text-danger;
+    background: color-mix(in srgb, var(--danger) 10%, var(--surface));
   }
 }
 
-/* The album page: sections sit straight on the tinted page, without cards. */
+/* The album page. */
 @layer components {
-  .sleeve .card {
-    @apply bg-transparent p-0;
-    box-shadow: none;
-  }
-  .sleeve .input {
-    @apply border-line-strong bg-surface;
-  }
   .sleeve h2 {
     @apply section-title;
   }
-  /* Long titles get narrower letters before they get smaller ones. */
+  /* Back, the actions and, further down, the album's name. It takes no room, so at rest the
+     buttons sit either side of the cover. */
+  .sleeve-bar {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + 0.75rem);
+    z-index: 20;
+    height: 0;
+    margin-block: 0 !important;
+    pointer-events: none;
+  }
+  .sleeve-bar > div > * {
+    position: relative;
+    pointer-events: auto;
+  }
+  /* The page fades out under the name. */
+  .sleeve-bar::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * env(safe-area-inset-top) - 0.75rem);
+    right: calc(-1 * var(--gutter));
+    left: calc(-1 * var(--gutter));
+    height: calc(env(safe-area-inset-top) + 5rem);
+    background: linear-gradient(to bottom, var(--paper) 62%, transparent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .sleeve-bar[data-passed]::before {
+    opacity: 1;
+  }
+  .sleeve-bar .sleeve-bar-name {
+    @apply pointer-events-none absolute inset-x-0 mx-auto truncate text-center text-base font-semibold text-ink transition-opacity duration-200;
+    width: calc(100% - 2 * min(3.75rem, 68px));
+  }
+  /* Buttons grow with the reader's text size, but not into the cover. */
+  .sleeve-bar .btn-round {
+    max-width: 56px;
+    max-height: 56px;
+  }
+  .sleeve-cover {
+    width: min(13.375rem, 100% - 2 * min(3.75rem, 68px));
+  }
+  @media (min-width: 768px) {
+    .sleeve-cover {
+      width: 18.75rem;
+    }
+  }
+  /* The min()s only matter when text is set much larger than usual. */
   .sleeve-title {
-    --size: clamp(2.625rem, 12.5vw, 6rem);
-    font-size: calc(var(--size) * var(--scale, 1));
-    font-stretch: 92%;
+    font-size: clamp(min(1.625rem, 10.5vw), 7.2vw, 2.5rem);
   }
   .sleeve-title[data-length="medium"] {
-    --size: clamp(2.125rem, 10vw, 4.75rem);
-    font-stretch: 80%;
+    font-size: clamp(min(1.5rem, 9.5vw), 6.7vw, 2.25rem);
   }
   .sleeve-title[data-length="long"] {
-    --size: clamp(1.75rem, 7vw, 3.25rem);
-    font-stretch: 75%;
+    font-size: clamp(min(1.375rem, 8.5vw), 5.8vw, 1.875rem);
+  }
+  .sleeve-score {
+    font-size: min(2.875rem, 17vw);
+    letter-spacing: -0.035em;
   }
 
-  /* Cover in the middle; the two scores mirror each other either side of it. */
+  /* Cover in the middle; the two scores mirror each other under it, or either side
+     of it where there's room. */
   .sleeve-top {
     display: grid;
     justify-items: center;
-    column-gap: 1rem;
     grid-template: "cover" "title" "mine" / minmax(0, 1fr);
+  }
+  .sleeve-top > p {
+    align-self: stretch;
+    width: 100%;
+    margin-top: 1.125rem;
   }
   .sleeve-top[data-pair] {
     grid-template: "cover cover" "title title" "mine theirs" / minmax(0, 1fr) minmax(0, 1fr);
   }
-  @media (min-width: 900px) {
+  .sleeve-top[data-pair] > p + p {
+    border-left: 0.5px solid var(--line-strong);
+  }
+  @media (min-width: 768px) {
     .sleeve-top[data-pair] {
-      column-gap: 2rem;
       align-items: center;
-      grid-template: "mine cover theirs" "title title title" / minmax(0, 1fr) 24rem minmax(0, 1fr);
+      grid-template: "mine cover theirs" "title title title" / minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+    .sleeve-top[data-pair] > p {
+      align-self: center;
+      margin-top: 0;
+    }
+    .sleeve-top[data-pair] > p + p {
+      border-left: 0;
+    }
+    .sleeve-top[data-pair] .sleeve-score {
+      font-size: clamp(4rem, 8vw, 5.75rem);
+      letter-spacing: -0.045em;
     }
   }
 
@@ -304,10 +636,14 @@ body {
     display: grid;
     align-items: center;
     column-gap: 0.75rem;
-    grid-template-columns: 1.375rem minmax(0, 1fr) clamp(3.5rem, 22vw, 5.5rem) 2.75rem;
+    padding-inline: 1rem;
+    grid-template-columns: 1.125rem minmax(0, 1fr) clamp(2.5rem, 30vw - 3.2rem, 5rem) 2.375rem;
+  }
+  .album-tracks {
+    --row-inset: 2.875rem;
   }
   [data-friends="0"] .album-row {
-    grid-template-columns: 1.375rem minmax(0, 1fr) 2.75rem;
+    grid-template-columns: 1.125rem minmax(0, 1fr) 2.375rem;
   }
   [data-friends="0"] .album-strip {
     display: none;
@@ -316,22 +652,68 @@ body {
     .album-row,
     [data-friends="0"] .album-row {
       column-gap: 0;
+      padding-inline: 1.125rem;
       grid-template-columns: var(--columns);
     }
+    /* Under the column names, so the first row needs its line too. */
+    .album-tracks {
+      --row-inset: 1.125rem;
+      border-top: 0.5px solid var(--line);
+    }
+  }
+  .album-panel {
+    container-type: inline-size;
+  }
+}
+html:has(.sleeve-bar) {
+  scroll-padding-top: calc(env(safe-area-inset-top) + 4.5rem);
+}
+/* Very large text on a phone: names wrap, and the small friends' scale goes. */
+@container (width < 15rem) {
+  .album-row.album-row {
+    column-gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .album-row > .album-strip,
+  .album-strip-key {
+    display: none;
+  }
+  .album-row > :nth-child(2) {
+    flex-wrap: wrap;
+    grid-column: auto;
+  }
+  .album-row > :nth-child(2) > * {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 
 /* A utility, so other component classes can build on it. */
 @utility section-title {
-  @apply font-serif text-2xl leading-tight font-extrabold tracking-[-0.025em] text-ink;
+  @apply text-2xl font-bold tracking-[-0.02em] text-ink;
+}
+
+/* Glass: floating controls only, never content. */
+@utility glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  box-shadow: var(--glass-edge), var(--shadow-float);
+}
+
+/* Reach both edges of the screen from inside the page's side space. */
+@utility bleed {
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
 }
 
 /* Track bars take the cover's hue at a fixed lightness, so they show on any page. */
 .track-bars {
-  color: oklch(0.55 calc(0.14 * var(--tint)) var(--hue));
+  color: oklch(0.58 calc(0.12 * var(--tint)) var(--hue));
 }
 :root[data-theme="dark"] .track-bars {
-  color: oklch(0.68 calc(0.13 * var(--tint)) var(--hue));
+  color: oklch(0.62 calc(0.115 * var(--tint)) var(--hue));
 }
 
 /* A finished album: your score lands, then your friends'. */
@@ -372,7 +754,7 @@ body {
   select {
     /* One mid grey that shows on light, dark and tinted pages. */
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23808080' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
-    background-position: right 0.875rem center;
+    background-position: right 1rem center;
     background-repeat: no-repeat;
     background-size: 0.75rem;
     text-overflow: ellipsis;
@@ -385,15 +767,27 @@ body {
 }
 @layer components {
   select.input {
-    padding-right: 2.25rem;
+    padding-right: 2.5rem;
   }
 }
 @media (max-width: 639px), (pointer: coarse) {
   input:not([type="hidden"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
   textarea {
-    font-size: 1rem;
+    font-size: 1.0625rem;
   }
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent-strong);
+}
+
+/* Until every page's own markup says text-on-accent: white on the pale dark-mode
+   accent can't be read. */
+.bg-accent-strong.text-white,
+.bg-accent.text-white {
+  color: var(--on-accent);
 }
 
 /* Page-transition entrance (applied per navigation via app/(app)/template.tsx) */
@@ -422,7 +816,7 @@ body {
   }
 }
 .animate-account-menu-in {
-  transform-origin: top right;
+  transform-origin: var(--menu-origin, top right);
   animation: account-menu-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -449,12 +843,6 @@ body {
     opacity: 1;
     transform: translateX(0);
   }
-}
-
-.month-editor {
-  box-shadow:
-    inset 3px 0 0 var(--accent),
-    0 1px 2px rgba(38, 37, 33, 0.06);
 }
 
 .month-saving-status {
@@ -493,6 +881,9 @@ body {
 }
 
 .rating-save-toast {
+  /* Always above the tab bar, whatever the page asks for. */
+  bottom: var(--tabbar-space);
+  border-radius: var(--radius-menu);
   animation: rating-toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -573,3 +964,320 @@ body {
     transform: scaleY(1);
   }
 }
+
+/* The top of a page: components/ui/PageBar.tsx. Not in a layer, so it wins over the
+   page's own space-y-*. */
+.page-bar {
+  position: sticky;
+  /* Over the strip that keeps the clock clear, under the tab bar. */
+  z-index: 21;
+  top: 0;
+  grid-template-columns: minmax(auto, 1fr) minmax(0, auto) minmax(auto, 1fr);
+  align-items: center;
+  column-gap: 0.625rem;
+  /* Up to the top of the screen, and back down so the h1 shares its row. */
+  margin-top: calc(-0.75rem - env(safe-area-inset-top));
+  margin-bottom: calc(-0.4rem - var(--bar-row));
+  padding-block: calc(env(safe-area-inset-top) + 0.5rem) 0.5rem;
+  pointer-events: none;
+}
+.page-bar > * {
+  min-height: var(--bar-row);
+}
+.page-bar[data-own-row] {
+  margin-bottom: 0;
+}
+.page-bar :is(a, button, .menu),
+.page-bar[data-glass] {
+  pointer-events: auto;
+}
+.page-bar .btn-round {
+  width: var(--bar-row);
+  height: var(--bar-row);
+}
+.page-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: calc(50% - 50vw);
+  border-bottom: 0.5px solid var(--line);
+  background: var(--glass-bar);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.page-bar-title {
+  align-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: min(1.0625rem, 24px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.page-bar[data-glass]::before,
+.page-bar[data-scrolled] .page-bar-title {
+  opacity: 1;
+}
+/* On the glass bar its buttons are plain grey: no glass on glass. */
+.page-bar[data-glass] .btn-round {
+  background: var(--ivory);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Room for the buttons beside a title. A float, so a title too long for what's left
+   wraps round it or drops below. */
+.page-bar:not([data-own-row]) + header .page-title {
+  overflow-wrap: normal;
+}
+.page-bar:not([data-own-row]) + header .page-title::before {
+  content: "";
+  float: right;
+  width: calc(var(--buttons, 0) * (var(--bar-row) + 0.625rem));
+  height: 2.25rem;
+}
+@media (min-width: 64rem) {
+  .page-bar {
+    position: relative;
+    margin-block: 0 calc(-1 * var(--bar-row));
+    padding-block: 0;
+  }
+  .page-bar[data-own-row="phone"] {
+    margin-bottom: calc(-1 * var(--bar-row));
+  }
+  .page-bar[data-own-row="always"] {
+    margin-bottom: 0.75rem;
+  }
+  .page-bar::before {
+    display: none;
+  }
+  /* Still there, so the buttons keep their columns. */
+  .page-bar-title {
+    visibility: hidden;
+  }
+  .page-bar[data-glass] {
+    pointer-events: none;
+  }
+  .page-bar[data-glass] .btn-round {
+    background: var(--glass);
+    box-shadow: var(--glass-edge), var(--shadow-float);
+  }
+  /* The library's toolbar, edge to edge as in a Mac window. */
+  .library-bar {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    margin-top: -1.5rem;
+    padding-block: 0.875rem;
+  }
+  .library-bar::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    border-bottom: 0.5px solid var(--line);
+    background: var(--glass-bar);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+  }
+  .library-bar .page-title::before {
+    display: none;
+  }
+}
+@media (min-width: 64rem) and (pointer: fine) {
+  .page-bar .btn-round {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+/* A page with its own header (PageHeader, or data-page-header) has its own account
+   button, so the layout's spare one goes. */
+main:has([data-page-header]) > .account-spare {
+  display: none;
+}
+
+/* ---- Scoring sheet (score-*): components/album/ScoreSheet.tsx ---- */
+html:has(.score-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.score-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: inherit;
+  transition:
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+.score-dialog::backdrop {
+  background: rgb(0 0 0 / 0.26);
+  opacity: 0;
+  transition:
+    opacity 0.28s ease,
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+.score-dialog[open]::backdrop {
+  opacity: 1;
+}
+:root[data-theme="dark"] .score-dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.score-sheet {
+  position: absolute;
+  right: 0.5rem;
+  bottom: max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem));
+  left: 0.5rem;
+  max-width: 30rem;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 1.25rem);
+  margin-inline: auto;
+  --sheet-top: 0.5rem;
+  --sheet-side: min(1.375rem, 24px);
+  padding: var(--sheet-top) var(--sheet-side) 1.375rem;
+  scroll-padding-block: 4.5rem 1rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  translate: 0 calc(100% + 2rem);
+  transition: translate 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.score-dialog[open] .score-sheet {
+  translate: 0 0;
+}
+@starting-style {
+  .score-dialog[open]::backdrop {
+    opacity: 0;
+  }
+  .score-dialog[open] .score-sheet {
+    translate: 0 calc(100% + 2rem);
+  }
+}
+/* Close and Clear stay in view when the sheet scrolls. */
+.score-head {
+  position: sticky;
+  /* Sticking starts inside the sheet's padding; this takes it to the edge. */
+  top: calc(-1 * var(--sheet-top));
+  z-index: 2;
+  margin: calc(-1 * var(--sheet-top)) calc(-1 * var(--sheet-side)) 0;
+  padding: var(--sheet-top) var(--sheet-side) 0.25rem;
+  background: var(--surface);
+}
+.score-close {
+  display: grid;
+  width: min(2.75rem, 56px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--ink);
+  cursor: pointer;
+}
+@media (min-width: 64rem) and (pointer: fine) {
+  .score-close {
+    width: 2.25rem;
+  }
+}
+/* Computers: a compact panel in the middle. */
+@media (min-width: 64rem) {
+  .score-sheet {
+    top: 50%;
+    bottom: auto;
+    max-width: 26.5rem;
+    max-height: calc(100dvh - 3rem);
+    --sheet-top: 1.25rem;
+    --sheet-side: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-radius: 1.875rem;
+    box-shadow: 0 24px 80px rgb(0 0 0 / 0.32);
+    opacity: 0;
+    translate: 0 calc(-50% + 0.75rem);
+    transition:
+      translate 0.2s ease-out,
+      opacity 0.2s ease-out;
+  }
+  .score-dialog[open] .score-sheet {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+  @starting-style {
+    .score-dialog[open] .score-sheet {
+      opacity: 0;
+      translate: 0 calc(-50% + 0.75rem);
+    }
+  }
+}
+/* Messages go to the top, clear of the sheet's buttons. */
+.score-dialog .rating-save-toast {
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  right: 1rem;
+  bottom: auto;
+  left: 1rem;
+}
+.score-number {
+  min-width: 0;
+  flex: 1;
+  text-align: center;
+  font-size: clamp(min(4rem, 21.5vw), 21.5vw, 5.25rem);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.score-number[data-long] {
+  font-size: clamp(min(3.25rem, 17vw), 17vw, 4.25rem);
+  line-height: 1.235;
+}
+.score-step {
+  display: grid;
+  flex: none;
+  width: min(3rem, 56px);
+  height: min(3rem, 56px);
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.score-step[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+/* The focus ring goes round the thumb, not the whole track. */
+.score-slider:focus-visible {
+  outline: none;
+}
+.score-slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.score-slider:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-dialog,
+  .score-dialog::backdrop,
+  .score-sheet {
+    transition: none;
+  }
+}
+/* ---- end of scoring sheet ---- */

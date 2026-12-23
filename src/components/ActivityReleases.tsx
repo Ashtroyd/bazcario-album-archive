@@ -61,29 +61,30 @@ export async function ActivityReleases({ userId }: { userId: string }) {
   const releases = (releaseResult.data ?? []) as ArtistRelease[];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <ArtistFollowSearch followedIds={appleIds} />
       <AppleMusicReview items={review} />
       <FollowedArtistsList artists={artists} />
-      <section className="space-y-2">
-        <h2 className="card-title">Releases</h2>
+      <section>
+        <h2 className="mb-3 section-title">New Releases</h2>
         {artists.length === 0 ? (
           <p className="card text-sm text-muted">Follow an artist above to start seeing their releases.</p>
         ) : releases.length === 0 ? (
           <p className="card text-sm text-muted">No releases recorded yet. Check back after the next scan.</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="list-group [--row-inset:5.25rem]">
             {releases.map((release) => (
-              <li key={release.id} className="flex items-center gap-3 border border-line bg-surface p-3">
-                <CoverImage url={release.cover_url} alt={release.title} className="h-14 w-14 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm"><span className="font-medium">{release.artist_name}</span> — {release.title}</p>
-                  <p className="text-[11px] text-muted">
-                    {formatDate(release.release_date)}{release.album_type ? ` · ${release.album_type}` : null}
-                  </p>
-                </div>
+              <li key={release.id} className="list-row">
+                <CoverImage url={release.cover_url} alt="" className="size-14 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 album-name">{release.title}</span>
+                  <span className="block truncate text-sm text-muted">{release.artist_name}</span>
+                  <span className="block text-xs text-muted">
+                    {formatDate(release.release_date)}{release.album_type ? `, ${release.album_type}` : null}
+                  </span>
+                </span>
                 {isWithinDays(release.release_date, NEW_WINDOW_DAYS) ? (
-                  <span className="chip shrink-0 border-accent/40 text-accent">New</span>
+                  <span className="chip shrink-0 bg-accent-soft font-semibold text-accent-ink">New</span>
                 ) : null}
               </li>
             ))}

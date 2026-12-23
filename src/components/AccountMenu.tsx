@@ -1,19 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { signout } from "@/app/actions/auth";
 import { Avatar } from "@/components/Avatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { cn } from "@/lib/utils";
 
-export function AccountMenu({
-  profile,
-}: {
-  profile: { display_name: string | null; avatar_url: string | null };
-}) {
+export type Account = { display_name: string | null; avatar_url: string | null };
+
+const AccountContext = createContext<Account | null>(null);
+
+/** Hands the signed-in person's name and photo to every page header, so none of them ask again. */
+export function AccountProvider({ account, children }: { account: Account; children: React.ReactNode }) {
+  return <AccountContext value={account}>{children}</AccountContext>;
+}
+
+/** `sidebar`: already in the sidebar, so left out of the menu there. */
+const LINKS = [
+  { href: "/profile", label: "Profile", sidebar: false },
+  { href: "/stats", label: "Stats", sidebar: true },
+  { href: "/diary", label: "Diary", sidebar: true },
+  { href: "/lists", label: "Lists", sidebar: true },
+  { href: "/charts", label: "Charts", sidebar: true },
+  { href: "/favourites", label: "Monthly Favourites", sidebar: true },
+  { href: "/recap", label: "Recap", sidebar: true },
+  { href: "/profile#spotify-extension", label: "Spotify Extension", sidebar: false },
+];
+
+/**
+ * The account button and its menu. "button" is the round photo in a page header;
+ * "sidebar" is the row at the foot of the sidebar, whose menu opens upwards.
+ */
+export function AccountMenu({ variant = "button", className }: { variant?: "button" | "sidebar"; className?: string }) {
+  const account = useContext(AccountContext);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -37,88 +61,63 @@ export function AccountMenu({
     };
   }, [open]);
 
-  const name = profile.display_name?.trim() || "Your account";
+  if (!account) return null;
+  const name = account.display_name?.trim() || "Your account";
+  const sidebar = variant === "sidebar";
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className={cn("relative", className)}
+      onBlur={(event) => {
+        // Tabbing out closes it. Safari gives no relatedTarget when a tap moves focus nowhere.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
-        aria-label="Open account menu"
         aria-expanded={open}
-        aria-controls="account-menu"
+        aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className="flex rounded-full ring-2 ring-line-strong transition hover:ring-accent"
+        className={
+          sidebar
+            ? "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[0.625rem] px-2 text-left text-sm font-semibold text-ink transition-colors hover:bg-ivory"
+            : "grid size-(--bar-row) cursor-pointer place-items-center rounded-full"
+        }
       >
-        <Avatar url={profile.avatar_url} name={profile.display_name} size={34} />
+        {/* The words are the button's name, so what you see and what's read out agree. */}
+        <span aria-hidden><Avatar url={account.avatar_url} name={account.display_name} size={sidebar ? 28 : 38} /></span>
+        <span className={sidebar ? "min-w-0 truncate" : "sr-only"}>{name}</span>
+        <span className="sr-only">, account menu</span>
       </button>
 
       {open ? (
         <div
-          id="account-menu"
+          id={menuId}
+          role="group"
           aria-label="Account"
-          className="animate-account-menu-in absolute top-[calc(100%+0.65rem)] right-0 z-50 w-64 overflow-hidden border border-line bg-surface p-2 shadow-[0_18px_50px_rgba(38,37,33,0.2)]"
+          style={{ "--menu-origin": sidebar ? "bottom left" : "top right" } as CSSProperties}
+          className={cn(
+            "menu animate-account-menu-in absolute z-50 w-64 overflow-y-auto overscroll-contain",
+            sidebar
+              ? "bottom-[calc(100%+0.5rem)] left-0 max-h-[calc(100dvh-5rem)]"
+              : "top-[calc(100%+0.5rem)] right-0 max-h-[calc(100dvh-10.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]",
+          )}
         >
-          <div className="border-b border-line px-3 py-2.5">
-            <p className="truncate text-sm font-semibold text-ink">{name}</p>
-            <p className="text-xs text-muted">Your archive and settings</p>
-          </div>
-
-          <div className="py-1.5">
-            <MenuLink href="/profile" onSelect={() => setOpen(false)}>
-              Profile
-            </MenuLink>
-            <MenuLink href="/stats" onSelect={() => setOpen(false)}>
-              Stats
-            </MenuLink>
-            <MenuLink href="/diary" onSelect={() => setOpen(false)}>
-              Diary
-            </MenuLink>
-            <MenuLink href="/lists" onSelect={() => setOpen(false)}>
-              Lists
-            </MenuLink>
-            <MenuLink href="/charts" onSelect={() => setOpen(false)}>
-              Charts
-            </MenuLink>
-            <MenuLink href="/favourites" onSelect={() => setOpen(false)}>
-              Monthly favourites
-            </MenuLink>
-            <MenuLink href="/profile#spotify-extension" onSelect={() => setOpen(false)}>
-              Spotify extension
-            </MenuLink>
-            <ThemeToggle variant="row" />
-          </div>
-
-          <form action={signout} className="border-t border-line pt-1.5">
-            <button
-              type="submit"
-              className="w-full px-3 py-2 text-left text-sm text-body transition-colors hover:bg-ivory hover:text-ink"
-            >
-              Sign out
-            </button>
+          <p className="truncate px-3 pt-2 pb-1 text-xs font-medium text-muted">{name}</p>
+          {LINKS.filter((link) => !(sidebar && link.sidebar)).map((link) => (
+            <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="menu-item">
+              {link.label}
+            </Link>
+          ))}
+          <div className="menu-line" />
+          <ThemeToggle variant="row" />
+          <form action={signout}>
+            <button type="submit" className="menu-item">Sign Out</button>
           </form>
         </div>
       ) : null}
     </div>
-  );
-}
-
-function MenuLink({
-  href,
-  onSelect,
-  children,
-}: {
-  href: string;
-  onSelect: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      onClick={onSelect}
-      className="block px-3 py-2 text-sm text-body transition-colors hover:bg-ivory hover:text-ink"
-    >
-      {children}
-    </Link>
   );
 }

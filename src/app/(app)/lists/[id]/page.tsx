@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Avatar } from "@/components/Avatar";
 import { ListEditor, type ListEditorItem } from "@/components/lists/ListEditor";
 import { createClient } from "@/lib/supabase/server";
 
@@ -65,21 +63,12 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
   }));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link href="/lists" className="text-xs text-accent hover:underline">← Lists</Link>
-        {!isOwner ? (
-          <p className="mt-3 flex items-center gap-2 text-xs text-muted">
-            <Avatar url={(owner?.avatar_url as string | null) ?? null} name={(owner?.display_name as string | null) ?? null} size={22} />
-            A list by {(owner?.display_name as string | null)?.trim() || "a friend"}
-          </p>
-        ) : null}
-      </div>
+    <div className="mx-auto max-w-3xl lg:mx-0">
       <ListEditor
         isOwner={isOwner}
         list={{ id: list.id, title: list.title, description: list.description, ranked: list.ranked }}
         items={items}
-        scoreLabel={isOwner ? "Your score" : "Their score"}
+        owner={{ id: list.user_id, name: (owner?.display_name as string | null)?.trim() || "a friend", avatar: (owner?.avatar_url as string | null) ?? null }}
       />
     </div>
   );

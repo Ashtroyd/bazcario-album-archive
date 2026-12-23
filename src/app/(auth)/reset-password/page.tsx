@@ -37,11 +37,11 @@ export default function ResetPasswordPage() {
   return (
     <div className="card w-full max-w-sm">
       <h2 className="mb-4 section-title">
-        Set a new password
+        Set a New Password
       </h2>
-      <form onSubmit={onSubmit} className="space-y-3">
+      <form onSubmit={onSubmit} className="space-y-4">
         {error && (
-          <p className="border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
+          <p role="alert" data-tone="bad" className="notice">
             {error}
           </p>
         )}
@@ -77,9 +77,9 @@ export default function ResetPasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="btn btn-primary w-full"
+          className="btn btn-lg btn-primary mt-2 w-full"
         >
-          {loading ? "Saving…" : "Update password"}
+          {loading ? "Saving…" : "Update Password"}
         </button>
       </form>
     </div>

@@ -29,43 +29,31 @@ export function FollowedArtistsList({ artists }: { artists: FollowedArtistRow[] 
   }
 
   return (
-    <section className="space-y-2">
-      <h2 className="card-title">
-        Following ({optimisticArtists.length})
+    <section>
+      <h2 className="mb-3 section-title">
+        Following {optimisticArtists.length > 0 ? <span className="text-base font-normal tracking-normal text-muted">{optimisticArtists.length}</span> : null}
       </h2>
       {optimisticArtists.length === 0 ? (
-        <p className="text-sm text-muted">Not following any artists yet. Search above to add some.</p>
+        <p className="card text-sm text-muted">Nobody yet. Search above to add an artist.</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <ul className="list-group">
           {optimisticArtists.map((a) => (
-            <span key={a.id} className="chip flex items-center gap-2">
-              {a.name}
-              {a.source !== "apple" ? (
-                <span className="text-[10px] font-semibold tracking-wide text-muted uppercase" title="Releases are checked on Spotify">
-                  Spotify
-                </span>
-              ) : null}
+            <li key={a.id} className="list-row dense:py-1">
+              <span className="min-w-0 flex-1">
+                <span className="block wrap-anywhere">{a.name}</span>
+                {a.source !== "apple" ? <span className="block text-xs text-muted">Releases checked on Spotify</span> : null}
+              </span>
               {a.source === "spotify_kept" ? (
-                <button
-                  type="button"
-                  onClick={() => reviewAgain(a.id)}
-                  className="text-xs text-accent hover:underline"
-                  aria-label={`Look for ${a.name} on Apple Music again`}
-                >
-                  Re-check
+                <button type="button" onClick={() => reviewAgain(a.id)} className="btn btn-ghost shrink-0 px-3" aria-label={`Look for ${a.name} on Apple Music again`}>
+                  Check Again
                 </button>
               ) : null}
-              <button
-                type="button"
-                onClick={() => unfollow(a.id)}
-                aria-label={`Unfollow ${a.name}`}
-                className="text-muted hover:text-accent"
-              >
-                ×
+              <button type="button" onClick={() => unfollow(a.id)} aria-label={`Unfollow ${a.name}`} className="btn btn-danger -mr-2 shrink-0 px-3">
+                Unfollow
               </button>
-            </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );

@@ -7,6 +7,7 @@ import {
   heatmapRange,
   heatmapWeeks,
   kindestHarshest,
+  monthlyCounts,
   parseRecapScope,
   ratingAge,
   scoredAlbums,
@@ -56,6 +57,19 @@ test("kindestHarshest needs two months of 2+ albums", () => {
 test("topGenre groups case-insensitively", () => {
   const albums = scoredAlbums([row("1", 9, "2026-01-01T00:00:00Z", null, "K-pop"), row("2", 6, "2026-01-01T00:00:00Z", null, "k-pop "), row("3", 10, "2026-01-01T00:00:00Z", null, "Rock")], { kind: "all" });
   assert.deepEqual(topGenre(albums), { genre: "K-pop", count: 2 });
+});
+
+test("topGenre needs at least two albums in a genre", () => {
+  const albums = scoredAlbums([row("1", 9, "2026-01-01T00:00:00Z", null, "Disco"), row("2", 6, "2026-01-01T00:00:00Z", null, "Folk")], { kind: "all" });
+  assert.equal(topGenre(albums), null);
+});
+
+test("monthlyCounts keeps quiet months, crosses new year and ignores days outside the range", () => {
+  const counts = dailyCounts(["2025-12-19", "2025-12-20", "2026-02-01", "2026-02-28"]);
+  assert.deepEqual(monthlyCounts(counts, "2025-12-20", "2026-03-05"), [
+    { month: "2025-12", count: 1 }, { month: "2026-01", count: 0 }, { month: "2026-02", count: 2 }, { month: "2026-03", count: 0 },
+  ]);
+  assert.equal(monthlyCounts(new Map(), "2026-01-01", "2026-12-31").length, 12);
 });
 
 test("heatmap grid starts on Monday and buckets by the busiest day", () => {

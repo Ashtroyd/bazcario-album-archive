@@ -13,27 +13,27 @@ type TourStep = {
 const STEPS: TourStep[] = [
   {
     target: "add-album",
-    title: "Add an album",
+    title: "Add an Album",
     body: "Search a title and cover art, tracklist, and release year fill in automatically. Rate each track and your overall score is calculated for you.",
   },
   {
     target: "library-nav",
-    title: "Your library, clearly separated",
+    title: "Your Library, Clearly Separated",
     body: "Albums are shared in one catalog, but ratings, replay choices, and notes save only to your account. Switch between Mine, Friends, and Everything to see whose activity you’re viewing.",
   },
   {
     target: "activity-nav",
-    title: "See what’s new",
+    title: "See What’s New",
     body: "New releases, friend requests, comments, and rating comparisons now live together in Activity.",
   },
   {
     target: "friends-nav",
-    title: "Add friends",
+    title: "Add Friends",
     body: "Add friends to see their ratings, compare taste track-by-track, and comment on each other's reviews.",
   },
   {
     target: "monthly-favourites",
-    title: "Monthly favourites",
+    title: "Monthly Favourites",
     body: "Pick up to five favourite songs each month. Yours and your friends' picks both show up here.",
   },
 ];
@@ -131,7 +131,8 @@ export function FeatureTour() {
     left: rect.left - spotlightPad,
     width: rect.width + spotlightPad * 2,
     height: rect.height + spotlightPad * 2,
-        boxShadow: "0 0 0 9999px rgba(38, 37, 33, 0.65)",
+    borderRadius: Math.min(26, rect.height / 2 + spotlightPad),
+    boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.55)",
     pointerEvents: "none",
     zIndex: 100,
   };
@@ -160,20 +161,20 @@ export function FeatureTour() {
         role="dialog"
         aria-label="Feature tour"
         style={{ position: "fixed", top, bottom, left, width: TOOLTIP_WIDTH }}
-        className="animate-tour-in pointer-events-auto z-[101] border border-line bg-surface p-4 shadow-[0_16px_40px_rgba(38,37,33,0.24)] focus:outline-none"
+        className="animate-tour-in pointer-events-auto z-[101] rounded-[1.375rem] bg-surface p-4 shadow-[0_16px_40px_rgb(0_0_0/0.24)] focus:outline-none"
       >
         <div className="flex items-start justify-between gap-2">
-          <p className="font-serif text-base font-bold text-ink">{step.title}</p>
+          <p className="card-title">{step.title}</p>
           <button
             type="button"
             onClick={finish}
             aria-label="Skip tour"
-            className="-m-1 flex h-6 w-6 shrink-0 items-center justify-center text-muted transition-colors hover:bg-ivory hover:text-ink"
+            className="-m-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink dense:size-9"
           >
-            <IconX size={14} />
+            <IconX size={16} />
           </button>
         </div>
-        <p className="mt-1.5 text-sm leading-relaxed text-body">{step.body}</p>
+        <p className="mt-1 text-sm text-body">{step.body}</p>
         <div className="mt-4 flex items-center justify-between">
           <span className="text-xs text-muted">
             {stepIndex + 1} of {steps.length}
@@ -183,7 +184,7 @@ export function FeatureTour() {
               <button
                 type="button"
                 onClick={() => setStepIndex((i) => i - 1)}
-                className="px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
+                className="btn btn-ghost"
               >
                 Back
               </button>
@@ -191,7 +192,7 @@ export function FeatureTour() {
             <button
               type="button"
               onClick={() => (isLast ? finish() : setStepIndex((i) => i + 1))}
-              className="bg-accent-strong px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-strong-hover"
+              className="btn btn-primary"
             >
               {isLast ? "Done" : "Next"}
             </button>

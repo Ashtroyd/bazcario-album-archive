@@ -9,7 +9,7 @@ import {
 import type { ExtensionAccessToken } from "@/lib/types";
 
 function shortDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -61,92 +61,58 @@ export function SpotifyExtensionCard({
   }
 
   return (
-    <section id="spotify-extension" className="card scroll-mt-24 space-y-4">
-      <div>
-        <div className="eyebrow">
-          Desktop listening
-        </div>
-        <h2 className="mt-1 section-title">
-          Spotify extension
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Rate the current track from the Album Archive panel inside Spotify.
-        </p>
-      </div>
-
-      {token ? (
-        <div className="border border-sage bg-sage-soft p-3">
-          <p className="text-xs font-semibold text-ink">Copy this token now</p>
-          <p className="mt-1 text-xs text-muted">
-            It is only shown once. Paste it into the extension’s connection screen.
-          </p>
-          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <code className="min-w-0 flex-1 overflow-x-auto bg-paper px-3 py-2 text-xs whitespace-nowrap text-body">
-              {token}
-            </code>
-            <button type="button" onClick={copyToken} className="btn btn-primary shrink-0 text-xs">
-              {copied ? "Copied" : "Copy"}
-            </button>
+    <section id="spotify-extension" aria-labelledby="spotify-extension-title" className="scroll-mt-6">
+      <div className="list-group">
+        <div className="space-y-3 p-4">
+          <div>
+            <h3 id="spotify-extension-title" className="card-title">Spotify Extension</h3>
+            <p className="mt-0.5 text-sm text-muted">Rate the current track from the Album Archive panel inside Spotify on your computer.</p>
           </div>
-        </div>
-      ) : (
-        <button type="button" onClick={generate} disabled={pending} className="btn btn-primary">
-          {pending ? "Creating…" : "Create connection token"}
-        </button>
-      )}
-
-      {error && <p role="alert" className="text-sm text-accent-ink">{error}</p>}
-
-      {(connections.length > 0 || shareListening) && (
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-line pt-3">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={sharing}
-            disabled={pending}
-            onChange={(event) => share(event.target.checked)}
-            className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
-          />
-          <span>
-            <span className="block text-sm font-medium text-ink">Share what I&apos;m playing</span>
-            <span className="block text-xs text-muted">
-              {sharing && activityHidden
-                ? "Paused while “Hide my activity” is on."
-                : "Accepted friends see your current or last track. Only the latest one is kept. Needs the newest version of the extension: rerun the installer to update."}
-            </span>
-          </span>
-        </label>
-      )}
-
-      {connections.length > 0 && (
-        <div className="space-y-2 border-t border-line pt-3">
-          <div className="label">Connected installations</div>
-          {connections.map((connection) => (
-            <div
-              key={connection.id}
-              className="flex flex-wrap items-center justify-between gap-3 bg-ivory px-3 py-2"
-            >
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-ink">{connection.label}</div>
-                <div className="text-xs text-muted">
-                  {connection.last_used_at
-                    ? `Used ${shortDate(connection.last_used_at)}`
-                    : "Not used yet"}
-                  {` · expires ${shortDate(connection.expires_at)}`}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => revoke(connection.id)}
-                disabled={pending}
-                className="btn btn-danger shrink-0 px-3 py-1.5 text-xs"
-              >
-                Revoke
+          {token ? (
+            <div className="space-y-3 rounded-field bg-ivory p-4">
+              <p className="text-sm text-body"><span className="font-semibold text-ink">Copy this token now.</span> It is only shown once. Paste it into the extension’s connection screen.</p>
+              <code tabIndex={0} aria-label="Connection token" className="block overflow-x-auto rounded-thumb bg-surface px-3 py-2.5 text-xs whitespace-nowrap text-body">{token}</code>
+              <button type="button" onClick={copyToken} className="btn btn-outline">
+                {copied ? "Copied" : "Copy Token"}
               </button>
             </div>
-          ))}
+          ) : (
+            <button type="button" onClick={generate} disabled={pending} className="btn btn-outline">
+              {pending ? "Creating…" : "Create Connection Token"}
+            </button>
+          )}
+          {error && <p role="alert" data-tone="bad" className="notice">{error}</p>}
         </div>
-      )}
+
+        {(connections.length > 0 || shareListening) && (
+          <label className="list-row cursor-pointer justify-between gap-4 py-3">
+            <span>
+              <span className="block">Share What I&apos;m Playing</span>
+              <span className="block text-xs text-muted">
+                {sharing && activityHidden
+                  ? "Paused while Hide My Activity is on."
+                  : "Accepted friends see your current or last track. Only the latest one is kept. Needs the newest version of the extension: rerun the installer to update."}
+              </span>
+            </span>
+            <input type="checkbox" role="switch" checked={sharing} disabled={pending} onChange={(event) => share(event.target.checked)} className="switch" />
+          </label>
+        )}
+
+        {connections.map((connection) => (
+          <div key={connection.id} className="list-row justify-between">
+            <span className="min-w-0">
+              <span className="block truncate">{connection.label}</span>
+              <span className="block text-xs text-muted">
+                {connection.last_used_at ? `Used ${shortDate(connection.last_used_at)}` : "Not used yet"}
+                {`, expires ${shortDate(connection.expires_at)}`}
+              </span>
+            </span>
+            <button type="button" aria-label={`Disconnect ${connection.label}`} onClick={() => revoke(connection.id)} disabled={pending} className="btn btn-danger -mr-2 shrink-0 px-3">
+              Disconnect
+            </button>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

@@ -30,7 +30,7 @@ function Status({
           ? "Saved"
           : state.message ?? "Not saved."}</span>
       {state.status === "error" ? (
-        <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
+        <button type="button" onClick={onRetry} className="min-h-11 cursor-pointer font-semibold underline underline-offset-2 dense:min-h-6">
           Try Again
         </button>
       ) : null}
@@ -103,11 +103,9 @@ export function RatingMetaForm({
 
   return (
     <div className="card space-y-4">
-      <p className="text-sm text-muted">Changes save automatically.</p>
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="min-w-0">
-          <span className="label">First listen</span>
+          <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">First Listen</span><Status field="first_listen_date" feedback={feedback} onRetry={() => enqueueSave("first_listen_date", values, true)} /></span>
           <input
             type="date"
             name="first_listen_date"
@@ -116,13 +114,12 @@ export function RatingMetaForm({
             autoComplete="off"
             className="input"
           />
-          <span className="mt-1.5 block min-h-4"><Status field="first_listen_date" feedback={feedback} onRetry={() => enqueueSave("first_listen_date", values, true)} /></span>
         </label>
 
         <div className="hidden sm:block" />
 
         <label className="min-w-0">
-          <span className="label">Favorite track</span>
+          <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">Favourite Track</span><Status field="favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("favorite_track_id", values, true)} /></span>
           <select
             name="favorite_track_id"
             value={values.favorite_track_id}
@@ -133,11 +130,10 @@ export function RatingMetaForm({
             <option value="">—</option>
             {tracks.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}
           </select>
-          <span className="mt-1.5 block min-h-4"><Status field="favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("favorite_track_id", values, true)} /></span>
         </label>
 
         <label className="min-w-0">
-          <span className="label">Least favorite</span>
+          <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">Least Favourite</span><Status field="least_favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("least_favorite_track_id", values, true)} /></span>
           <select
             name="least_favorite_track_id"
             value={values.least_favorite_track_id}
@@ -148,12 +144,11 @@ export function RatingMetaForm({
             <option value="">—</option>
             {tracks.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}
           </select>
-          <span className="mt-1.5 block min-h-4"><Status field="least_favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("least_favorite_track_id", values, true)} /></span>
         </label>
       </div>
 
       <label className="block">
-        <span className="label">Album notes</span>
+        <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">Album Notes</span><Status field="notes" feedback={feedback} onRetry={() => enqueueSave("notes", values, true)} /></span>
         <textarea
           name="notes"
           rows={3}
@@ -164,8 +159,8 @@ export function RatingMetaForm({
           autoComplete="off"
           className="input resize-y"
         />
-        <span className="mt-1.5 block min-h-4"><Status field="notes" feedback={feedback} onRetry={() => enqueueSave("notes", values, true)} /></span>
       </label>
+      <p className="px-4 text-xs text-muted">Changes save automatically.</p>
     </div>
   );
 }

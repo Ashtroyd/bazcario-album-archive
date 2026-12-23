@@ -4,15 +4,15 @@ import { averageScore, formatRuntime, ratingProgress, scoreTier, toggleHalf, wei
 
 test("tiers follow the score bands, including both ends", () => {
   const cases: [number, string][] = [
-    [10, "Essential"], [9, "Essential"], [8.99, "Great"], [8, "Great"], [7.43, "Good"],
-    [6, "Decent"], [5.5, "Mixed"], [4.99, "Weak"], [3, "Weak"], [2.99, "Poor"], [0, "Poor"],
+    [10, "Essential"], [9, "Essential"], [8.96, "Essential"], [8.94, "Great"], [8, "Great"], [7.43, "Good"],
+    [6, "Decent"], [5.5, "Mixed"], [4.94, "Weak"], [3, "Weak"], [2.94, "Poor"], [0, "Poor"],
   ];
   for (const [score, label] of cases) assert.equal(scoreTier(score), label, String(score));
 });
 
 test("tiers match the rounded score that is displayed", () => {
-  assert.equal(scoreTier(8.999), "Essential");
-  assert.equal(scoreTier(8.994), "Great");
+  assert.equal(scoreTier(8.95), "Essential");
+  assert.equal(scoreTier(8.949), "Great");
 });
 
 test("no tier without a score", () => {

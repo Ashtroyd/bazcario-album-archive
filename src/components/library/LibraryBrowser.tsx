@@ -2,25 +2,23 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
-import { IconCovers, IconGrid, IconList, IconSearch, IconSliders } from "@/components/icons";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AccountMenu } from "@/components/AccountMenu";
+import { IconFilter, IconPlus, IconSearch, IconX } from "@/components/icons";
 import { LibraryItem } from "@/components/library/LibraryItem";
+import { LibraryOptions, SortOptions } from "@/components/library/LibraryOptions";
+import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
 import {
-  browseLibrary, hasStatus, inScope, parseQuery, parseView, SCOPES, sorts, STATUSES, VIEW_COOKIE,
+  browseLibrary, hasStatus, inScope, parseQuery, parseView, SCOPES, STATUSES, VIEW_COOKIE,
   type LibraryAlbum, type LibraryScope, type LibraryView,
 } from "@/lib/library";
+import { PageBar } from "@/components/ui/PageBar";
 import { cn } from "@/lib/utils";
 
-const VIEWS: { value: LibraryView; label: string; Icon: ComponentType<{ size?: number }> }[] = [
-  { value: "large", label: "Covers with scores", Icon: IconGrid },
-  { value: "covers", label: "Covers only", Icon: IconCovers },
-  { value: "list", label: "List", Icon: IconList },
-];
-
 const GRID: Record<LibraryView, string> = {
-  large: "grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-5",
-  covers: "grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-8",
-  list: "divide-y divide-line border-y border-line",
+  large: "grid grid-cols-2 gap-x-4 gap-y-[1.375rem] sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] lg:gap-x-[1.375rem] lg:gap-y-[1.875rem]",
+  covers: "grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] lg:gap-3",
+  list: "list-group [--row-inset:4.75rem]",
 };
 
 /** Change the address without asking the server for the page again: every album is already here. */
@@ -63,7 +61,11 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
   }, [text, addressText]);
 
   const filters = Number(status !== "any") + Number(Boolean(genre)) + Number(Boolean(year));
-  const [filtersOpen, setFiltersOpen] = useState(filters > 0);
+  // The button that opened the options, which is also where they go back to.
+  const [optionsFrom, setOptionsFrom] = useState<HTMLElement | null>(null);
+  const [searching, setSearching] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const searchShown = searching || text !== "";
 
   const inTab = useMemo(() => albums.filter((a) => inScope(a, scope)), [albums, scope]);
   const shown = useMemo(
@@ -85,110 +87,150 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
     saveView(next);
   };
 
+  const closeSearch = () => {
+    setText("");
+    setSearching(false);
+    searchButton.current?.focus();
+  };
+  const chips = [
+    status !== "any" && { key: "rating", label: STATUSES.find((s) => s.value === status)!.label },
+    genre && { key: "genre", label: genre },
+    year && { key: "year", label: year },
+  ].filter((c) => !!c);
+
+  const search = (extra: { className?: string; autoFocus?: boolean }) => (
+    <div role="search" className={cn("relative min-w-0", extra.className)}>
+      <IconSearch size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+      <input
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          if (extra.autoFocus) closeSearch();
+          else setText("");
+        }}
+        autoFocus={extra.autoFocus}
+        aria-label="Search albums by title or artist"
+        placeholder="Title or artist"
+        autoComplete="off"
+        enterKeyHint="search"
+        className="input pl-10 dense:h-9 dense:min-h-9 dense:py-0"
+      />
+    </div>
+  );
+  const filterButton = {
+    type: "button",
+    "aria-label": `Sort, filter and view${filters ? `, ${filters} filter${filters === 1 ? "" : "s"} on` : ""}`,
+    "aria-haspopup": "dialog",
+    "aria-expanded": optionsFrom != null,
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => setOptionsFrom(e.currentTarget),
+  } as const;
+
   return (
-    <div className="space-y-3 sm:space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-2">
-        <div role="group" aria-label="Whose albums" className="flex gap-x-5">
-          {SCOPES.map((s) => (
+    <div className="space-y-4 lg:space-y-5">
+      <PageBar
+        title="Library"
+        className="lg:hidden"
+        buttons={
+          <>
             <button
-              key={s.value}
+              ref={searchButton}
               type="button"
-              aria-pressed={scope === s.value}
-              onClick={() => setParams({ scope: s.value === "mine" ? "" : s.value })}
-              className={cn(
-                "min-h-11 cursor-pointer decoration-2 underline-offset-[6px]",
-                scope === s.value ? "font-bold text-ink underline" : "text-body hover:text-ink hover:underline",
-              )}
+              aria-label="Search"
+              aria-expanded={searchShown}
+              onClick={() => {
+                if (searchShown) return closeSearch();
+                setSearching(true);
+                // The field is under the title, which may have scrolled away.
+                window.scrollTo({ top: 0 });
+              }}
+              className="btn-round"
             >
-              {s.label} <span className="font-normal tabular-nums">{albums.filter((a) => inScope(a, s.value)).length}</span>
+              <IconSearch size={21} />
+            </button>
+            <button {...filterButton} className={cn("btn-round", filters > 0 && "text-accent-ink")}>
+              <IconFilter size={21} />
+            </button>
+            <AccountMenu />
+          </>
+        }
+      />
+      {/* Phones: title, then where you are, then whose. Computers: one toolbar that stays at the top,
+          on two lines below 1280px. */}
+      <header data-page-header className="library-bar flex flex-wrap items-center gap-x-2.5 gap-y-3.5 lg:gap-x-3 lg:gap-y-2.5">
+        {/* Named as in the tab bar, or as in the sidebar. */}
+        <h1 className="page-title w-full lg:mr-auto lg:text-2xl lg:max-xl:w-[calc(100%-10rem)] xl:w-auto" style={{ "--buttons": 3 } as CSSProperties}>
+          <span className="lg:hidden">Library</span>
+          <span className="max-lg:hidden">Albums</span>
+        </h1>
+
+        <LibraryModeSwitch active="albums" />
+
+        {searchShown ? (
+          <div className="flex w-full items-center gap-1 lg:hidden">
+            {search({ className: "flex-1", autoFocus: searching })}
+            <button type="button" onClick={closeSearch} className="btn btn-ghost px-3">Cancel</button>
+          </div>
+        ) : null}
+
+        <div role="group" aria-label="Whose albums" className="segmented w-full [&>*]:flex-auto max-lg:[&>*]:px-2 sm:max-lg:max-w-md lg:w-auto lg:max-xl:order-2">
+          {SCOPES.map((s) => (
+            <button key={s.value} type="button" aria-pressed={scope === s.value} onClick={() => setParams({ scope: s.value === "mine" ? "" : s.value })} className="gap-1.5">
+              {s.label} <span className="font-normal tabular-nums opacity-80">{albums.filter((a) => inScope(a, s.value)).length}</span>
             </button>
           ))}
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
-          <div role="search" className="relative min-w-0 flex-1 sm:w-64">
-            <IconSearch size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              aria-label="Search albums by title or artist"
-              placeholder="Title or artist"
-              autoComplete="off"
-              enterKeyHint="search"
-              className="input border-line-strong bg-surface pl-10"
-            />
-          </div>
-          <button
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-controls="library-filters"
-            onClick={() => setFiltersOpen((open) => !open)}
-            className={cn("btn min-h-11 shrink-0", filters || filtersOpen ? "bg-ink text-paper" : "btn-outline")}
-          >
-            <IconSliders size={17} />
-            Filter{filters ? ` (${filters})` : ""}
-          </button>
-        </div>
-      </div>
 
-      {filtersOpen ? (
-        <div id="library-filters" className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[repeat(3,minmax(0,12rem))_auto]">
-          <Choice label="Status" value={status} className="max-sm:col-span-2" onChange={(v) => setParams({ rating: v === "any" ? "" : v })}>
-            {statuses.map((s) => <option key={s.value} value={s.value}>{s.label} ({s.count})</option>)}
-          </Choice>
-          <Choice label="Genre" value={genre} onChange={(v) => setParams({ genre: v })}>
-            <option value="">Any</option>
-            {[...new Set([...genres, ...(genre ? [genre] : [])])].map((g) => <option key={g}>{g}</option>)}
-          </Choice>
-          <Choice label="Year" value={year} onChange={(v) => setParams({ year: v })}>
-            <option value="">Any</option>
-            {[...new Set([...years.map(String), ...(year ? [year] : [])])].map((y) => <option key={y}>{y}</option>)}
-          </Choice>
-          {filters > 0 ? (
-            <button type="button" onClick={() => setParams({ rating: "", genre: "", year: "" })} className="btn btn-ghost min-h-11 justify-self-start">
-              Clear filters
-            </button>
-          ) : null}
+        <div className="hidden min-w-0 items-center gap-3 lg:max-xl:contents xl:flex">
+          <div className="glass relative rounded-full lg:max-xl:order-2">
+            <select
+              aria-label="Sort"
+              value={sort}
+              onChange={(e) => setParams({ sort: e.target.value === "recent" ? "" : e.target.value })}
+              className="block cursor-pointer rounded-full bg-transparent pr-9 pl-4 text-[0.8125rem] font-semibold text-ink dense:h-9"
+            >
+              <SortOptions scope={scope} />
+            </select>
+          </div>
+          <button {...filterButton} title="Filter and view" className={cn("btn-round lg:max-xl:order-2", filters > 0 && "text-accent-ink")}>
+            <IconFilter size={18} />
+          </button>
+          {search({ className: "lg:max-xl:order-2 lg:max-xl:flex-1 xl:w-44" })}
+          <Link href="/album/new" className="btn btn-primary lg:max-xl:order-1">
+            <IconPlus size={16} />
+            Add Album
+          </Link>
         </div>
+      </header>
+
+      {optionsFrom ? (
+        <LibraryOptions
+          button={optionsFrom}
+          onClose={() => setOptionsFrom(null)}
+          query={query}
+          view={view}
+          statuses={statuses}
+          genres={[...new Set([...genres, ...(genre ? [genre] : [])])]}
+          years={[...new Set([...years.map(String), ...(year ? [year] : [])])]}
+          shown={shown.length}
+          onChange={setParams}
+          onView={chooseView}
+        />
       ) : null}
 
-      <div className="flex items-center justify-between gap-3">
-        <Choice label="Sort" hideLabel value={sort} className="w-52 lg:hidden" onChange={(v) => setParams({ sort: v === "recent" ? "" : v })}>
-          {sorts(scope).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </Choice>
-        <div role="group" aria-label="Sort" className="flex gap-2 max-lg:hidden">
-          {sorts(scope).map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              aria-pressed={sort === s.value}
-              onClick={() => setParams({ sort: s.value === "recent" ? "" : s.value })}
-              className={cn("btn min-h-11 font-semibold", sort === s.value ? "bg-ink text-paper" : "bg-ivory text-ink hover:bg-line")}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <div role="group" aria-label="View" className="flex shrink-0">
-          {VIEWS.map(({ value, label, Icon }) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={view === value}
-              aria-label={label}
-              title={label}
-              onClick={() => chooseView(value)}
-              className={cn("flex size-11 cursor-pointer items-center justify-center max-[359px]:w-9", view === value ? "bg-ivory text-ink" : "text-muted hover:text-ink")}
-            >
-              <Icon size={20} />
-            </button>
-          ))}
-        </div>
+      <div className={narrowed && shown.length > 0 ? "flex flex-wrap items-center gap-2" : "sr-only"}>
+        <p role="status" className="mr-1 text-sm text-muted">
+          {narrowed ? `${shown.length} of ${inTab.length} album${inTab.length === 1 ? "" : "s"}` : ""}
+        </p>
+        {shown.length > 0 && chips.map((c) => (
+          <button key={c.key} type="button" onClick={() => setParams({ [c.key]: "" })} aria-label={`Remove filter: ${c.label}`} className="pill gap-1 pr-3 dense:pr-2.5">
+            {c.label}
+            <IconX size={15} className="text-muted" />
+          </button>
+        ))}
       </div>
-
-      <p role="status" className={narrowed && shown.length > 0 ? "text-sm text-muted" : "sr-only"}>
-        {narrowed ? `${shown.length} of ${inTab.length} album${inTab.length === 1 ? "" : "s"}` : ""}
-      </p>
 
       {shown.length > 0 ? (
         <ul className={GRID[view]}>
@@ -199,8 +241,8 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
           ))}
         </ul>
       ) : inTab.length > 0 ? (
-        <Empty text="No albums match.">
-          <button type="button" onClick={clear} className="btn btn-outline min-h-11">Clear search and filters</button>
+        <Empty text="No albums match">
+          <button type="button" onClick={clear} className="btn btn-outline">Clear Search and Filters</button>
         </Empty>
       ) : (
         <NothingYet scope={scope} />
@@ -209,28 +251,10 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
   );
 }
 
-function Choice({ label, hideLabel, value, onChange, className, children }: {
-  label: string;
-  hideLabel?: boolean;
-  value: string;
-  onChange: (value: string) => void;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className={cn("min-w-0", className)}>
-      <span className={hideLabel ? "sr-only" : "label"}>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="input border-line-strong bg-surface">
-        {children}
-      </select>
-    </label>
-  );
-}
-
 function Empty({ text, children }: { text: string; children: ReactNode }) {
   return (
     <div className="space-y-4 py-16 text-center">
-      <p className="text-body">{text}</p>
+      <p className="section-title text-balance">{text}</p>
       {children}
     </div>
   );
@@ -239,21 +263,21 @@ function Empty({ text, children }: { text: string; children: ReactNode }) {
 function NothingYet({ scope }: { scope: LibraryScope }) {
   if (scope === "friends") {
     return (
-      <Empty text="None of your friends have scored an album yet.">
-        <Link href="/friends" className="btn btn-primary min-h-11">Find friends</Link>
+      <Empty text="None of your friends have scored an album yet">
+        <Link href="/friends" className="btn btn-outline">Find Friends</Link>
       </Empty>
     );
   }
   if (scope === "all") {
     return (
-      <Empty text="No albums here yet.">
-        <Link href="/album/new" className="btn btn-primary min-h-11">Add the first album</Link>
+      <Empty text="No albums here yet">
+        <Link href="/album/new" className="btn btn-outline">Add the First Album</Link>
       </Empty>
     );
   }
   return (
-    <Empty text="You haven’t scored an album yet.">
-      <button type="button" onClick={() => setParams({ scope: "all" })} className="btn btn-primary min-h-11">Pick one to score</button>
+    <Empty text="You haven’t scored an album yet">
+      <button type="button" onClick={() => setParams({ scope: "all" })} className="btn btn-outline">Pick One to Score</button>
     </Empty>
   );
 }

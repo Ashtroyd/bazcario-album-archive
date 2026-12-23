@@ -1,22 +1,25 @@
 import Link from "next/link";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
+import { albumScore } from "@/components/AlbumScore";
+import { ScoreStack } from "@/components/ScoreBadge";
 import { isFinished, scoredCount, type LibraryAlbum, type LibraryScope, type LibraryView } from "@/lib/library";
 import { scoreTier } from "@/lib/scoreTier";
-import { cn, formatScore } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { TrackBars } from "./TrackBars";
 
-/** The number beside an album and the few words under it. */
+/** The number beside an album and the few words under it. `plain`: the words only repeat the number. */
 function verdict(a: LibraryAlbum, scope: LibraryScope, showSplit: boolean) {
   const friends = scope === "friends" ? a.friends : null;
   const value = friends ? friends.score : (a.mine?.score ?? null);
   const settled = friends ? friends.finished : isFinished(a);
+  const split = showSplit && a.apart != null;
   const note =
-    showSplit && a.apart != null ? `${formatScore(a.apart)} apart`
+    split ? `${albumScore(a.apart!)} apart`
     : friends ? friends.who
     : value == null ? "Not scored"
     : settled ? scoreTier(value)
     : `${scoredCount(a)} of ${a.tracks.length}`;
-  return { value, settled, note };
+  return { value, settled, note, plain: settled && !split && !friends };
 }
 
 const tracks = (a: LibraryAlbum) => `${a.tracks.length} track${a.tracks.length === 1 ? "" : "s"}`;
@@ -24,7 +27,7 @@ const tracks = (a: LibraryAlbum) => `${a.tracks.length} track${a.tracks.length =
 /** On the Friends tab the number is theirs, so your side is said in words. */
 function yourSide(a: LibraryAlbum): string {
   if (a.mine?.score == null) return "You haven’t scored it";
-  return isFinished(a) ? `You gave it ${formatScore(a.mine.score)}` : `You’ve scored ${scoredCount(a)} of ${a.tracks.length}`;
+  return isFinished(a) ? `You gave it ${albumScore(a.mine.score)}` : `You’ve scored ${scoredCount(a)} of ${a.tracks.length}`;
 }
 
 export function LibraryItem({ album, view, scope, showSplit, priority }: {
@@ -34,63 +37,59 @@ export function LibraryItem({ album, view, scope, showSplit, priority }: {
   showSplit: boolean;
   priority: boolean;
 }) {
-  const { value, settled, note } = verdict(album, scope, showSplit);
+  const { value, settled, note, plain } = verdict(album, scope, showSplit);
   const href = `/album/${album.id}`;
-  const cover = "aspect-square outline outline-1 -outline-offset-1 outline-ink/10";
+  // A hairline, so a white cover still has an edge on a white page.
+  const cover = "aspect-square outline-[0.5px] -outline-offset-[0.5px] outline-ink/10";
 
   if (view === "covers") {
-    const label = [`${album.title} by ${album.artist}`, value != null ? formatScore(value) : null, note].filter(Boolean).join(", ");
+    const label = [`${album.title} by ${album.artist}`, value != null ? albumScore(value) : null, note].filter(Boolean).join(", ");
     return (
-      <Link href={href} title={label} className="block transition-opacity hover:opacity-80">
-        <CoverImage url={album.cover} alt={label} sizes={COVER_SIZES.wall} priority={priority} className={cn(cover, "w-full")} />
+      <Link href={href} title={label} className="block rounded-[0.625rem] transition-opacity hover:opacity-80">
+        <CoverImage url={album.cover} alt={label} sizes={COVER_SIZES.wall} priority={priority} className={cn(cover, "w-full rounded-[0.625rem]")} />
       </Link>
     );
   }
 
   const unscored = value == null;
-  const number = (
-    <span className={cn("font-serif text-2xl leading-6 font-extrabold tabular-nums", settled ? "text-ink" : "text-muted")}>{formatScore(value)}</span>
-  );
-  const hover = "decoration-2 underline-offset-4 group-hover:underline";
 
   // The bars sit outside the link, so touching them shows a track instead of opening the album.
   if (view === "list") {
     return (
-      <div className="group flex items-center gap-3 py-2 sm:gap-5">
-        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
-          <CoverImage url={album.cover} alt="" sizes={COVER_SIZES.thumb} priority={priority} className={cn(cover, "w-14 shrink-0")} />
+      <div className="relative flex min-h-[4.25rem] items-center gap-3 px-4 py-2 transition-colors hover:bg-ivory sm:gap-5">
+        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 rounded-thumb after:absolute after:inset-0">
+          <CoverImage url={album.cover} alt="" sizes={COVER_SIZES.thumb} priority={priority} className={cn(cover, "w-12 shrink-0")} />
           <span className="min-w-0 flex-1">
-            <span className={cn("album-name line-clamp-2 leading-5 break-words sm:line-clamp-1", hover)}>{album.title}</span>
+            <span title={album.title} className="album-name line-clamp-2 break-words sm:line-clamp-1">{album.title}</span>
             <span className="block truncate text-sm text-muted">{album.artist}</span>
           </span>
           <span className="hidden w-12 shrink-0 text-sm text-muted tabular-nums md:block">{album.year}</span>
         </Link>
-        <div className="hidden w-56 shrink-0 text-sm text-muted sm:block">
+        <div className="relative hidden w-40 shrink-0 text-sm text-muted sm:block lg:w-56">
           {scope === "friends" ? yourSide(album) : <TrackBars album={album} />}
         </div>
-        <Link href={href} tabIndex={-1} aria-hidden="true" className="w-20 shrink-0 text-right text-sm text-muted">
-          {unscored ? null : <span className="block">{number}</span>}
-          <span className="block truncate">{note}</span>
-        </Link>
+        <ScoreStack score={value} settled={settled} note={note} className="max-w-28 min-w-14 [&>*]:truncate" />
       </div>
     );
   }
 
-  // On phones the title gets the full width of the cover; from 640px the score moves up beside it.
   return (
     <div className="group flex h-full flex-col">
-      <Link href={href} className="block flex-1">
-        <CoverImage url={album.cover} alt="" sizes={COVER_SIZES.tile} priority={priority} className={cn(cover, "w-full")} />
-        <span className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 pt-2.5">
-          <span title={album.title} className={cn("album-name leading-5 max-sm:col-span-2 max-sm:line-clamp-2 max-sm:break-words sm:truncate sm:leading-6", unscored && "col-span-2", hover)}>{album.title}</span>
-          {unscored ? null : <span className="text-right max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-2 max-sm:self-center">{number}</span>}
-          <span className={cn("truncate text-sm text-muted max-sm:col-start-1 max-sm:row-start-2", unscored && "col-span-2")}>{album.artist}</span>
-          {unscored ? null : <span className="max-w-24 truncate text-sm text-muted max-sm:col-start-1 max-sm:row-start-3 max-sm:max-w-none sm:text-right">{note}</span>}
+      <Link href={href} className="block flex-1 rounded-cover">
+        <CoverImage url={album.cover} alt="" sizes={COVER_SIZES.tile} priority={priority} className={cn(cover, "w-full transition-opacity group-hover:opacity-90 lg:shadow-[0_4px_16px_rgb(0_0_0/0.14)]")} />
+        <span className="flex justify-between gap-2 pt-2.5">
+          <span title={album.title} className="album-name line-clamp-2 min-w-0 text-[1rem] leading-5 break-words sm:line-clamp-1 lg:text-sm">{album.title}</span>
+          {unscored ? null : <ScoreStack score={value} settled={settled} className="-mt-px" />}
+        </span>
+        <span className="flex items-baseline justify-between gap-2 text-muted">
+          <span className="min-w-0 truncate text-sm lg:text-xs">{album.artist}</span>
+          {/* The word for a finished score waits for a wider screen. */}
+          {unscored ? null : <span className={cn("max-w-24 shrink-0 truncate text-xs tabular-nums", plain && "max-sm:sr-only")}>{note}</span>}
         </span>
         {scope === "friends" ? (
-          <span className="mt-1 block truncate text-sm text-body">{yourSide(album)}</span>
+          <span className="mt-1 block truncate text-xs text-muted">{yourSide(album)}</span>
         ) : unscored ? (
-          <span className="mt-1 block truncate text-sm text-body">{album.tracks.length ? `${note}, ${tracks(album)}` : "No tracks yet"}</span>
+          <span className="mt-1 block truncate text-xs text-muted">{album.tracks.length ? `${note}, ${tracks(album)}` : "No tracks yet"}</span>
         ) : null}
       </Link>
       {scope === "friends" || unscored ? null : <TrackBars album={album} className="pt-2" />}

@@ -11,9 +11,9 @@ const REFRESH_MS = 60_000;
 
 function Bars() {
   return (
-    <span aria-hidden className="flex h-3 items-end gap-0.5">
+    <span aria-hidden className="flex h-3.5 items-end gap-0.5">
       {["-0.9s", "-0.3s", "-0.6s"].map((delay) => (
-        <span key={delay} className="now-playing-bar h-full w-0.5 bg-sage" style={{ animationDelay: delay }} />
+        <span key={delay} className="now-playing-bar h-full w-[3px] rounded-full bg-current" style={{ animationDelay: delay }} />
       ))}
     </span>
   );
@@ -47,17 +47,17 @@ function TrackLink({ item, className, children }: { item: FriendListening; class
   );
 }
 
-/** One friend's track. `showFriend` is off on their own profile. */
+/** What a friend is playing, on their own profile. */
 export function NowPlayingCard({ item, showFriend = true }: { item: FriendListening; showFriend?: boolean }) {
   return (
-    <div className="surface-panel flex h-full flex-col gap-2 p-3">
+    <div className="surface-panel flex h-full flex-col gap-2 p-4">
       <div className="flex min-h-6 items-center justify-between gap-3 text-xs">
         {showFriend ? (
           <Link
             href={`/friends/${item.userId}`}
-            className="-my-1.5 flex min-h-11 min-w-0 items-center gap-2 font-medium text-ink hover:underline sm:min-h-9"
+            className="-my-1.5 flex min-h-11 min-w-0 items-center gap-2 font-medium text-ink hover:underline dense:min-h-9"
           >
-            <span className="shrink-0"><Avatar url={item.avatarUrl} name={item.name} size={24} /></span>
+            <Avatar url={item.avatarUrl} name={item.name} size={24} />
             <span className="truncate">{item.name ?? "A friend"}</span>
           </Link>
         ) : (
@@ -65,11 +65,11 @@ export function NowPlayingCard({ item, showFriend = true }: { item: FriendListen
         )}
         <span className="shrink-0"><When item={item} /></span>
       </div>
-      <TrackLink item={item} className="group flex min-w-0 items-center gap-3">
+      <TrackLink item={item} className="group flex min-w-0 items-center gap-3 rounded-thumb">
         <CoverImage url={item.coverUrl} alt="" className="h-14 w-14 shrink-0" />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium text-ink group-hover:underline">{item.track}</span>
-          <span className="block truncate text-xs text-muted">{item.artist}</span>
+          <span className="block truncate text-base font-semibold text-ink group-hover:underline">{item.track}</span>
+          <span className="block truncate text-sm text-muted">{item.artist}</span>
           {item.album ? <span className="block truncate text-xs text-muted">{item.album}</span> : null}
         </span>
       </TrackLink>
@@ -77,8 +77,11 @@ export function NowPlayingCard({ item, showFriend = true }: { item: FriendListen
   );
 }
 
-/** Friends who share their listening. Nothing at all when nobody has played anything today. */
-export function NowPlayingStrip({ initial }: { initial: FriendListening[] }) {
+/**
+ * Friends who share their listening, as rows for a `list-group`. The row opens the
+ * album and the name opens the friend. Nothing at all when nobody has played anything today.
+ */
+export function NowPlayingRows({ initial }: { initial: FriendListening[] }) {
   const [items, setItems] = useState(initial);
 
   useEffect(() => {
@@ -105,19 +108,27 @@ export function NowPlayingStrip({ initial }: { initial: FriendListening[] }) {
     };
   }, []);
 
-  if (items.length === 0) return null;
-  return (
-    <section className="space-y-3" aria-labelledby="now-playing">
-      <h2 id="now-playing" className="section-title">
-        Friends are listening
-      </h2>
-      <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
-        {items.map((item) => (
-          <li key={item.userId} className={items.length === 1 ? "w-full max-w-md" : "w-72 max-w-[85%] shrink-0 snap-start"}>
-            <NowPlayingCard item={item} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  return items.map((item) => {
+    const name = item.name?.trim() || "A friend";
+    return (
+      <li key={item.userId} className="list-row transition-colors hover:bg-ivory">
+        <CoverImage url={item.coverUrl} alt="" className="size-11 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base font-semibold lg:text-sm">
+            <Link href={`/friends/${item.userId}`} className="relative z-10 hover:underline">{name}</Link>
+            {item.playing ? " is listening" : " was listening"}
+          </p>
+          <TrackLink item={item} className="block truncate text-sm text-muted after:absolute after:inset-0 lg:text-xs">
+            {item.track}, {item.artist}
+          </TrackLink>
+        </div>
+        {item.playing ? (
+          <span className="shrink-0 px-1 text-accent-ink"><Bars /></span>
+        ) : (
+          // The server's and the browser's clocks can fall either side of a minute.
+          <span className="shrink-0 text-xs text-muted" suppressHydrationWarning>{timeAgo(item.at)}</span>
+        )}
+      </li>
+    );
+  });
 }

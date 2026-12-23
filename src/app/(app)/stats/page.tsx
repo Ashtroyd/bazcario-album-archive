@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
-import { ScoreBadge } from "@/components/ScoreBadge";
+import { AlbumScore, albumScore } from "@/components/AlbumScore";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { StatBars } from "@/components/StatBars";
 import {
   computeRatingStats,
   type GroupStat,
   type StatsAlbumRow,
 } from "@/lib/stats";
-import { formatScore } from "@/lib/utils";
+import { trackScore } from "@/lib/albumStory";
 import { UnfinishedNote } from "@/components/UnfinishedNote";
 import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
 
@@ -59,76 +60,60 @@ export default async function StatsPage() {
   const headline = [
     { label: "Albums finished", value: String(stats.scoredAlbumCount) },
     { label: "Tracks rated", value: String(stats.trackCount) },
-    { label: "Avg album", value: formatScore(stats.albumAverage) },
-    { label: "Median track", value: formatScore(stats.trackMedian) },
+    { label: "Average album", value: albumScore(stats.albumAverage) },
+    { label: "Median track", value: stats.trackMedian == null ? "–" : trackScore(stats.trackMedian) },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Stats</h1>
-          <p className="text-sm text-muted">
-            How you rate, worked out from every score you&apos;ve saved.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a href="/api/export?format=csv" className="btn btn-outline text-sm" download>
-            Export CSV
-          </a>
-          <a href="/api/export?format=xlsx" className="btn btn-outline text-sm" download>
-            Export Excel
-          </a>
-        </div>
-      </div>
+      <PageHeader phoneBack="/" title="Stats" subtitle="How you rate, worked out from every score you’ve saved." />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="card grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
         {headline.map((s) => (
-          <div key={s.label} className="card">
-            <div className="eyebrow">{s.label}</div>
-            <div className="mt-1 stat">{s.value}</div>
+          <div key={s.label}>
+            <dt className="text-xs text-muted">{s.label}</dt>
+            <dd className="mt-0.5 stat">{s.value}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       <UnfinishedNote count={unfinished.filter((r) => r.overall_rating != null).length} />
 
       {stats.scoredAlbumCount === 0 ? (
         <div className="card text-center text-sm text-muted">
           Score every track on an album and your stats will appear here.{" "}
-          <Link href="/albums?scope=all" className="text-accent hover:underline">
-            Browse albums →
+          <Link href="/albums?scope=all" className="text-accent-ink hover:underline">
+            Browse Albums
           </Link>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Panel title="Album scores">
+          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+            <Panel title="Album Scores">
               <StatBars data={stats.albumDistribution} />
             </Panel>
-            <Panel title="Track scores">
-              <StatBars data={stats.trackDistribution} colorClass="bg-sage" />
+            <Panel title="Track Scores">
+              <StatBars data={stats.trackDistribution} />
             </Panel>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Panel title="Average by genre">
+          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+            <Panel title="Average by Genre">
               <GroupTable rows={stats.byGenre} empty="Add genres to your albums to see this." />
             </Panel>
-            <Panel title="Average by decade">
-              <GroupTable rows={stats.byDecade} empty="Add release years to see this." />
+            <Panel title="Most-Rated Artists">
+              <GroupTable rows={stats.topArtists} empty="No artists yet." />
             </Panel>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Panel title="Most-rated artists">
-              <GroupTable rows={stats.topArtists} empty="No artists yet." />
+          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+            <Panel title="Average by Decade">
+              <GroupTable rows={stats.byDecade} empty="Add release years to see this." />
             </Panel>
-            <Panel title="Replay value">
+            <Panel title="Replay Value">
               {stats.replayValues.some((r) => r.value > 0) ? (
                 <StatBars
                   data={stats.replayValues}
-                  colorClass="bg-star"
                   labelWidth="w-20"
                 />
               ) : (
@@ -139,18 +124,26 @@ export default async function StatsPage() {
             </Panel>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Panel title="Your highest scores">
+          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+            <Panel title="Your Highest Scores">
               <AlbumList rows={stats.best} />
             </Panel>
             {stats.worst.length > 0 && (
-              <Panel title="Your lowest scores">
+              <Panel title="Your Lowest Scores">
                 <AlbumList rows={stats.worst} />
               </Panel>
             )}
           </div>
         </>
       )}
+
+      <section>
+        <h2 className="mb-3 section-title">Your Data</h2>
+        <div className="list-group">
+          <a href="/api/export?format=csv" className="list-row text-accent-ink" download>Export as CSV</a>
+          <a href="/api/export?format=xlsx" className="list-row text-accent-ink" download>Export as Excel</a>
+        </div>
+      </section>
     </div>
   );
 }
@@ -158,7 +151,7 @@ export default async function StatsPage() {
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="card">
-      <h2 className="mb-3 card-title">{title}</h2>
+      <h2 className="mb-3 section-title">{title}</h2>
       {children}
     </section>
   );
@@ -171,19 +164,19 @@ function GroupTable({ rows, empty }: { rows: GroupStat[]; empty: string }) {
       <thead>
         <tr className="text-left text-xs text-muted">
           <th className="pb-1 font-medium">Name</th>
-          <th className="pb-1 text-right font-medium">Albums</th>
-          <th className="pb-1 text-right font-medium">Avg</th>
+          <th className="pb-1 text-right pl-3 font-medium">Albums</th>
+          <th className="pb-1 text-right pl-4 font-medium">Average</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.label} className="border-t border-line">
-            <td className="max-w-0 truncate py-1.5 pr-2 text-ink" title={row.label}>
+          <tr key={row.label} className="border-t-[0.5px] border-line">
+            <td className="w-full max-w-0 truncate py-2 pr-2 text-ink" title={row.label}>
               {row.label}
             </td>
-            <td className="py-1.5 text-right text-muted">{row.count}</td>
-            <td className="py-1.5 text-right">
-              <ScoreBadge score={row.average} />
+            <td className="py-2 text-right text-muted tabular-nums">{row.count}</td>
+            <td className="py-2 text-right">
+              <AlbumScore score={row.average} />
             </td>
           </tr>
         ))}
@@ -194,14 +187,16 @@ function GroupTable({ rows, empty }: { rows: GroupStat[]; empty: string }) {
 
 function AlbumList({ rows }: { rows: StatsAlbumRow[] }) {
   return (
-    <ol className="space-y-2">
+    <ol className="-mx-2 -mb-2">
       {rows.map((row) => (
-        <li key={row.albumId} className="flex items-center justify-between gap-3">
-          <Link href={`/album/${row.albumId}`} className="min-w-0 hover:underline">
-            <span className="block truncate album-name text-sm">{row.title}</span>
-            <span className="block truncate text-xs text-muted">{row.artist}</span>
+        <li key={row.albumId}>
+          <Link href={`/album/${row.albumId}`} className="flex min-h-13 items-center justify-between gap-3 rounded-[0.875rem] px-2 py-1 transition-colors hover:bg-ivory">
+            <span className="min-w-0">
+              <span className="block truncate album-name text-sm">{row.title}</span>
+              <span className="block truncate text-xs text-muted">{row.artist}</span>
+            </span>
+            <AlbumScore score={row.overall} className="text-lg" />
           </Link>
-          <ScoreBadge score={row.overall} />
         </li>
       ))}
     </ol>

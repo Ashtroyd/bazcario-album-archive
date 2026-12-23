@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { albumScore } from "@/components/AlbumScore";
 import { trackScore } from "@/lib/albumStory";
 import { cn } from "@/lib/utils";
 
@@ -75,15 +76,15 @@ export function BarReadout({ tracks, onPick, className, style, children }: {
       {children(active)}
       {track ? (
         <div aria-hidden="true" className="pointer-events-none">
-          <span className="absolute top-0 h-2 w-0.5 -translate-x-1/2 bg-ink" style={{ left: `${centre}%` }} />
+          <span className="absolute top-0 h-2 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${centre}%` }} />
           <div
-            className="absolute bottom-full z-20 w-[min(100%,16rem)] bg-ink px-3 py-2 text-left text-paper"
+            className="absolute bottom-full z-20 mb-1.5 w-[min(100%,16rem)] rounded-[0.875rem] bg-ink px-3.5 py-2.5 text-left text-paper"
             style={{ left: `clamp(0px, calc(${centre}% - min(100%, 16rem) / 2), calc(100% - min(100%, 16rem)))` }}
           >
-            <p className="line-clamp-2 font-serif text-sm leading-tight font-bold">{(active ?? 0) + 1}. {track.name}</p>
+            <p className="line-clamp-2 text-sm leading-tight font-semibold">{(active ?? 0) + 1}. {track.name}</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs leading-5 text-paper/80">
-              {track.score == null ? "Not scored yet" : <span className="font-serif text-xl leading-6 font-extrabold text-paper tabular-nums">{trackScore(track.score)}</span>}
-              {track.friends != null ? <span>Friends {track.friends.toFixed(1)}</span> : null}
+              {track.score == null ? "Not scored yet" : <span className="text-xl leading-6 font-bold text-paper tabular-nums">{trackScore(track.score)}</span>}
+              {track.friends != null ? <span>Friends {albumScore(track.friends)}</span> : null}
               {rank ? <span>{rank}</span> : null}
             </p>
           </div>

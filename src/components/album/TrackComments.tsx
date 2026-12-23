@@ -16,7 +16,7 @@ export function TrackComments({
   revalidate: string;
 }) {
   return (
-    <div className="max-w-xl">
+    <div>
       <p className="label">Comments on this track</p>
       <CommentsThread
         initialComments={comments}

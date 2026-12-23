@@ -25,6 +25,7 @@ export function AlbumActionsMenu({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const coverFormRef = useRef<HTMLFormElement>(null);
 
@@ -34,7 +35,9 @@ export function AlbumActionsMenu({
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", esc);
@@ -73,26 +76,24 @@ export function AlbumActionsMenu({
     }
   }
 
-  const itemCls =
-    "flex w-full items-center gap-2.5 min-h-11 px-3 py-2 text-left text-sm text-body transition hover:bg-ivory hover:text-ink";
-
   return (
     <div ref={rootRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        ref={buttonRef}
         aria-label="Album actions"
         aria-expanded={open}
-        className="flex size-11 items-center justify-center text-ink transition-colors hover:bg-ivory"
+        className="btn-round"
       >
-        <IconEllipsis size={20} />
+        <IconEllipsis size={22} />
       </button>
 
       {open && (
-        <div className="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden border border-line bg-surface py-1 shadow-[0_12px_28px_rgba(38,37,33,0.18)]">
-          <button type="button" onClick={shareCard} disabled={busy} className={itemCls}>
-            <IconShare size={16} className="text-muted" />
-            {busy ? "Preparing…" : "Share card"}
+        <div className="menu animate-account-menu-in absolute right-0 z-30 mt-2 w-56">
+          <button type="button" onClick={shareCard} disabled={busy} className="menu-item">
+            <IconShare size={20} />
+            {busy ? "Preparing…" : "Share Card"}
           </button>
 
           {isOwner && (
@@ -100,12 +101,12 @@ export function AlbumActionsMenu({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className={itemCls}
+                className="menu-item"
               >
-                <IconImage size={16} className="text-muted" />
-                Change cover
+                <IconImage size={20} />
+                Change Cover
               </button>
-              <div className="my-1 h-px bg-line" />
+              <div className="menu-line" />
               <form
                 action={deleteAlbum}
                 onSubmit={(e) => {
@@ -122,10 +123,10 @@ export function AlbumActionsMenu({
                 <input type="hidden" name="id" value={albumId} />
                 <button
                   type="submit"
-                  className={`${itemCls} text-danger hover:text-danger`}
+                  className="menu-item text-danger"
                 >
-                  <IconTrash size={16} />
-                  Delete album
+                  <IconTrash size={20} />
+                  Delete Album
                 </button>
               </form>
             </>

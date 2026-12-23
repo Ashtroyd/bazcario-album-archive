@@ -3,8 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createList } from "@/app/actions/lists";
 import { CoverImage } from "@/components/CoverImage";
+import { IconChevronDown, IconPlus } from "@/components/icons";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
-import { timeAgo } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { cn, timeAgo } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Lists" };
@@ -35,63 +37,36 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
   const lists = (data ?? []) as unknown as ListRow[];
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Lists</h1>
-          <p className="mt-2 text-sm text-muted">Rank a discography, gather a mood, keep notes on why each one belongs.</p>
-        </div>
-        <LibraryModeSwitch active="lists" />
-      </header>
-
-      <form action={createList} className="surface-panel space-y-3 p-4 sm:p-5">
-        <h2 className="card-title">New list</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <label className="block">
-            <span className="label">Title</span>
-            <input name="title" required maxLength={120} placeholder="e.g. aespa albums, ranked" className="input" />
-          </label>
-          <label className="block">
-            <span className="label">Type</span>
-            <select name="ranked" defaultValue="on" className="input">
-              <option value="on">Ranked (numbered)</option>
-              <option value="off">Unranked collection</option>
-            </select>
-          </label>
-        </div>
-        <label className="block">
-          <span className="label">Description (optional)</span>
-          <textarea name="description" maxLength={2000} rows={2} className="input" />
-        </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn btn-primary">Create list</button>
-          {formError ? <p role="status" className="text-xs text-accent">{formError}</p> : null}
-        </div>
-      </form>
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader title="Lists" subtitle="Rank a discography, gather a mood, keep notes on why each one belongs." />
+      <LibraryModeSwitch active="lists" />
 
       {error ? (
-        <p role="status" className="bg-accent-soft p-5 text-sm text-accent">Your lists couldn’t load. Reload to try again.</p>
-      ) : lists.length === 0 ? (
-        <p className="text-sm text-muted">No lists yet. Create one above, then add albums to it.</p>
-      ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <p role="status" className="notice" data-tone="bad">Your lists couldn’t load. Reload to try again.</p>
+      ) : lists.length === 0 ? null : (
+        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
           {lists.map((list) => {
             const covers = [...list.items].sort((a, b) => a.position - b.position).slice(0, 4);
             return (
               <li key={list.id}>
-                <Link href={`/lists/${list.id}`} className="card flex gap-4 transition-colors hover:bg-ivory">
-                  <div className="grid h-20 w-20 shrink-0 grid-cols-2 gap-0.5 overflow-hidden bg-ivory">
+                <Link href={`/lists/${list.id}`} className="surface-panel flex h-full items-center gap-4 p-4 transition-colors hover:bg-ivory">
+                  <div className="grid size-24 shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded-cover bg-ivory">
                     {covers.map((item, i) => (
-                      <CoverImage key={i} url={item.album?.cover_image_url ?? null} alt="" className="h-full w-full" />
+                      <CoverImage
+                        key={i}
+                        url={item.album?.cover_image_url ?? null}
+                        alt=""
+                        className={cn("size-full rounded-none", covers.length === 1 && "col-span-2 row-span-2")}
+                      />
                     ))}
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="truncate card-title">{list.title}</h2>
-                    <p className="text-xs text-muted">
-                      {list.items.length} {list.items.length === 1 ? "album" : "albums"} · {list.ranked ? "Ranked" : "Collection"} · updated{" "}
-                      {timeAgo(list.updated_at)}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="line-clamp-2 card-title break-words">{list.title}</h2>
+                    <p className="text-sm text-muted">
+                      {list.items.length} {list.items.length === 1 ? "album" : "albums"}, {list.ranked ? "ranked" : "unranked"}
                     </p>
-                    {list.description ? <p className="mt-1 line-clamp-2 text-xs text-body">{list.description}</p> : null}
+                    {list.description ? <p className="mt-0.5 line-clamp-2 text-xs text-body">{list.description}</p> : null}
+                    <p className="mt-0.5 text-xs text-muted">Updated {timeAgo(list.updated_at)}</p>
                   </div>
                 </Link>
               </li>
@@ -99,6 +74,34 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
           })}
         </ul>
       )}
+
+      <details className="group surface-panel max-w-2xl" open={Boolean(formError) || lists.length === 0}>
+        <summary className="flex min-h-[3.75rem] cursor-pointer list-none items-center gap-3 rounded-card px-4 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <IconPlus size={22} className="shrink-0 text-accent-ink" />
+          <h2 className="flex-1">New List</h2>
+          <IconChevronDown size={18} className="shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <form action={createList} className="space-y-4 px-4 pt-1 pb-5">
+          {lists.length === 0 && !error ? <p className="text-sm text-muted">Make your first list here, then add albums to it.</p> : null}
+          <label className="block">
+            <span className="label">Title</span>
+            <input name="title" required maxLength={120} placeholder="Debut albums, ranked" className="input" />
+          </label>
+          <div>
+            <span id="list-type" className="label">Type</span>
+            <div role="radiogroup" aria-labelledby="list-type" className="segmented">
+              <label className="has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"><input type="radio" name="ranked" value="on" defaultChecked className="sr-only" />Ranked</label>
+              <label className="has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"><input type="radio" name="ranked" value="off" className="sr-only" />Unranked</label>
+            </div>
+          </div>
+          <label className="block">
+            <span className="label">Description (optional)</span>
+            <textarea name="description" maxLength={2000} rows={2} className="input" />
+          </label>
+          {formError ? <p role="status" className="notice" data-tone="bad">{formError}</p> : null}
+          <button type="submit" className="btn btn-lg btn-primary w-full sm:w-auto">Create List</button>
+        </form>
+      </details>
     </div>
   );
 }

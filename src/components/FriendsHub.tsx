@@ -1,74 +1,121 @@
 import Link from "next/link";
-import { Avatar } from "./Avatar";
+import { AlbumScore, albumScore } from "./AlbumScore";
 import { COVER_SIZES, CoverImage } from "./CoverImage";
-import { ScoreBadge } from "./ScoreBadge";
-import { formatScore, timeAgo } from "@/lib/utils";
+import { IconChevronRight } from "./icons";
+import { timeAgo } from "@/lib/utils";
 import type { FriendsHub as HubData, CircleAlbum } from "@/lib/friends-hub";
 import type { QueueStatus } from "@/lib/listening-queue";
 import { ListeningQueueControl } from "./ListeningQueueControl";
 
-function ListenerLabel({ pick }: { pick: CircleAlbum }) {
-  const first = pick.listeners[0];
-  return <span>{pick.listeners.length === 1 ? first.name : `${first.name} + ${pick.listeners.length - 1}`} · {formatScore(pick.average)}/10</span>;
+const listeners = ({ listeners: [first, ...others] }: CircleAlbum) => (others.length ? `${first.name} + ${others.length}` : first.name);
+
+/** What friends scored last. Sits beside the list of friends on wide screens. */
+export function LatestScores({ recent }: { recent: HubData["recent"] }) {
+  return (
+    <section aria-labelledby="recent-friend-ratings">
+      <h2 id="recent-friend-ratings" className="mb-3 section-title">Latest Scores</h2>
+      {recent.length ? (
+        <ul className="list-group [--row-inset:4.75rem]">
+          {recent.map((entry) => (
+            <li key={`${entry.person.id}:${entry.album.id}`}>
+              <Link href={`/album/${entry.album.id}/compare/${entry.person.id}`} className="list-row">
+                <CoverImage url={entry.album.cover_image_url} alt="" className="size-12 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate album-name">{entry.album.title}</span>
+                  <span className="block truncate text-sm text-muted">{entry.person.name}, <time dateTime={entry.at}>{timeAgo(entry.at)}</time></span>
+                </span>
+                <AlbumScore tier score={entry.score} className="text-lg leading-6" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="card text-sm text-muted">Shared ratings will show up here. Private ratings stay private.</p>
+      )}
+    </section>
+  );
 }
 
-export function FriendsHub({ data, friendCount, unavailable = false, savedQueue = {} }: { data: HubData; friendCount: number; unavailable?: boolean; savedQueue?: Record<string, QueueStatus> }) {
-  const hasDiscovery = data.discoveries.length > 0;
-  return <div className="space-y-7">
-    {unavailable && <p role="status" className="bg-accent-soft px-4 py-3 text-sm text-accent">Music insights couldn&apos;t load. Your friend controls are still available—reload to try again.</p>}
-    <section aria-labelledby="friend-discoveries" className="surface-panel overflow-hidden">
-      <div className="grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center">
-        <div className="max-w-sm">
-          <h2 id="friend-discoveries" className="font-serif text-3xl leading-none font-extrabold tracking-[-0.03em] text-balance text-ink sm:text-5xl">
-            Your next favourite<br className="hidden sm:block" /> might be here.
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted">{hasDiscovery ? "Albums your friends rate 8 or higher on average, and you haven’t scored yet." : friendCount ? "As your friends share ratings, their favourites and your next listens will appear here." : "Add a friend to discover their favourite albums, compare your scores and find something new."}</p>
-          {!hasDiscovery && <a href="#find-friends" className="btn btn-outline mt-5">{friendCount ? "Find more friends" : "Find a friend"}</a>}
-        </div>
-        {hasDiscovery ? <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          {data.discoveries.map((pick, index) => <div key={pick.album.id} className="min-w-0"><Link href={`/album/${pick.album.id}`} className="group block min-w-0">
-            <div className="relative aspect-square overflow-hidden bg-ivory shadow-[var(--shadow-soft)]">
-              <CoverImage sizes={COVER_SIZES.grid} url={pick.album.cover_image_url} alt={`${pick.album.title} cover`} priority={index < 2} className="h-full w-full transition-transform duration-300 motion-reduce:transition-none group-hover:scale-[1.03]" />
-              <span className="absolute right-2 bottom-2 bg-ink px-2.5 py-1 text-xs font-semibold text-paper">{formatScore(pick.average)}<span className="font-normal text-paper/65"> / 10</span></span>
+/** What to play next, going by your friends' scores. */
+export function FriendsHub({ data, savedQueue = {} }: { data: HubData; savedQueue?: Record<string, QueueStatus> }) {
+  return (
+    <>
+      <section aria-labelledby="friend-discoveries">
+        <h2 id="friend-discoveries" className="section-title">Try These Next</h2>
+        <p className="mt-0.5 mb-3 text-sm text-muted">
+          {data.discoveries.length ? "Your friends average 8 or higher, and you haven’t scored them yet." : "When friends score something 8 or higher that you haven’t, it lands here."}
+        </p>
+        {data.discoveries.length > 0 && (
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+            {data.discoveries.map((pick, index) => (
+              <li key={pick.album.id} className="flex min-w-0 flex-col">
+                <Link href={`/album/${pick.album.id}`} className="group mb-3 block">
+                  <CoverImage sizes={COVER_SIZES.grid} url={pick.album.cover_image_url} alt="" priority={index < 2} className="aspect-square w-full" />
+                  <div className="mt-2 flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate album-name text-sm group-hover:underline" title={pick.album.title}>{pick.album.title}</h3>
+                      <p className="truncate text-xs text-muted">{pick.album.artist}</p>
+                    </div>
+                    <AlbumScore score={pick.average} className="text-base leading-5" />
+                  </div>
+                  <p className="truncate text-xs text-muted">{listeners(pick)}</p>
+                </Link>
+                <div className="mt-auto"><ListeningQueueControl compact albumId={pick.album.id} initialStatus={savedQueue[pick.album.id] ?? null} /></div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+        <section aria-labelledby="circle-favourites">
+          <h2 id="circle-favourites" className="mb-3 section-title">Loved by Friends</h2>
+          {data.favourites.length ? (
+            <ul className="list-group [--row-inset:4.75rem]">
+              {data.favourites.map((pick) => (
+                <li key={pick.album.id}>
+                  <Link href={`/album/${pick.album.id}`} className="list-row">
+                    <CoverImage url={pick.album.cover_image_url} alt="" className="size-12 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate album-name">{pick.album.title}</span>
+                      <span className="block truncate text-sm text-muted">{pick.album.artist}</span>
+                    </span>
+                    <span className="min-w-0 max-w-[40%] text-right">
+                      <AlbumScore score={pick.average} className="text-lg leading-6" />
+                      <span className="block truncate text-xs text-muted">{listeners(pick)}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="card text-sm text-muted">Albums appear here once a friend scores them 8 or higher.</p>
+          )}
+        </section>
+
+        {data.split && (
+          <section aria-labelledby="biggest-split">
+            <h2 id="biggest-split" className="mb-3 section-title">Agree to Disagree</h2>
+            <div className="list-group">
+              <Link href={`/album/${data.split.album.id}`} className="list-row">
+                <CoverImage url={data.split.album.cover_image_url} alt="" className="size-14 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate album-name">{data.split.album.title}</span>
+                  <span className="block text-sm text-muted">You and {data.split.person.name} are furthest apart here</span>
+                </span>
+              </Link>
+              <dl className="grid grid-cols-2 px-4 py-4 text-center">
+                <div className="flex flex-col-reverse"><dt className="text-sm text-muted">You</dt><dd className="stat">{albumScore(data.split.mine)}</dd></div>
+                <div className="flex min-w-0 flex-col-reverse"><dt className="truncate text-sm text-muted">{data.split.person.name}</dt><dd className="stat text-muted">{albumScore(data.split.theirs)}</dd></div>
+              </dl>
+              <Link href={`/album/${data.split.album.id}/compare/${data.split.person.id}`} className="list-row justify-between text-accent-ink">
+                Compare Track by Track
+                <IconChevronRight size={16} className="shrink-0 text-muted" />
+              </Link>
             </div>
-            <p className="mt-2 album-name truncate text-sm">{pick.album.title}</p>
-            <p className="truncate text-xs text-muted">{pick.album.artist}</p>
-            <p className="mt-1 truncate text-xs text-body"><ListenerLabel pick={pick} /></p>
-          </Link><div className="mt-2"><ListeningQueueControl compact albumId={pick.album.id} initialStatus={savedQueue[pick.album.id] ?? null} /></div></div>)}
-        </div> : <div className="flex min-h-48 items-center justify-center bg-ivory p-6 text-center">
-          <div><span aria-hidden="true" className="block font-serif text-6xl text-accent/50">♫</span><p className="mt-4 text-sm font-medium text-ink">Good music travels between friends.</p><p className="mt-1 text-xs text-muted">Discoveries start with their shared scores.</p></div>
-        </div>}
+          </section>
+        )}
       </div>
-    </section>
-
-    <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-      <section aria-labelledby="circle-favourites" className="space-y-3">
-        <div><h2 id="circle-favourites" className="section-title">Loved in your circle</h2><p className="mt-1 text-sm text-muted">Highly rated albums, with the people behind the scores.</p></div>
-        {data.favourites.length ? <div className="surface-panel divide-y divide-line">
-          {data.favourites.map((pick) => <Link key={pick.album.id} href={`/album/${pick.album.id}`} className="flex min-w-0 items-center gap-3 p-3 transition-colors hover:bg-ivory sm:p-4">
-            <CoverImage url={pick.album.cover_image_url} alt="" className="h-14 w-14 shrink-0" />
-            <div className="min-w-0 flex-1"><p className="album-name truncate text-sm">{pick.album.title}</p><p className="truncate text-xs text-muted">{pick.album.artist}</p><p className="mt-1 truncate text-xs text-body"><ListenerLabel pick={pick} /></p></div>
-            <div aria-hidden="true" className="hidden -space-x-2 sm:flex">{pick.listeners.slice(0, 3).map((person) => <span key={person.id} className="rounded-full ring-2 ring-surface"><Avatar url={person.avatar} name={person.name} size={26} /></span>)}</div>
-          </Link>)}
-        </div> : <p className="bg-ivory/60 p-5 text-sm leading-relaxed text-muted">No shared favourites yet. Albums appear here once a friend scores them 8 or higher.</p>}
-      </section>
-
-      <section aria-labelledby="recent-friend-ratings" className="space-y-3">
-        <div><h2 id="recent-friend-ratings" className="section-title">Latest scores</h2><p className="mt-1 text-sm text-muted">What your friends have been rating.</p></div>
-        {data.recent.length ? <div className="surface-panel divide-y divide-line">
-          {data.recent.map((entry) => <div key={`${entry.person.id}:${entry.album.id}`} className="flex items-center gap-3 p-3 sm:p-4">
-            <Link href={`/friends/${entry.person.id}`} aria-label={`View ${entry.person.name}`} className="shrink-0"><Avatar url={entry.person.avatar} name={entry.person.name} size={34} /></Link>
-            <div className="min-w-0 flex-1"><p className="truncate text-xs text-muted"><Link href={`/friends/${entry.person.id}`} className="font-medium text-ink hover:underline">{entry.person.name}</Link> rated</p><Link href={`/album/${entry.album.id}`} className="block truncate text-sm font-medium text-ink hover:underline">{entry.album.title}</Link><time dateTime={entry.at} className="text-xs text-muted">{timeAgo(entry.at)}</time></div>
-            <ScoreBadge tier score={entry.score} className="shrink-0 text-lg" />
-          </div>)}
-        </div> : <p className="bg-ivory/60 p-5 text-sm leading-relaxed text-muted">Shared ratings will show up here. Private ratings stay private.</p>}
-      </section>
-    </div>
-
-    {data.split && <section aria-labelledby="biggest-split" className="flex flex-col gap-4 border border-line bg-ivory/50 p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-4"><CoverImage url={data.split.album.cover_image_url} alt="" className="h-16 w-16 shrink-0" /><div className="min-w-0"><h2 id="biggest-split" className="text-xs font-semibold tracking-wide text-accent uppercase">Agree to disagree</h2><p className="mt-1 truncate font-serif text-xl font-semibold text-ink">{data.split.album.title}</p><p className="mt-1 text-sm text-muted">You: <span className="font-semibold text-ink">{formatScore(data.split.mine)}</span> · {data.split.person.name}: <span className="font-semibold text-ink">{formatScore(data.split.theirs)}</span></p></div></div>
-      <Link href={`/album/${data.split.album.id}/compare/${data.split.person.id}`} className="btn btn-outline shrink-0">Compare track by track →</Link>
-    </section>}
-    <p className="text-xs leading-relaxed text-muted">Based on ratings your accepted friends share with you. Album score match appears after three shared albums; it measures score agreement, not identical music taste.</p>
-  </div>;
+    </>
+  );
 }

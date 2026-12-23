@@ -3,6 +3,7 @@
 import { useOptimistic, useRef, useTransition } from "react";
 import { addComment, deleteComment } from "@/app/actions/comments";
 import { Avatar } from "@/components/Avatar";
+import { IconTrash } from "@/components/icons";
 import { formatDate } from "@/lib/utils";
 import type { CommentTarget } from "@/lib/types";
 
@@ -13,6 +14,9 @@ export type CommentRow = {
   user_id: string;
   author: { display_name: string | null; avatar_url: string | null } | null;
 };
+
+/** Words typed but not posted, so closing a sheet or leaving the page doesn't lose them. */
+const unsent = new Map<string, string>();
 
 type Action =
   | { type: "add"; comment: CommentRow }
@@ -50,6 +54,7 @@ export function CommentsThread({
   function submit(formData: FormData) {
     const body = String(formData.get("body") || "").trim();
     if (!body) return;
+    unsent.delete(targetId);
     formRef.current?.reset();
 
     startTransition(async () => {
@@ -95,47 +100,43 @@ export function CommentsThread({
           maxLength={2000}
           placeholder={placeholder}
           aria-label="Comment"
+          ref={(field) => {
+            if (field && !field.value) field.value = unsent.get(targetId) ?? "";
+          }}
+          onChange={(e) => unsent.set(targetId, e.target.value)}
           autoComplete="off"
           className="input"
         />
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-outline">
           Post
         </button>
       </form>
 
       {comments.length === 0 ? (
-        <p className="text-sm text-muted">No comments yet. Start the thread.</p>
+        <p className="px-4 text-sm text-muted">No comments yet. Start the thread.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-3.5">
           {comments.map((c) => (
             <li key={c.id} className="flex gap-3">
-              <Avatar
-                url={c.author?.avatar_url}
-                name={c.author?.display_name}
-                size={32}
-              />
+              <Avatar url={c.author?.avatar_url} name={c.author?.display_name} size={36} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-ink">
-                    {c.author?.display_name ?? "User"}
-                  </span>
-                  <span className="text-xs text-muted">
-                    {formatDate(c.created_at)}
-                  </span>
-                  {c.user_id === me.id && (
-                    <button
-                      type="button"
-                      onClick={() => remove(c.id)}
-                      className="ml-auto text-xs text-muted hover:text-accent"
-                    >
-                      delete
-                    </button>
-                  )}
-                </div>
-                <p className="text-sm break-words whitespace-pre-wrap text-body">
-                  {c.body}
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-sm font-semibold text-ink">{c.author?.display_name ?? "User"}</span>
+                  <span className="text-xs text-muted">{formatDate(c.created_at)}</span>
                 </p>
+                <p className="text-base break-words whitespace-pre-wrap text-body dense:text-sm">{c.body}</p>
               </div>
+              {c.user_id === me.id ? (
+                <button
+                  type="button"
+                  onClick={() => remove(c.id)}
+                  aria-label="Delete your comment"
+                  title="Delete"
+                  className="-my-1 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-ivory hover:text-danger"
+                >
+                  <IconTrash size={18} />
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -7,10 +7,10 @@ import { ListeningQueueControl } from "@/components/ListeningQueueControl";
 import { ListenLog } from "@/components/ListenLog";
 import { RatingMetaForm } from "@/components/RatingMetaForm";
 import { AlbumSheet } from "@/components/album/AlbumSheet";
+import { Sleeve } from "@/components/album/Sleeve";
 import type { SheetTrack } from "@/components/album/types";
 import { loadAlbumPage } from "@/lib/album-page-data";
 import { getMyProfile, requireUser } from "@/lib/auth";
-import { coverTint } from "@/lib/coverTint";
 import { formatRuntime } from "@/lib/scoreTier";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +24,6 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
   const { album, tracks, friends, myRating, myScores, trackComments, listens, queueStatus } = data;
   const isOwner = album.created_by === user.id;
   const unscored = myScores.every((s) => s.rating == null);
-  const tint = coverTint(album.cover_colors);
 
   const runtimeMs = tracks.length > 0 && tracks.every((t) => t.duration_ms != null)
     ? tracks.reduce((sum, t) => sum + Number(t.duration_ms), 0)
@@ -42,47 +41,48 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
   }));
 
   return (
-    <div className="sleeve space-y-10">
-      {/* Two numbers worked out from the cover; globals.css turns them into colours. */}
-      <style>{`body{--hue:${tint.hue};--tint:${tint.strength}}`}</style>
-
+    <Sleeve
+      colors={album.cover_colors}
+      back="/albums"
+      title={album.title}
+      actions={<AlbumActionsMenu albumId={album.id} title={album.title} isOwner={isOwner} />}
+      className="space-y-8 md:space-y-10"
+    >
       <AlbumSheet
         key={tracks.map((t) => t.id).join()}
         album={{ id: album.id, title: album.title, artist: album.artist, cover: album.cover_image_url, facts }}
         tracks={sheetTracks}
         friends={friends}
         viewer={{ id: user.id, name: profile.display_name, avatar: profile.avatar_url }}
-        menu={<AlbumActionsMenu albumId={album.id} title={album.title} isOwner={isOwner} />}
         queue={unscored ? <ListeningQueueControl albumId={id} initialStatus={queueStatus} /> : null}
       />
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-x-16">
-        <section id="notes" className="min-w-0 space-y-3">
-          <h2>Your notes</h2>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-x-6">
+        <section id="notes" className="min-w-0 space-y-2.5">
+          <h2 className="px-1">Your Notes</h2>
           <RatingMetaForm albumId={album.id} tracks={tracks} rating={myRating} />
         </section>
-        <div className="min-w-0 space-y-10">
-          <section id="listens" className="space-y-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2>Your listens{listens.length > 0 ? ` (${listens.length})` : ""}</h2>
-              <Link href="/diary" className="content-center text-sm font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-current max-sm:min-h-11">
-                Open diary
-              </Link>
-            </div>
-            <ListenLog albumId={album.id} listens={listens} />
-          </section>
-          <section className="space-y-3">
-            <h2>Comments</h2>
-            <Suspense fallback={<div className="h-24 animate-pulse bg-ivory motion-reduce:animate-none" />}>
-              <Comments targetType="album" targetId={album.id} revalidate={`/album/${album.id}`} />
-            </Suspense>
-          </section>
-        </div>
+        <section id="listens" className="min-w-0 space-y-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
+            <h2>Your Listens{listens.length > 0 ? ` (${listens.length})` : ""}</h2>
+            <Link href="/diary" className="see-all">Open Diary</Link>
+          </div>
+          <ListenLog albumId={album.id} listens={listens} />
+        </section>
       </div>
+
+      <section className="space-y-2.5">
+        <h2 className="px-1">Comments</h2>
+        <div className="card">
+          <Suspense fallback={<div className="skeleton h-24" />}>
+            <Comments targetType="album" targetId={album.id} revalidate={`/album/${album.id}`} />
+          </Suspense>
+        </div>
+      </section>
 
       <p className="text-center text-sm text-muted">
         Added by {isOwner ? "you" : album.profiles?.display_name?.trim() || "another member"}
       </p>
-    </div>
+    </Sleeve>
   );
 }

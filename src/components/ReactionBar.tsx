@@ -48,7 +48,7 @@ export function ReactionBar({
   }
 
   return (
-    <div className="mt-2 border-t border-line pt-2">
+    <div className="mt-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         {counts.map((c) => (
           <button
@@ -58,8 +58,8 @@ export function ReactionBar({
             aria-pressed={c.mine}
             aria-label={`${REACTION_LABELS[c.emoji]}: ${c.count}${c.mine ? ", including you" : ""}`}
             className={cn(
-              "inline-flex min-h-8 items-center gap-1 border px-2 text-sm transition-colors",
-              c.mine ? "border-accent/50 bg-accent-soft text-ink" : "border-line bg-surface text-body hover:bg-ivory",
+              "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm text-ink transition-colors dense:min-h-8 dense:px-3",
+              c.mine ? "bg-accent-soft font-semibold" : "bg-ivory hover:bg-line",
             )}
           >
             <span aria-hidden>{c.emoji}</span>
@@ -70,7 +70,8 @@ export function ReactionBar({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="inline-flex min-h-8 items-center px-2.5 text-xs font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
+          aria-label={open || counts.length === 0 ? undefined : "Add a reaction"}
+          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-3 text-sm text-muted transition-colors hover:bg-ivory hover:text-ink dense:min-h-8 dense:min-w-8"
         >
           {open ? "Close" : counts.length === 0 ? "React" : "+"}
         </button>
@@ -88,7 +89,7 @@ export function ReactionBar({
                 aria-label={REACTION_LABELS[emoji]}
                 title={REACTION_LABELS[emoji]}
                 className={cn(
-                  "flex h-10 w-10 items-center justify-center text-lg transition-transform hover:scale-110",
+                  "flex size-11 cursor-pointer items-center justify-center rounded-full text-lg transition-transform hover:scale-110 motion-reduce:transition-none",
                   mine ? "bg-accent-soft" : "bg-ivory",
                 )}
               >
@@ -98,7 +99,7 @@ export function ReactionBar({
           })}
         </div>
       ) : null}
-      {error ? <p role="alert" className="mt-1 text-xs text-accent">{error}</p> : null}
+      {error ? <p role="alert" className="mt-1 text-sm text-danger">{error}</p> : null}
     </div>
   );
 }

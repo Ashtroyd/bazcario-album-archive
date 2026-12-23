@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { SongRatingsManager } from "@/components/SongRatingsManager";
 import { createClient } from "@/lib/supabase/server";
 import { getMySongRatings } from "@/lib/songRatings";
@@ -15,15 +16,9 @@ export default async function SongsPage() {
   const ratings = await getMySongRatings(supabase, user!.id);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Songs</h1>
-          <p className="mt-2 text-sm text-muted">Score individual songs without changing an album average.</p>
-        </div>
-        <LibraryModeSwitch active="songs" />
-      </div>
-
+    <div className="mx-auto max-w-3xl lg:mx-0 space-y-4 lg:space-y-5">
+      <PageHeader title="Songs" subtitle="Score single songs without changing an album’s average." />
+      <LibraryModeSwitch active="songs" />
       <SongRatingsManager ratings={ratings} />
     </div>
   );

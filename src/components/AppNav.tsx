@@ -2,93 +2,143 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense, use, type ReactNode } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
+import { Avatar } from "@/components/Avatar";
 import { UnreadBadge } from "@/components/UnreadBadge";
-import { IconHeadphones } from "@/components/icons";
+import {
+  IconBell,
+  IconCalendar,
+  IconChart,
+  IconGrid,
+  IconHeart,
+  IconHome,
+  IconList,
+  IconMusic,
+  IconPie,
+  IconPlus,
+  IconQueue,
+  IconReplay,
+  IconUsers,
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/", label: "Home", section: "home", tour: undefined },
-  { href: "/albums", label: "Library", section: "library", tour: "library-nav" },
-  { href: "/friends", label: "Friends", section: "friends", tour: "friends-nav" },
-  { href: "/activity", label: "Activity", section: "activity", tour: "activity-nav" },
-] as const;
+export type SidebarFriend = { id: string; name: string; avatar: string | null };
 
-type Section = (typeof LINKS)[number]["section"];
+type Item = { href: string; label: string; Icon: (props: { size?: number; className?: string }) => ReactNode; tour?: string };
 
-function sectionIsActive(section: Section, pathname: string) {
-  if (section === "home") return pathname === "/";
-  if (section === "library") {
-    return (
-      pathname.startsWith("/albums") ||
-      pathname.startsWith("/songs") ||
-      pathname.startsWith("/queue") ||
-      (pathname.startsWith("/album/") && pathname !== "/album/new")
-    );
-  }
-  if (section === "friends") return pathname.startsWith("/friends");
-  return (
-    pathname.startsWith("/activity") ||
-    pathname.startsWith("/announcements") ||
-    pathname.startsWith("/notifications")
-  );
+const MAIN: Item[] = [
+  { href: "/", label: "Home", Icon: IconHome },
+  { href: "/friends", label: "Friends", Icon: IconUsers, tour: "friends-nav" },
+  { href: "/activity", label: "Activity", Icon: IconBell, tour: "activity-nav" },
+];
+const LIBRARY: Item[] = [
+  { href: "/albums", label: "Albums", Icon: IconGrid, tour: "library-nav" },
+  { href: "/songs", label: "Songs", Icon: IconMusic },
+  { href: "/queue", label: "Queue", Icon: IconQueue },
+  { href: "/diary", label: "Diary", Icon: IconCalendar },
+  { href: "/lists", label: "Lists", Icon: IconList },
+  { href: "/charts", label: "Charts", Icon: IconChart },
+];
+const YOU: Item[] = [
+  { href: "/stats", label: "Stats", Icon: IconPie },
+  { href: "/favourites", label: "Monthly Favourites", Icon: IconHeart },
+  { href: "/recap", label: "Recap", Icon: IconReplay },
+];
+
+function isCurrent(href: string, pathname: string) {
+  if (href === "/") return pathname === "/";
+  if (href === "/albums" && pathname.startsWith("/album/") && pathname !== "/album/new") return true;
+  if (href === "/activity" && /^\/(notifications|announcements)/.test(pathname)) return true;
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppNav({
-  profile,
-  unread,
-}: {
-  profile: { display_name: string | null; avatar_url: string | null };
-  unread: Promise<number>;
-}) {
+const row = "flex min-h-11 items-center gap-2.5 rounded-[0.625rem] px-2.5 text-sm text-ink transition-colors dense:min-h-9 dense:text-[0.875rem]";
+
+/** The sidebar, from 1024px. Smaller screens get BottomNav. */
+export function AppNav({ unread, friends }: { unread: Promise<number>; friends: Promise<SidebarFriend[]> }) {
   const pathname = usePathname();
 
-  return (
-    <header className="sticky top-0 z-20 border-b border-line bg-paper/80 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4">
+  const link = ({ href, label, Icon, tour }: Item) => {
+    const current = isCurrent(href, pathname);
+    return (
+      <li key={href}>
         <Link
-          href="/"
-          aria-label="Archive home"
-          className="mr-2 flex items-center gap-2 whitespace-nowrap"
+          href={href}
+          data-tour={tour}
+          aria-current={current ? "page" : undefined}
+          className={cn(row, current ? "bg-ivory font-semibold" : "hover:bg-ivory")}
         >
-          <IconHeadphones size={22} className="text-accent" />
-          <span className="hidden font-serif text-lg font-extrabold tracking-[-0.03em] font-stretch-125% text-ink sm:inline">
-            Archive
-          </span>
+          <Icon size={18} className="shrink-0 text-accent" />
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+          {href === "/activity" ? <UnreadBadge unread={unread} plain /> : null}
         </Link>
+      </li>
+    );
+  };
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 sm:flex">
-          {LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              data-tour={link.tour}
-              aria-current={sectionIsActive(link.section, pathname) ? "page" : undefined}
-              className={cn(
-                "relative px-3 py-1.5 text-sm transition-colors",
-                sectionIsActive(link.section, pathname)
-                  ? "bg-ivory text-ink"
-                  : "text-body hover:bg-ivory hover:text-ink",
-              )}
-            >
-              {link.label}
-              {link.section === "activity" ? <UnreadBadge unread={unread} className="-top-1 -right-1 ring-paper" /> : null}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2">
+  return (
+    <div className="sticky top-0 z-30 hidden h-dvh w-56 shrink-0 flex-col border-r-[0.5px] border-line bg-sidebar lg:flex">
+      <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-3 [scrollbar-width:thin]">
+        <div className="mb-2 flex items-center justify-between pl-2.5">
+          <Link href="/" className="rounded-md text-base font-bold tracking-[-0.02em] text-ink">
+            Archive
+          </Link>
           <Link
             href="/album/new"
             data-tour="add-album"
-            className="hidden btn btn-primary px-3 py-1.5 sm:inline-flex"
+            aria-label="Add album"
+            title="Add album"
+            aria-current={pathname === "/album/new" ? "page" : undefined}
+            className="grid size-11 place-items-center rounded-full bg-accent-strong text-on-accent transition-colors hover:bg-accent-strong-hover dense:size-8"
           >
-            <span className="text-base leading-none">+</span>
-            <span>Add album</span>
+            <IconPlus size={18} />
           </Link>
-          <AccountMenu profile={profile} />
         </div>
+        <ul>{MAIN.map(link)}</ul>
+        <Heading>Library</Heading>
+        <ul aria-label="Library">{LIBRARY.map(link)}</ul>
+        <Heading>You</Heading>
+        <ul aria-label="You">{YOU.map(link)}</ul>
+        <Suspense fallback={null}>
+          <Friends friends={friends} pathname={pathname} />
+        </Suspense>
+      </nav>
+      <div className="mx-3 border-t-[0.5px] border-line py-2">
+        <AccountMenu variant="sidebar" />
       </div>
-    </header>
+    </div>
+  );
+}
+
+function Heading({ children }: { children: ReactNode }) {
+  return <p aria-hidden className="px-2.5 pt-4 pb-1 text-xs font-semibold text-muted">{children}</p>;
+}
+
+/** Arrives after the page, like the unread count. */
+function Friends({ friends, pathname }: { friends: Promise<SidebarFriend[]>; pathname: string }) {
+  const list = use(friends);
+  if (!list.length) return null;
+  return (
+    <>
+      <Heading>Friends</Heading>
+      <ul aria-label="Friends">
+        {list.map((friend) => {
+          const current = pathname.startsWith(`/friends/${friend.id}`);
+          return (
+            <li key={friend.id}>
+              <Link
+                href={`/friends/${friend.id}`}
+                aria-current={current ? "page" : undefined}
+                className={cn(row, "px-2", current ? "bg-ivory font-semibold" : "hover:bg-ivory")}
+              >
+                <Avatar url={friend.avatar} name={friend.name} size={26} />
+                <span className="min-w-0 truncate">{friend.name}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

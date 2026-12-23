@@ -3,7 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { AddFriendSearch } from "@/components/AddFriendSearch";
 import { FriendsLists, type FriendshipRow } from "@/components/FriendsLists";
 import { InviteLinkCard } from "@/components/InviteLinkCard";
-import { FriendsHub } from "@/components/FriendsHub";
+import { FriendsHub, LatestScores } from "@/components/FriendsHub";
+import { IconUserPlus } from "@/components/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { buildFriendsHub } from "@/lib/friends-hub";
 import { loadHubRatings } from "@/lib/friends-hub-data";
 import { requestOrigin } from "@/lib/request-origin";
@@ -50,20 +52,45 @@ export default async function FriendsPage() {
 
   const savedQueue = Object.fromEntries((await queuePromise).map((row) => [row.album_id, row.status]));
   const { data: invite } = await invitePromise;
-  return (
-    <div className="space-y-7">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="page-title">Friends</h1><p className="mt-1 text-sm text-muted">Good records. Familiar faces. A few differences of opinion.</p></div>
-        <div className="flex flex-wrap gap-2"><a href="#your-friends" className="btn btn-ghost">Your circle · {people.length}</a>{rows.some((row) => row.status === "pending" && row.friend_id === user.id) && <a href="#your-friends" className="btn btn-primary">Friend requests</a>}<a href="#find-friends" className="btn btn-outline">Add a friend</a></div>
-      </header>
-      <FriendsHub data={hub} friendCount={people.length} unavailable={insightsUnavailable} savedQueue={savedQueue} />
-      <div id="your-friends" className="scroll-mt-24 space-y-4">
-        {error ? <p role="status" className="text-sm text-accent">Your friends couldn&apos;t load. Reload to try again.</p> : <FriendsLists rows={rows} meId={user.id} insights={hub.insights} />}
-      </div>
-      <section id="find-friends" className="grid scroll-mt-24 grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <InviteLinkCard initialToken={(invite?.token as string | undefined) ?? null} origin={await requestOrigin()} />
+  const find = (
+    <section id="find-friends" aria-labelledby="find-friends-title" className="scroll-mt-6">
+      <h2 id="find-friends-title" className="mb-3 section-title">Add Friends</h2>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <InviteLinkCard initialToken={(invite?.token as string | undefined) ?? null} origin={await requestOrigin()} prominent={people.length === 0} />
         <AddFriendSearch />
-      </section>
+      </div>
+    </section>
+  );
+  const lists = error ? <p role="status" data-tone="bad" className="notice">Your friends couldn&apos;t load. Reload to try again.</p> : <FriendsLists rows={rows} meId={user.id} insights={hub.insights} />;
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title="Friends"
+        actions={people.length ? <a href="#find-friends" aria-label="Add friends" title="Add friends" className="btn-round"><IconUserPlus size={20} /></a> : null}
+      />
+      {insightsUnavailable && <p role="status" className="notice">Scores and suggestions couldn&apos;t load. Reload to try again.</p>}
+      {people.length ? (
+        <>
+          <div id="your-friends" className="grid scroll-mt-6 grid-cols-1 items-start gap-8 lg:grid-cols-2">
+            {lists}
+            <LatestScores recent={hub.recent} />
+          </div>
+          <FriendsHub data={hub} savedQueue={savedQueue} />
+          {find}
+          <p className="px-4 text-xs text-muted">Based on ratings your friends share with you.</p>
+        </>
+      ) : (
+        <>
+          {rows.length > 0 || error ? <div id="your-friends" className="max-w-xl">{lists}</div> : null}
+          <div className="card flex flex-col items-center gap-1 py-8 text-center">
+            <IconUserPlus size={34} className="mb-2 text-accent" />
+            <h2 className="section-title">No Friends Yet</h2>
+            <p className="max-w-sm text-sm text-muted">Add someone to compare scores track by track and find albums through them.</p>
+          </div>
+          {find}
+        </>
+      )}
     </div>
   );
 }

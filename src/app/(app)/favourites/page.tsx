@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
+import { IconChevronRight } from "@/components/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { MonthlyFavoritesPicker } from "@/components/MonthlyFavoritesPicker";
 import { MonthlyFavoritesMonthChooser } from "@/components/MonthlyFavoritesMonthChooser";
 import {
@@ -12,7 +14,7 @@ import {
   monthParam,
 } from "@/lib/monthlyFavorites";
 
-export const metadata: Metadata = { title: "Monthly favourites" };
+export const metadata: Metadata = { title: "Monthly Favourites" };
 
 export default async function FavouritesPage() {
   const user = await requireUser();
@@ -26,13 +28,8 @@ export default async function FavouritesPage() {
   const pastMonths = months.filter((m) => m !== currentMonth);
 
   return (
-    <div className="max-w-lg space-y-8">
-      <div>
-        <h1 data-long className="page-title">Favourite songs</h1>
-        <p className="text-muted">
-          Pick up to 5 songs for a month — friends can see your list.
-        </p>
-      </div>
+    <div className="mx-auto max-w-2xl lg:mx-0 space-y-6">
+      <PageHeader phoneBack="/" title="Monthly Favourites" subtitle="Up to 5 songs a month. Friends can see your list." />
 
       <MonthlyFavoritesMonthChooser
         key={currentMonth}
@@ -40,7 +37,7 @@ export default async function FavouritesPage() {
         currentMonth={currentMonth}
       />
 
-      <section className="space-y-3">
+      <section>
         <h2 className="sr-only">{formatMonthLabel(currentMonth)} picks</h2>
         <MonthlyFavoritesPicker
           key={currentMonth}
@@ -50,18 +47,17 @@ export default async function FavouritesPage() {
       </section>
 
       {pastMonths.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="card-title">
-            Past months
-          </h2>
-          <ul className="space-y-1.5">
+        <section>
+          <h2 className="mb-3 section-title">Past Months</h2>
+          <ul className="list-group">
             {pastMonths.map((m) => (
               <li key={m}>
                 <Link
                   href={`/favourites/${monthParam(m)}`}
-                  className="block border border-line bg-surface px-3 py-2 text-sm text-body transition hover:border-line-strong"
+                  className="list-row justify-between"
                 >
                   {formatMonthLabel(m)}
+                  <IconChevronRight size={16} className="shrink-0 text-muted" />
                 </Link>
               </li>
             ))}

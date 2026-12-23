@@ -35,7 +35,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
       <div className="card w-full max-w-sm">
         <h2 className="section-title">This invite has ended</h2>
         <p className="mt-2 text-sm text-muted">The link was replaced or copied incompletely. Ask your friend for their new one.</p>
-        <Link href={user ? "/friends" : "/login"} className="btn btn-outline mt-5 w-full">{user ? "Go to friends" : "Sign in"}</Link>
+        <Link href={user ? "/friends" : "/login"} className="btn btn-lg btn-outline mt-5 w-full">{user ? "Go to Friends" : "Sign In"}</Link>
       </div>
     );
   }
@@ -58,25 +58,25 @@ export default async function InvitePage({ params, searchParams }: Props) {
         <h2 className="line-clamp-3 min-w-0 section-title wrap-anywhere">{title}</h2>
       </div>
       <p className="mt-4 text-sm text-muted">{detail}</p>
-      {error && <p role="alert" className="mt-4 border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">That didn&apos;t go through. Try again.</p>}
+      {error && <p role="alert" data-tone="bad" className="mt-4 notice">That didn&apos;t go through. Try again.</p>}
 
       <div className="mt-5 space-y-2">
         {invite.relation === "self" ? (
-          <Link href="/friends#find-friends" className="btn btn-primary min-h-11 w-full">Go to friends</Link>
+          <Link href="/friends#find-friends" className="btn btn-lg btn-primary w-full">Go to Friends</Link>
         ) : invite.relation === "friends" ? (
-          <Link href={`/friends/${invite.inviter_id}`} className="btn btn-primary min-h-11 w-full">See their profile</Link>
+          <Link href={`/friends/${invite.inviter_id}`} className="btn btn-lg btn-primary w-full">See Their Profile</Link>
         ) : user ? (
           <>
             <form action={acceptFriendInvite}>
               <input type="hidden" name="token" value={token} />
-              <button type="submit" className="btn btn-primary min-h-11 w-full">Become friends</button>
+              <button type="submit" className="btn btn-lg btn-primary w-full">Become Friends</button>
             </form>
-            <Link href="/" className="btn btn-ghost min-h-11 w-full">Not now</Link>
+            <Link href="/" className="btn btn-lg btn-ghost w-full">Not Now</Link>
           </>
         ) : (
           <>
-            <Link href={withNext("/signup", next)} className="btn btn-primary min-h-11 w-full">Create an account</Link>
-            <Link href={withNext("/login", next)} className="btn btn-outline min-h-11 w-full">I already have one</Link>
+            <Link href={withNext("/signup", next)} className="btn btn-lg btn-primary w-full">Create an Account</Link>
+            <Link href={withNext("/login", next)} className="btn btn-lg btn-outline w-full">I Already Have One</Link>
           </>
         )}
       </div>

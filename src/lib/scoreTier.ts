@@ -16,8 +16,8 @@ export type ScoreTier = (typeof SCORE_TIERS)[number]["label"];
 
 export function scoreTier(score: number | null | undefined): ScoreTier | null {
   if (score == null || Number.isNaN(score)) return null;
-  // Round to the two decimals that are shown, so 8.999 reads as "Essential" 9.
-  const shown = Math.round(score * 100) / 100;
+  // Round to the one decimal that is shown, so 8.96 reads as "Essential" 9.
+  const shown = Math.round(score * 10) / 10;
   return SCORE_TIERS.find((t) => shown >= t.min)?.label ?? null;
 }
 
