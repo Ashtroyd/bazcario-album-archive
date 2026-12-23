@@ -115,7 +115,7 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
               placeholder="Title or artist"
               autoComplete="off"
               enterKeyHint="search"
-              className="input rounded-full border-line-strong bg-surface pl-10"
+              className="input border-line-strong bg-surface pl-10"
             />
           </div>
           <button
@@ -178,7 +178,7 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
               aria-label={label}
               title={label}
               onClick={() => chooseView(value)}
-              className={cn("flex size-11 cursor-pointer items-center justify-center rounded-full max-[359px]:w-9", view === value ? "bg-ivory text-ink" : "text-muted hover:text-ink")}
+              className={cn("flex size-11 cursor-pointer items-center justify-center max-[359px]:w-9", view === value ? "bg-ivory text-ink" : "text-muted hover:text-ink")}
             >
               <Icon size={20} />
             </button>
@@ -220,7 +220,7 @@ function Choice({ label, hideLabel, value, onChange, className, children }: {
   return (
     <label className={cn("min-w-0", className)}>
       <span className={hideLabel ? "sr-only" : "label"}>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="input appearance-auto rounded-full border-line-strong bg-surface max-[359px]:px-2.5">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="input border-line-strong bg-surface">
         {children}
       </select>
     </label>

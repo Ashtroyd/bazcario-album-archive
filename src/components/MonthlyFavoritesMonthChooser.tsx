@@ -33,7 +33,7 @@ export function MonthlyFavoritesMonthChooser({
   }
 
   return (
-    <div className="month-editor rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(38,37,33,0.06)] sm:p-5">
+    <div className="month-editor border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <label className="label" htmlFor="favourites-month">
@@ -51,7 +51,7 @@ export function MonthlyFavoritesMonthChooser({
 
         <div
           key={destination}
-          className="month-saving-status flex items-center gap-2 rounded-full bg-sage-soft px-3 py-2 text-sm text-body"
+          className="month-saving-status flex items-center gap-2 bg-sage-soft px-3 py-2 text-sm text-body"
           aria-live="polite"
         >
           <span

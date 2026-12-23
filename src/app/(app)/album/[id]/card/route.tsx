@@ -68,7 +68,6 @@ export async function GET(
               width={380}
               height={380}
               style={{
-                borderRadius: "24px",
                 objectFit: "cover",
                 boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
               }}

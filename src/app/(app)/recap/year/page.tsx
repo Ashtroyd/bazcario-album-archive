@@ -74,10 +74,10 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-7">
       <Header heading={heading} years={data.years} active={scopeLabel} />
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-7">
           <section className="surface-panel p-5 sm:p-6">
-            <h2 className="font-serif text-2xl font-semibold text-ink">
+            <h2 className="section-title">
               {albums.length ? `${albums.length} ${albums.length === 1 ? "album" : "albums"} on record.` : isAll ? "Your archive starts here." : "A quiet year so far."}
             </h2>
             <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -90,11 +90,11 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
           </section>
 
           {facts.length > 0 ? (
-            <section aria-label="Highlights" className="grid gap-3 sm:grid-cols-2">
+            <section aria-label="Highlights" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {facts.map((f) => (
                 <div key={f.label} className="surface-panel p-4">
                   <p className="eyebrow">{f.label}</p>
-                  <p className="mt-0.5 truncate font-serif text-2xl font-semibold text-ink">{f.value}</p>
+                  <p className="mt-0.5 truncate section-title">{f.value}</p>
                   <p className="text-xs text-muted">{f.detail}</p>
                 </div>
               ))}
@@ -102,17 +102,17 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
           ) : null}
 
           <section>
-            <h2 className="mb-3 font-serif text-xl font-semibold text-ink">{isAll ? "Your highest scores ever" : "Top albums of the year"}</h2>
+            <h2 className="mb-3 section-title">{isAll ? "Your highest scores ever" : "Top albums of the year"}</h2>
             {top.length ? (
               <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {top.map((a, i) => (
                   <li key={a.album_id} className={cn(i === 0 && "col-span-2 sm:col-span-1")}>
                     <Link href={`/album/${a.album_id}`} className="block">
                       <div className="relative">
-                        <CoverImage sizes={COVER_SIZES.grid} url={a.album.cover_image_url} alt={`${a.album.title} cover`} className="aspect-square w-full rounded-xl" />
-                        <span className="absolute top-1.5 left-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-surface/90 px-1.5 text-xs font-semibold text-ink">{i + 1}</span>
+                        <CoverImage sizes={COVER_SIZES.grid} url={a.album.cover_image_url} alt={`${a.album.title} cover`} className="aspect-square w-full" />
+                        <span className="absolute top-1.5 left-1.5 flex h-6 min-w-6 items-center justify-center bg-surface/90 px-1.5 text-xs font-semibold text-ink">{i + 1}</span>
                       </div>
-                      <h3 className="mt-2 truncate text-sm font-semibold text-ink">{a.album.title}</h3>
+                      <h3 className="mt-2 truncate album-name text-sm">{a.album.title}</h3>
                       <p className="truncate text-xs text-muted">{a.album.artist}</p>
                       <ScoreBadge tier score={a.score} className="mt-0.5 text-sm" />
                     </Link>
@@ -126,7 +126,7 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
 
           <section className="surface-panel space-y-3 p-5">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-ink">When you listened</h2>
+              <h2 className="section-title">When you listened</h2>
               <p className="text-sm text-muted">{heatSummary} Each square is a day of track scores and logged listens.</p>
             </div>
             <ActivityHeatmap weeks={weeks} summary={heatSummary} />
@@ -137,14 +137,14 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
           </section>
 
           <section>
-            <h2 className="mb-3 font-serif text-xl font-semibold text-ink">Biggest disagreement</h2>
+            <h2 className="mb-3 section-title">Biggest disagreement</h2>
             {data.friendsUnavailable ? (
               <p role="status" className="text-sm text-accent">Friend comparisons couldn’t load. The rest of your recap is still here.</p>
             ) : split ? (
               <Link href={`/album/${split.album.album_id}/compare/${split.person.id}`} className="surface-panel flex items-center gap-4 p-4">
-                <CoverImage url={split.album.album.cover_image_url} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
+                <CoverImage url={split.album.album.cover_image_url} alt="" className="h-14 w-14 shrink-0" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">{split.album.album.title}</p>
+                  <p className="truncate album-name text-sm">{split.album.album.title}</p>
                   <p className="text-sm text-muted">
                     You: {formatScore(split.mine)} · {split.person.name}: {formatScore(split.theirs)} · {formatScore(split.gap)} apart
                   </p>
@@ -185,7 +185,7 @@ function Header({ heading, years, active }: { heading: string; years: number[]; 
       <Link href="/recap" className="text-sm text-accent">← Monthly recap</Link>
       <div>
         <p className="eyebrow">On record</p>
-        <h1 className="font-serif text-3xl font-bold tracking-tight text-ink">{heading}</h1>
+        <h1 data-long className="page-title">{heading}</h1>
       </div>
       {years.length ? (
         <nav aria-label="Recap period" className="flex flex-wrap gap-2">
@@ -195,7 +195,7 @@ function Header({ heading, years, active }: { heading: string; years: number[]; 
               href={o.href}
               aria-current={o.label === active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-10 items-center rounded-full px-4 text-sm transition-colors",
+                "inline-flex min-h-10 items-center px-4 text-sm transition-colors",
                 o.label === active ? "bg-ink text-paper" : "border border-line bg-surface text-muted hover:text-ink",
               )}
             >
@@ -212,7 +212,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-2xl font-semibold text-ink tabular-nums">{value}</dd>
+      <dd className="stat mt-1">{value}</dd>
     </div>
   );
 }

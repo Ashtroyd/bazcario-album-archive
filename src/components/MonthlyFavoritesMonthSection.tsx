@@ -35,7 +35,7 @@ export function MonthlyFavoritesMonthSection({ userId }: { userId: string }) {
   return (
     <div className="card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-lg font-semibold text-ink">
+        <h2 className="card-title">
           Monthly picks
         </h2>
         <input
@@ -44,7 +44,7 @@ export function MonthlyFavoritesMonthSection({ userId }: { userId: string }) {
           max={currentParam}
           onChange={(e) => setParam(e.target.value)}
           aria-label="Choose month"
-          className="input w-auto text-sm"
+          className="input w-44"
         />
       </div>
 

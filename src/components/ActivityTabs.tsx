@@ -13,7 +13,7 @@ export function ActivityTabs({ active }: { active: ActivityView }) {
   return (
     <nav
       aria-label="Activity type"
-      className="inline-flex rounded-full border border-line bg-surface p-1 shadow-[0_1px_2px_rgba(38,37,33,0.05)]"
+      className="inline-flex border border-line bg-surface p-1"
     >
       {tabs.map((tab) => (
         <Link
@@ -21,7 +21,7 @@ export function ActivityTabs({ active }: { active: ActivityView }) {
           href={tab.href}
           aria-current={active === tab.value ? "page" : undefined}
           className={cn(
-            "rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition-colors sm:px-4",
+            "px-3 py-1.5 text-sm whitespace-nowrap transition-colors sm:px-4",
             active === tab.value
               ? "bg-ink text-paper"
               : "text-muted hover:text-ink",

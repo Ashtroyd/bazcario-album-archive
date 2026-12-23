@@ -14,7 +14,7 @@ type Suggestion = {
 };
 
 const fileInputCls =
-  "block w-full text-xs text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-ivory file:px-2 file:py-1 file:text-body";
+  "block w-full min-w-0 text-xs text-muted file:mr-2 file:min-h-10 file:cursor-pointer file:border-0 file:bg-ivory file:px-3 file:text-body";
 
 export function AddAlbumForm() {
   const [title, setTitle] = useState("");
@@ -128,7 +128,7 @@ export function AddAlbumForm() {
           onChange={(e) => onQueryChange(e.target.value)}
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          placeholder="Search for an album to auto-fill details + tracks…"
+          placeholder="Album or artist"
           autoComplete="off"
           className="input"
         />
@@ -138,7 +138,7 @@ export function AddAlbumForm() {
           </span>
         )}
         {open && suggestions.length > 0 && (
-          <ul className="absolute z-30 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-line bg-surface shadow-[0_12px_28px_rgba(38,37,33,0.18)]">
+          <ul className="absolute z-30 mt-1 max-h-80 w-full overflow-auto border border-line bg-surface shadow-[0_12px_28px_rgba(38,37,33,0.18)]">
             {suggestions.map((s) => (
               <li key={s.id}>
                 <button
@@ -150,7 +150,7 @@ export function AddAlbumForm() {
                   <CoverImage
                     url={s.coverUrl}
                     alt=""
-                    className="h-10 w-10 shrink-0 rounded"
+                    className="h-10 w-10 shrink-0"
                   />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-ink">
@@ -170,44 +170,47 @@ export function AddAlbumForm() {
           <p className="mt-1 text-xs text-accent">Loading album details…</p>
         )}
         <p className="mt-1 text-xs text-muted">
-          Or fill everything in manually below.
+          Picking one fills in the cover, details and tracks. Or type them below.
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[200px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
         {/* Cover column */}
-        <div className="space-y-2">
+        <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-4 md:grid-cols-1 md:gap-2">
           <CoverImage
             sizes={COVER_SIZES.grid}
             url={cover}
             alt="cover preview"
-            className="aspect-square w-full rounded-xl"
+            className="aspect-square w-full self-start"
           />
+          <div className="min-w-0 space-y-2">
           <input type="hidden" name="cover_url" value={cover ?? ""} />
           <button
             type="button"
             onClick={fetchCover}
             disabled={!title || !artist || fetching}
-            className="btn btn-outline w-full"
+            className="btn btn-outline min-h-11 w-full"
           >
             {fetching ? "Searching…" : "Fetch cover"}
           </button>
           <div>
-            <label className="label">or upload</label>
+            <label className="label" htmlFor="cover-file">Or upload your own</label>
             <input
               type="file"
+              id="cover-file"
               name="cover_file"
               accept="image/*"
               className={fileInputCls}
             />
           </div>
           {fetchMsg && <p className="text-xs text-star-ink">{fetchMsg}</p>}
+          </div>
         </div>
 
         {/* Fields column */}
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2 min-w-0 sm:col-span-1">
               <label className="label" htmlFor="title">
                 Title *
               </label>
@@ -220,7 +223,7 @@ export function AddAlbumForm() {
                 className="input"
               />
             </div>
-            <div>
+            <div className="col-span-2 min-w-0 sm:col-span-1">
               <label className="label" htmlFor="artist">
                 Artist *
               </label>
@@ -268,7 +271,7 @@ export function AddAlbumForm() {
               <button
                 type="button"
                 onClick={addTrack}
-                className="text-xs text-accent hover:underline"
+                className="min-h-11 text-sm font-medium text-accent hover:underline"
               >
                 + Add track
               </button>
@@ -276,7 +279,7 @@ export function AddAlbumForm() {
             <div className="space-y-2">
               {tracks.map((t, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="w-6 text-right text-xs text-muted">
+                  <span className="w-6 shrink-0 text-right text-xs text-muted tabular-nums">
                     {i + 1}
                   </span>
                   <input type="hidden" name="track_length" value={lengths[i] ?? ""} />
@@ -285,13 +288,14 @@ export function AddAlbumForm() {
                     value={t}
                     onChange={(e) => setTrack(i, e.target.value)}
                     placeholder={`Track ${i + 1}`}
+                    aria-label={`Track ${i + 1}`}
                     className="input"
                   />
                   <button
                     type="button"
                     onClick={() => removeTrack(i)}
                     aria-label="Remove track"
-                    className="btn btn-ghost px-2 py-1 text-muted"
+                    className="btn btn-ghost size-11 shrink-0 p-0 text-muted"
                   >
                     ✕
                   </button>
@@ -303,7 +307,7 @@ export function AddAlbumForm() {
       </div>
 
       <div className="flex justify-end">
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary min-h-11 max-sm:w-full">
           Create album
         </button>
       </div>

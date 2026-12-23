@@ -58,7 +58,7 @@ export function ReactionBar({
             aria-pressed={c.mine}
             aria-label={`${REACTION_LABELS[c.emoji]}: ${c.count}${c.mine ? ", including you" : ""}`}
             className={cn(
-              "inline-flex min-h-8 items-center gap-1 rounded-full border px-2 text-sm transition-colors",
+              "inline-flex min-h-8 items-center gap-1 border px-2 text-sm transition-colors",
               c.mine ? "border-accent/50 bg-accent-soft text-ink" : "border-line bg-surface text-body hover:bg-ivory",
             )}
           >
@@ -70,7 +70,7 @@ export function ReactionBar({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
+          className="inline-flex min-h-8 items-center px-2.5 text-xs font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
         >
           {open ? "Close" : counts.length === 0 ? "React" : "+"}
         </button>
@@ -88,7 +88,7 @@ export function ReactionBar({
                 aria-label={REACTION_LABELS[emoji]}
                 title={REACTION_LABELS[emoji]}
                 className={cn(
-                  "flex h-10 w-10 items-center justify-center rounded-full text-lg transition-transform hover:scale-110",
+                  "flex h-10 w-10 items-center justify-center text-lg transition-transform hover:scale-110",
                   mine ? "bg-accent-soft" : "bg-ivory",
                 )}
               >

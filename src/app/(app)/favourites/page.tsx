@@ -28,7 +28,7 @@ export default async function FavouritesPage() {
   return (
     <div className="max-w-lg space-y-8">
       <div>
-        <h1 className="font-serif text-2xl font-bold text-ink">Favourite songs</h1>
+        <h1 data-long className="page-title">Favourite songs</h1>
         <p className="text-muted">
           Pick up to 5 songs for a month — friends can see your list.
         </p>
@@ -51,7 +51,7 @@ export default async function FavouritesPage() {
 
       {pastMonths.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+          <h2 className="card-title">
             Past months
           </h2>
           <ul className="space-y-1.5">
@@ -59,7 +59,7 @@ export default async function FavouritesPage() {
               <li key={m}>
                 <Link
                   href={`/favourites/${monthParam(m)}`}
-                  className="block rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body transition hover:border-line-strong"
+                  className="block border border-line bg-surface px-3 py-2 text-sm text-body transition hover:border-line-strong"
                 >
                   {formatMonthLabel(m)}
                 </Link>

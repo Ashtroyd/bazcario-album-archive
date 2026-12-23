@@ -48,7 +48,7 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
   const use = (id: string) => run(() => confirmAppleArtist(item.followId, id));
 
   return (
-    <li className="space-y-2 rounded-xl border border-line bg-surface p-3 text-sm">
+    <li className="space-y-2 border border-line bg-surface p-3 text-sm">
       <p>
         <span className="font-medium">{item.name}</span>{" "}
         <span className="text-xs text-muted">
@@ -72,7 +72,7 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
         <fieldset className="space-y-1">
           <legend className="sr-only">Choose the right artist for {item.name}</legend>
           {candidates.map((c) => (
-            <label key={c.id} className="flex min-h-11 items-center gap-2 rounded-lg px-2 hover:bg-ivory sm:min-h-9">
+            <label key={c.id} className="flex min-h-11 items-center gap-2 px-2 hover:bg-ivory sm:min-h-9">
               <input
                 type="radio"
                 name={`apple-${item.followId}`}
@@ -146,7 +146,7 @@ export function AppleMusicReview({ items }: { items: ReviewItem[] }) {
   return (
     <section className="card space-y-3" aria-labelledby="apple-review-heading">
       <div className="space-y-1">
-        <h2 id="apple-review-heading" className="text-sm font-semibold text-ink">
+        <h2 id="apple-review-heading" className="card-title">
           Move artists to Apple Music ({open.length})
         </h2>
         <p className="text-xs text-muted">

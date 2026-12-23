@@ -97,11 +97,11 @@ export function SongRatingEditor({
         <CoverImage
           url={song.coverUrl}
           alt={`${song.title} artwork`}
-          className="h-16 w-16 rounded-xl"
+          className="h-16 w-16"
         />
 
         <div className="min-w-0">
-          <h2 className="truncate font-serif text-lg font-semibold text-ink">{song.title}</h2>
+          <h2 className="truncate card-title">{song.title}</h2>
           <p className="truncate text-sm text-body">{song.artist}</p>
           {song.albumTitle ? <p className="truncate text-xs text-muted">{song.albumTitle}</p> : null}
           {!expanded && (replayValue || notes) ? (
@@ -111,7 +111,7 @@ export function SongRatingEditor({
           ) : null}
         </div>
 
-        <div className="col-span-2 flex items-center rounded-xl bg-ivory px-3 py-2 sm:col-span-1 sm:flex-col sm:justify-center sm:px-3">
+        <div className="col-span-2 flex items-center bg-ivory px-3 py-2 sm:col-span-1 sm:flex-col sm:justify-center sm:px-3">
           <label htmlFor={`song-score-${song.trackKey}`} className="text-xs font-medium text-muted">
             Score
           </label>
@@ -152,7 +152,7 @@ export function SongRatingEditor({
             href={song.listenUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex min-h-11 items-center rounded-full px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-ivory hover:text-accent sm:min-h-9"
+            className="flex min-h-11 items-center px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-ivory hover:text-accent sm:min-h-9"
           >
             Open in {song.listenLabel ?? "player"} ↗
           </a>
@@ -188,7 +188,7 @@ export function SongRatingEditor({
                       setReplayValue(next);
                       if (!isNew) save({ replayValue: next });
                     }}
-                    className={`min-h-11 rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-9 ${
+                    className={`min-h-11 px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-9 ${
                       replayValue === value
                         ? "bg-accent-strong text-white"
                         : "bg-ivory text-muted hover:text-body"
@@ -223,13 +223,13 @@ export function SongRatingEditor({
                   <div
                     role="group"
                     aria-label={`Confirm removal of ${song.title}`}
-                    className="song-remove-confirm flex flex-wrap items-center gap-1.5 rounded-lg border border-accent/25 bg-accent-soft px-2 py-1"
+                    className="song-remove-confirm flex flex-wrap items-center gap-1.5 border border-accent/25 bg-accent-soft px-2 py-1"
                   >
                     <span className="px-1 text-xs font-medium text-ink">Remove this rating?</span>
-                    <button type="button" onClick={() => setConfirmingRemove(false)} disabled={pending} className="rounded-md px-2 py-1 text-xs font-medium text-body transition-colors hover:bg-surface">
+                    <button type="button" onClick={() => setConfirmingRemove(false)} disabled={pending} className="px-2 py-1 text-xs font-medium text-body transition-colors hover:bg-surface">
                       Keep
                     </button>
-                    <button type="button" onClick={remove} disabled={pending} className="rounded-md bg-accent-strong px-2.5 py-1 text-xs font-semibold text-white transition-[filter] hover:brightness-95 disabled:opacity-60">
+                    <button type="button" onClick={remove} disabled={pending} className="bg-accent-strong px-2.5 py-1 text-xs font-semibold text-white transition-[filter] hover:brightness-95 disabled:opacity-60">
                       {pending ? "Removing…" : "Remove"}
                     </button>
                   </div>

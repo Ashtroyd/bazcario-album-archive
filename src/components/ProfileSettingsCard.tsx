@@ -97,7 +97,7 @@ export function ProfileSettingsCard({
             name="avatar"
             type="file"
             accept="image/*"
-            className="block w-full max-w-full text-xs text-muted file:mr-2 file:cursor-pointer file:rounded-lg file:border-0 file:bg-ivory file:px-2.5 file:py-1.5 file:text-body"
+            className="block w-full max-w-full text-xs text-muted file:mr-2 file:cursor-pointer file:border-0 file:bg-ivory file:px-2.5 file:py-1.5 file:text-body"
           />
         </div>
       </div>

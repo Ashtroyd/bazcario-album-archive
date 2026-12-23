@@ -36,7 +36,7 @@ export function AddFriendSearch() {
 
   return (
     <div className="card space-y-3">
-      <h2 className="text-sm font-semibold text-ink">Add a friend</h2>
+      <h2 className="card-title">Add a friend</h2>
       <form onSubmit={doSearch} className="flex gap-2">
         <input
           aria-label="Search friends by name or email"

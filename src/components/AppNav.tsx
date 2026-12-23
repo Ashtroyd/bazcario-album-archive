@@ -51,7 +51,7 @@ export function AppNav({
           className="mr-2 flex items-center gap-2 whitespace-nowrap"
         >
           <IconHeadphones size={22} className="text-accent" />
-          <span className="hidden font-serif text-lg font-semibold text-ink sm:inline">
+          <span className="hidden font-serif text-lg font-extrabold tracking-[-0.03em] font-stretch-125% text-ink sm:inline">
             Archive
           </span>
         </Link>
@@ -64,7 +64,7 @@ export function AppNav({
               data-tour={link.tour}
               aria-current={sectionIsActive(link.section, pathname) ? "page" : undefined}
               className={cn(
-                "relative rounded-full px-3 py-1.5 text-sm transition-colors",
+                "relative px-3 py-1.5 text-sm transition-colors",
                 sectionIsActive(link.section, pathname)
                   ? "bg-ivory text-ink"
                   : "text-body hover:bg-ivory hover:text-ink",

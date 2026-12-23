@@ -22,7 +22,7 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
 
   return (
     <section
-      className="dashboard-hero relative overflow-hidden rounded-[1.75rem] px-5 py-6 shadow-[0_18px_55px_rgba(38,37,33,0.18)] sm:px-7 sm:py-7"
+      className="dashboard-hero relative overflow-hidden px-5 py-6 shadow-[0_18px_55px_rgba(38,37,33,0.18)] sm:px-7 sm:py-7"
       style={{ background: heroBackground, color: text }}
     >
       <div
@@ -34,28 +34,28 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
       />
 
       {item ? (
-        <div className="relative grid items-center gap-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-8">
+        <div className="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-8">
           <div className="group mx-auto w-full max-w-44 sm:max-w-none">
             <CoverImage sizes={COVER_SIZES.hero}
               url={item.album.cover_image_url}
               alt={`${item.album.title} cover`}
               priority
-              className="aspect-square w-full rounded-2xl shadow-[0_20px_45px_rgba(0,0,0,0.35)] transition-transform duration-500 group-hover:-rotate-1 group-hover:scale-[1.02] motion-reduce:transform-none"
+              className="aspect-square w-full shadow-[0_20px_45px_rgba(0,0,0,0.35)] transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transform-none"
             />
           </div>
 
           <div className="min-w-0 text-center sm:text-left">
-            <p className="text-xs font-semibold tracking-[0.15em] uppercase" style={{ color: muted }}>
+            <p className="text-sm font-medium" style={{ color: muted }}>
               Continue your listen
             </p>
-            <h1 className="mt-2 text-balance font-serif text-3xl leading-tight font-bold sm:text-4xl">
+            <h2 className="mt-2 font-serif text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance break-words sm:text-5xl lg:text-6xl">
               {item.album.title}
-            </h1>
+            </h2>
             <p className="mt-1 text-base" style={{ color: muted }}>{item.album.artist}</p>
 
             <div className="mt-5 flex flex-wrap items-end justify-center gap-x-8 gap-y-3 sm:justify-start">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase" style={{ color: muted }}>
+                <p className="text-[13px] font-medium" style={{ color: muted }}>
                   Progress
                 </p>
                 <p className="mt-0.5 text-sm font-medium">
@@ -64,10 +64,10 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
               </div>
               {item.score != null ? (
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[0.14em] uppercase" style={{ color: muted }}>
+                  <p className="text-[13px] font-medium" style={{ color: muted }}>
                     Current score
                   </p>
-                  <p className="mt-0.5 font-serif text-2xl leading-none font-bold tabular-nums">
+                  <p className="mt-0.5 font-serif text-3xl leading-none font-extrabold tabular-nums">
                     {formatScore(item.score)}
                   </p>
                 </div>
@@ -80,11 +80,11 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
               aria-valuemin={0}
               aria-valuemax={item.totalTracks}
               aria-valuenow={item.ratedTracks}
-              className="mt-3 h-1.5 overflow-hidden rounded-full"
+              className="mt-3 h-1.5 overflow-hidden"
               style={{ backgroundColor: `color-mix(in srgb, ${text} 18%, transparent)` }}
             >
               <div
-                className="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+                className="h-full transition-[width] duration-500 motion-reduce:transition-none"
                 style={{ width: `${progress}%`, backgroundColor: accent }}
               />
             </div>
@@ -115,12 +115,12 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
         </div>
       ) : (
         <div className="relative max-w-2xl py-4 sm:py-8">
-          <p className="text-xs font-semibold tracking-[0.15em] uppercase" style={{ color: muted }}>
+          <p className="text-sm font-medium" style={{ color: muted }}>
             Your listening journal
           </p>
-          <h1 className="mt-2 text-balance font-serif text-3xl leading-tight font-bold sm:text-4xl">
+          <h2 className="mt-2 font-serif text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance break-words sm:text-5xl lg:text-6xl">
             Start your next listen.
-          </h1>
+          </h2>
           <p className="mt-3 max-w-lg text-pretty" style={{ color: muted }}>
             Add an album to rate it track by track, or capture a standalone song
             while it is still playing in your head.

@@ -40,7 +40,7 @@ export function ActivityHeatmap({ weeks, summary }: { weeks: HeatCell[][]; summa
       <div className="flex items-center justify-end gap-1.5 text-[11px] text-muted" aria-hidden>
         Less
         {LEVEL_BG.map((bg, i) => (
-          <span key={i} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: bg }} />
+          <span key={i} className="h-[11px] w-[11px]" style={{ background: bg }} />
         ))}
         More
       </div>
@@ -55,7 +55,7 @@ function Row({ day, row, weeks }: { day: string; row: number; weeks: HeatCell[][
       {weeks.map((week, i) => {
         const cell = week[row];
         return cell ? (
-          <span key={i} title={label(cell)} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: LEVEL_BG[cell.level] }} />
+          <span key={i} title={label(cell)} className="h-[11px] w-[11px]" style={{ background: LEVEL_BG[cell.level] }} />
         ) : (
           <span key={i} className="h-[11px] w-[11px]" />
         );

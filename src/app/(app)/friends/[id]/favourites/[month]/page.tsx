@@ -71,7 +71,7 @@ export default async function FriendFavouritesMonthPage({
       <div className="flex items-center gap-3">
         <Avatar url={profile.avatar_url} name={profile.display_name} size={40} />
         <div>
-          <h1 className="font-serif text-2xl font-bold text-ink">
+          <h1 data-long className="page-title">
             {formatMonthLabel(month)}
           </h1>
           <p className="text-sm text-muted">

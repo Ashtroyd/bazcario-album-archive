@@ -7,7 +7,7 @@ export function SaveToast({ toast, onDismiss }: { toast: Toast; onDismiss: () =>
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className="rating-save-toast fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] left-4 z-50 flex items-center gap-3 rounded-xl bg-ink px-4 py-3 text-paper sm:right-6 sm:bottom-6 sm:left-auto sm:w-96"
+      className="rating-save-toast fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] left-4 z-50 flex items-center gap-3 bg-ink px-4 py-3 text-paper sm:right-6 sm:bottom-6 sm:left-auto sm:w-96"
     >
       <p className="min-w-0 flex-1 text-sm">
         {toast.kind === "error" ? (

@@ -131,8 +131,7 @@ export function FeatureTour() {
     left: rect.left - spotlightPad,
     width: rect.width + spotlightPad * 2,
     height: rect.height + spotlightPad * 2,
-    borderRadius: 12,
-    boxShadow: "0 0 0 9999px rgba(38, 37, 33, 0.65)",
+        boxShadow: "0 0 0 9999px rgba(38, 37, 33, 0.65)",
     pointerEvents: "none",
     zIndex: 100,
   };
@@ -161,15 +160,15 @@ export function FeatureTour() {
         role="dialog"
         aria-label="Feature tour"
         style={{ position: "fixed", top, bottom, left, width: TOOLTIP_WIDTH }}
-        className="animate-tour-in pointer-events-auto z-[101] rounded-2xl border border-line bg-surface p-4 shadow-[0_16px_40px_rgba(38,37,33,0.24)] focus:outline-none"
+        className="animate-tour-in pointer-events-auto z-[101] border border-line bg-surface p-4 shadow-[0_16px_40px_rgba(38,37,33,0.24)] focus:outline-none"
       >
         <div className="flex items-start justify-between gap-2">
-          <p className="font-serif text-base font-semibold text-ink">{step.title}</p>
+          <p className="font-serif text-base font-bold text-ink">{step.title}</p>
           <button
             type="button"
             onClick={finish}
             aria-label="Skip tour"
-            className="-m-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink"
+            className="-m-1 flex h-6 w-6 shrink-0 items-center justify-center text-muted transition-colors hover:bg-ivory hover:text-ink"
           >
             <IconX size={14} />
           </button>
@@ -184,7 +183,7 @@ export function FeatureTour() {
               <button
                 type="button"
                 onClick={() => setStepIndex((i) => i - 1)}
-                className="rounded-full px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
+                className="px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
               >
                 Back
               </button>
@@ -192,7 +191,7 @@ export function FeatureTour() {
             <button
               type="button"
               onClick={() => (isLast ? finish() : setStepIndex((i) => i + 1))}
-              className="rounded-full bg-accent-strong px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-strong-hover"
+              className="bg-accent-strong px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-strong-hover"
             >
               {isLast ? "Done" : "Next"}
             </button>

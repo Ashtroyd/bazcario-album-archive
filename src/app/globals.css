@@ -26,8 +26,10 @@
   --sage-soft: #e9eee3;
   /* Errors and deleting. Stays red when a cover tints the page. */
   --danger: oklch(0.5 0.18 27);
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.045);
-  --shadow-lifted: 0 2px 3px rgba(0, 0, 0, 0.06), 0 14px 36px rgba(0, 0, 0, 0.08);
+  /* Corners are square everywhere except people, count badges and dots. Panels get
+     a hairline, not a glow. */
+  --shadow-soft: 0 0 0 1px var(--line);
+  --shadow-lifted: 0 0 0 1px var(--line-strong), 0 14px 36px rgba(0, 0, 0, 0.08);
 }
 
 :root[data-theme="dark"] {
@@ -52,8 +54,7 @@
   --sage: #8fa883;
   --sage-soft: #2b3427;
   --danger: oklch(0.76 0.13 25);
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.18), 0 10px 28px rgba(0, 0, 0, 0.12);
-  --shadow-lifted: 0 2px 3px rgba(0, 0, 0, 0.24), 0 18px 42px rgba(0, 0, 0, 0.2);
+  --shadow-lifted: 0 0 0 1px var(--line-strong), 0 18px 42px rgba(0, 0, 0, 0.2);
 }
 
 /*
@@ -180,25 +181,55 @@ body {
 
 @layer components {
   .card {
-    @apply min-w-0 rounded-2xl bg-surface p-4 transition sm:p-5;
+    @apply min-w-0 bg-surface p-4 transition sm:p-5;
     box-shadow: var(--shadow-soft);
   }
   .surface-panel {
-    @apply min-w-0 rounded-2xl bg-surface;
+    @apply min-w-0 bg-surface;
     box-shadow: var(--shadow-soft);
   }
   .surface-item {
-    @apply min-w-0 rounded-xl bg-surface transition;
+    @apply min-w-0 bg-surface transition;
     box-shadow: var(--shadow-soft);
   }
   .surface-selected {
     @apply bg-ivory ring-1 ring-line-strong;
   }
+  /* Archivo carries page titles, sections, album names and every score. */
+  .page-title {
+    @apply font-serif leading-[0.92] font-extrabold tracking-[-0.04em] text-balance break-words text-ink;
+    font-size: clamp(2.75rem, 13vw, 4.5rem);
+    font-stretch: 125%;
+  }
+  .page-title[data-long] {
+    font-size: clamp(2.125rem, 9.5vw, 3.5rem);
+    font-stretch: 112%;
+  }
+  @media (min-width: 1024px) {
+    .page-title {
+      font-size: 6rem;
+    }
+    .page-title[data-long] {
+      font-size: 4.25rem;
+    }
+  }
+  .page-title + p {
+    margin-top: 0.75rem;
+  }
+  .card-title {
+    @apply font-serif text-lg leading-6 font-extrabold tracking-[-0.01em] text-ink;
+  }
+  .album-name {
+    @apply font-serif font-bold tracking-[-0.005em] text-ink;
+  }
+  .stat {
+    @apply font-serif text-3xl leading-none font-extrabold tracking-[-0.02em] text-ink tabular-nums;
+  }
   .eyebrow {
     @apply text-[13px] font-medium text-muted;
   }
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply bg-accent-strong text-white hover:bg-accent-strong-hover;
@@ -213,27 +244,27 @@ body {
     @apply text-accent hover:bg-accent-soft;
   }
   .input {
-    @apply block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm leading-5 text-ink placeholder-muted transition-colors focus:border-line-strong;
+    @apply block min-h-11 w-full min-w-0 max-w-full border border-line bg-paper px-3.5 py-2.5 text-sm leading-5 text-ink placeholder-muted transition-colors focus:border-line-strong;
   }
   .label {
     @apply mb-1.5 block text-[13px] font-medium text-muted;
   }
   .chip {
-    @apply inline-flex items-center rounded-full bg-ivory px-2.5 py-1 text-xs font-medium text-body;
+    @apply inline-flex items-center bg-ivory px-2.5 py-1 text-xs font-medium text-body;
   }
 }
 
 /* The album page: sections sit straight on the tinted page, without cards. */
 @layer components {
   .sleeve .card {
-    @apply rounded-none bg-transparent p-0;
+    @apply bg-transparent p-0;
     box-shadow: none;
   }
   .sleeve .input {
-    @apply rounded-lg border-line-strong bg-surface;
+    @apply border-line-strong bg-surface;
   }
   .sleeve h2 {
-    @apply font-serif text-xl font-bold text-ink;
+    @apply section-title;
   }
   /* Long titles get narrower letters before they get smaller ones. */
   .sleeve-title {
@@ -290,6 +321,11 @@ body {
   }
 }
 
+/* A utility, so other component classes can build on it. */
+@utility section-title {
+  @apply font-serif text-2xl leading-tight font-extrabold tracking-[-0.025em] text-ink;
+}
+
 /* Track bars take the cover's hue at a fixed lightness, so they show on any page. */
 .track-bars {
   color: oklch(0.55 calc(0.14 * var(--tint)) var(--hue));
@@ -321,28 +357,42 @@ body {
   }
 }
 
-/* Keep native controls predictable in iOS Safari. A 16px mobile font avoids
-   viewport zoom, while the explicit date height prevents WebKit's empty date
-   editor from expanding into a large blank box. */
-@media (max-width: 639px) {
-  input:not([type="hidden"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+/* Phone and tablet browsers style these fields themselves: iOS gives dates their
+   own width and an empty date its own height, and zooms in on text under 16px.
+   Taking the native look off makes every field fill its column at one height. */
+@layer base {
+  select,
+  input[type="date"],
+  input[type="month"] {
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    height: 2.75rem;
+  }
+  select {
+    /* One mid grey that shows on light, dark and tinted pages. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23808080' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.875rem center;
+    background-repeat: no-repeat;
+    background-size: 0.75rem;
+    text-overflow: ellipsis;
+  }
+  input::-webkit-date-and-time-value {
+    min-height: 1.25rem;
+    margin: 0;
+    text-align: left;
+  }
+}
+@layer components {
+  select.input {
+    padding-right: 2.25rem;
+  }
+}
+@media (max-width: 639px), (pointer: coarse) {
+  input:not([type="hidden"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
   textarea {
-    font-size: 16px;
-  }
-
-  input[type="date"] {
-    height: 44px;
-    min-height: 44px;
-    max-height: 44px;
-    line-height: 20px;
-  }
-
-  input[type="date"]::-webkit-date-and-time-value,
-  input[type="date"]::-webkit-datetime-edit {
-    min-height: 20px;
-    padding: 0;
-    text-align: left;
+    font-size: 1rem;
   }
 }
 

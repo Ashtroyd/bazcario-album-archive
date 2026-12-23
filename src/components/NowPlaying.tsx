@@ -13,7 +13,7 @@ function Bars() {
   return (
     <span aria-hidden className="flex h-3 items-end gap-0.5">
       {["-0.9s", "-0.3s", "-0.6s"].map((delay) => (
-        <span key={delay} className="now-playing-bar h-full w-0.5 rounded-full bg-sage" style={{ animationDelay: delay }} />
+        <span key={delay} className="now-playing-bar h-full w-0.5 bg-sage" style={{ animationDelay: delay }} />
       ))}
     </span>
   );
@@ -66,7 +66,7 @@ export function NowPlayingCard({ item, showFriend = true }: { item: FriendListen
         <span className="shrink-0"><When item={item} /></span>
       </div>
       <TrackLink item={item} className="group flex min-w-0 items-center gap-3">
-        <CoverImage url={item.coverUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
+        <CoverImage url={item.coverUrl} alt="" className="h-14 w-14 shrink-0" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium text-ink group-hover:underline">{item.track}</span>
           <span className="block truncate text-xs text-muted">{item.artist}</span>
@@ -108,7 +108,7 @@ export function NowPlayingStrip({ initial }: { initial: FriendListening[] }) {
   if (items.length === 0) return null;
   return (
     <section className="space-y-3" aria-labelledby="now-playing">
-      <h2 id="now-playing" className="font-serif text-xl font-semibold text-ink">
+      <h2 id="now-playing" className="section-title">
         Friends are listening
       </h2>
       <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">

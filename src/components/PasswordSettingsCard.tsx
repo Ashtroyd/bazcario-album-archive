@@ -18,7 +18,7 @@ export function PasswordSettingsCard() {
     finally { setSaving(false); }
   }
   return <section className="card space-y-3" aria-labelledby="password-settings">
-    <h2 id="password-settings" className="font-semibold text-ink">Password</h2>
+    <h2 id="password-settings" className="card-title">Password</h2>
     {message && <p role="status" className="text-sm text-body">{message}</p>}
     {!editing ? <button type="button" className="btn btn-outline text-sm" onClick={() => { setEditing(true); setError(null); setMessage(null); }}>Change password</button> :
       <form action={submit} className="space-y-3">

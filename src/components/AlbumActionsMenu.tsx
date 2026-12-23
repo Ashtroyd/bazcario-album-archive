@@ -83,13 +83,13 @@ export function AlbumActionsMenu({
         onClick={() => setOpen((o) => !o)}
         aria-label="Album actions"
         aria-expanded={open}
-        className="flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-ivory"
+        className="flex size-11 items-center justify-center text-ink transition-colors hover:bg-ivory"
       >
         <IconEllipsis size={20} />
       </button>
 
       {open && (
-        <div className="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-[0_12px_28px_rgba(38,37,33,0.18)]">
+        <div className="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden border border-line bg-surface py-1 shadow-[0_12px_28px_rgba(38,37,33,0.18)]">
           <button type="button" onClick={shareCard} disabled={busy} className={itemCls}>
             <IconShare size={16} className="text-muted" />
             {busy ? "Preparing…" : "Share card"}

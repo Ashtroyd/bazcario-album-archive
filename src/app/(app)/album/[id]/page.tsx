@@ -56,7 +56,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
         queue={unscored ? <ListeningQueueControl albumId={id} initialStatus={queueStatus} /> : null}
       />
 
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-x-16">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-x-16">
         <section id="notes" className="min-w-0 space-y-3">
           <h2>Your notes</h2>
           <RatingMetaForm albumId={album.id} tracks={tracks} rating={myRating} />

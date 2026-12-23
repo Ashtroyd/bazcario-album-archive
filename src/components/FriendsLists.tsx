@@ -106,7 +106,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
 
   return (
     <>
-      {error ? <p role="status" className="rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent">{error}</p> : null}
+      {error ? <p role="status" className="bg-accent-soft px-3 py-2 text-sm text-accent">{error}</p> : null}
 
       {incoming.length > 0 ? (
         <section className="space-y-2">
@@ -139,11 +139,11 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
       ) : null}
 
       <section className="space-y-2">
-        <h2 className="font-serif text-xl font-semibold text-ink">Your circle <span className="font-sans text-sm font-normal text-muted">· {accepted.length}</span></h2>
+        <h2 className="section-title">Your circle <span className="font-sans text-sm font-normal text-muted">· {accepted.length}</span></h2>
         {accepted.length === 0 ? (
           <p className="text-sm text-muted">No friends yet. Search below to add some.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {accepted.map((row) => {
               const person = other(row);
               const name = person?.display_name ?? person?.email ?? "Friend";
@@ -156,10 +156,10 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
                     <div className="min-w-0 flex-1"><Link href={`/friends/${personId}`} className="block truncate font-semibold text-ink hover:underline">{name}</Link><p className="mt-0.5 text-xs text-muted">{insight?.sharedAlbums ? `${insight.sharedAlbums} shared album${insight.sharedAlbums === 1 ? "" : "s"}` : "Find your common ground"}</p></div>
                     {insight?.matchPct != null && <div className="shrink-0 text-right"><p className="text-xl font-semibold tabular-nums text-sage">{insight.matchPct}%</p><p className="text-[10px] text-muted">Album score match</p></div>}
                   </div>
-                  {insight?.favourite ? <Link href={`/album/${insight.favourite.id}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-ivory/70 p-3 transition-colors hover:bg-ivory">
-                    <CoverImage url={insight.favourite.cover_image_url} alt="" className="h-11 w-11 shrink-0 rounded-md" />
+                  {insight?.favourite ? <Link href={`/album/${insight.favourite.id}`} className="flex min-w-0 items-center gap-3 bg-ivory/70 p-3 transition-colors hover:bg-ivory">
+                    <CoverImage url={insight.favourite.cover_image_url} alt="" className="h-11 w-11 shrink-0" />
                     <div className="min-w-0"><p className="text-[11px] text-muted">One of their highest scores</p><p className="truncate text-sm font-medium text-ink">{insight.favourite.title}</p><p className="truncate text-xs text-muted">{insight.favourite.artist}</p></div>
-                  </Link> : <p className="rounded-xl bg-ivory/50 p-3 text-xs text-muted">No visible album scores yet. Their private ratings aren&apos;t included.</p>}
+                  </Link> : <p className="bg-ivory/50 p-3 text-xs text-muted">No visible album scores yet. Their private ratings aren&apos;t included.</p>}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                     <p className="text-xs text-muted">{insight?.scoredAlbums ? `${insight.scoredAlbums} visible scores · avg ${formatScore(insight.average)}` : "Visit their profile to explore"}</p>
                     <button type="button" aria-label={`Unfriend ${name}`} onClick={() => scheduleRemoval(row, `${name} removed`)} disabled={pending} className="btn btn-danger px-2 py-1 text-xs">Unfriend</button>
@@ -172,9 +172,9 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
       </section>
 
       {notice ? (
-        <div className="rating-save-toast fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-50 flex items-center gap-3 rounded-xl bg-ink px-4 py-3.5 text-paper shadow-[0_18px_55px_rgba(38,37,33,0.3)] sm:right-6 sm:bottom-6 sm:left-auto sm:w-96">
+        <div className="rating-save-toast fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-50 flex items-center gap-3 bg-ink px-4 py-3.5 text-paper shadow-[0_18px_55px_rgba(38,37,33,0.3)] sm:right-6 sm:bottom-6 sm:left-auto sm:w-96">
           <span role="status" aria-live="polite" className="min-w-0 flex-1 truncate text-sm font-medium">{notice.label}</span>
-          <button type="button" onClick={undoRemoval} className="rounded-full border border-paper/25 px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:bg-paper/10">Undo</button>
+          <button type="button" onClick={undoRemoval} className="border border-paper/25 px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:bg-paper/10">Undo</button>
         </div>
       ) : null}
     </>

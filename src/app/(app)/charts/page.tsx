@@ -67,9 +67,8 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Your top albums</p>
-          <h1 className="font-serif text-3xl font-bold text-ink">Charts</h1>
-          <p className="mt-1 text-sm text-muted">Your finished albums, ranked by score.</p>
+          <h1 className="page-title">Charts</h1>
+          <p className="mt-2 text-sm text-muted">Your finished albums, ranked by score.</p>
         </div>
         <LibraryModeSwitch active="charts" />
       </header>
@@ -107,22 +106,22 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
       </nav>
 
       {error ? (
-        <p role="status" className="rounded-xl bg-accent-soft p-5 text-sm text-accent">Your charts couldn’t load. Reload to try again.</p>
+        <p role="status" className="bg-accent-soft p-5 text-sm text-accent">Your charts couldn’t load. Reload to try again.</p>
       ) : chart.length === 0 ? (
         <section className="surface-panel p-7 text-center">
-          <h2 className="font-serif text-xl font-semibold text-ink">No finished albums here yet</h2>
+          <h2 className="section-title">No finished albums here yet</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">Score every track on an album and it appears in your charts.</p>
         </section>
       ) : (
         <section aria-labelledby="chart-heading" className="space-y-2">
-          <h2 id="chart-heading" className="font-serif text-lg font-semibold text-ink">{heading}</h2>
+          <h2 id="chart-heading" className="card-title">{heading}</h2>
           <ol className="surface-panel divide-y divide-line">
             {chart.map((row, index) => (
               <li key={row.album_id} className="flex items-center gap-3 p-3">
                 <span className="w-8 shrink-0 text-center font-serif text-xl font-bold text-ink tabular-nums">{index + 1}</span>
-                <CoverImage url={row.cover_image_url} alt="" className="h-12 w-12 shrink-0 rounded-md" />
+                <CoverImage url={row.cover_image_url} alt="" className="h-12 w-12 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/album/${row.album_id}`} className="block truncate text-sm font-medium text-ink hover:text-accent">
+                  <Link href={`/album/${row.album_id}`} className="album-name block truncate text-sm hover:text-accent">
                     {row.title}
                   </Link>
                   <p className="truncate text-xs text-muted">
@@ -139,14 +138,14 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
 
       {stillScoring.length > 0 ? (
         <section aria-labelledby="still-scoring-heading" className="space-y-2">
-          <h2 id="still-scoring-heading" className="font-serif text-lg font-semibold text-ink">Still scoring</h2>
+          <h2 id="still-scoring-heading" className="card-title">Still scoring</h2>
           <p className="text-sm text-muted">These join the ranking once every track has a score.</p>
           <ul className="surface-panel divide-y divide-line">
             {stillScoring.map((row) => (
               <li key={row.album_id} className="flex items-center gap-3 p-3">
-                <CoverImage url={row.cover_image_url} alt="" className="h-12 w-12 shrink-0 rounded-md" />
+                <CoverImage url={row.cover_image_url} alt="" className="h-12 w-12 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/album/${row.album_id}`} className="block truncate text-sm font-medium text-ink hover:text-accent">
+                  <Link href={`/album/${row.album_id}`} className="album-name block truncate text-sm hover:text-accent">
                     {row.title}
                   </Link>
                   <p className="truncate text-xs text-muted">{row.artist}</p>

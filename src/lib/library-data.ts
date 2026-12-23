@@ -7,7 +7,7 @@ import type { CoverColors } from "./types";
 
 type AlbumRow = {
   id: string; title: string; artist: string; release_year: number | null; genre: string | null;
-  cover_image_url: string | null; cover_colors: CoverColors | null; created_at: string; tracks: { id: string }[];
+  cover_image_url: string | null; cover_colors: CoverColors | null; created_at: string; tracks: { id: string; name: string }[];
 };
 type OverallRow = { album_id: string; user_id: string; overall_rating: number | string | null; updated_at: string; profiles: { display_name: string | null } | null };
 type ScoreRow = { user_id: string; track_id: string; rating: number | string };
@@ -36,7 +36,7 @@ export async function loadLibrary(client: SupabaseClient, me: string): Promise<L
   const [albums, myOveralls, myScores, [friendOveralls, friendScores]] = await Promise.all([
     paginate<AlbumRow>((from, to) =>
       client.from("albums")
-        .select("id, title, artist, release_year, genre, cover_image_url, cover_colors, created_at, tracks(id)")
+        .select("id, title, artist, release_year, genre, cover_image_url, cover_colors, created_at, tracks(id, name)")
         .order("id").order("track_order", { referencedTable: "tracks" }).range(from, to).abortSignal(signal())),
     overalls([me]),
     scores([me]),
@@ -45,6 +45,7 @@ export async function loadLibrary(client: SupabaseClient, me: string): Promise<L
 
   const mine = new Map(myOveralls.map((r) => [r.album_id, r]));
   const score = new Map(myScores.map((s) => [s.track_id, Number(s.rating)]));
+  const theirs = Map.groupBy(friendScores, (s) => s.track_id);
   const friendHas = new Set(friendScores.map((s) => `${s.user_id} ${s.track_id}`));
   const byAlbum = Map.groupBy(friendOveralls.filter((r) => r.overall_rating != null), (r) => r.album_id);
 
@@ -62,7 +63,11 @@ export async function loadLibrary(client: SupabaseClient, me: string): Promise<L
     const { hue, strength } = coverTint(a.cover_colors);
     return {
       id: a.id, title: a.title, artist: a.artist, year: a.release_year, genre: a.genre, cover: a.cover_image_url,
-      hue, tint: strength, addedAt: a.created_at, scores: own,
+      hue, tint: strength, addedAt: a.created_at,
+      tracks: a.tracks.map((t, i) => {
+        const heard = own[i] == null ? undefined : theirs.get(t.id);
+        return { id: t.id, name: t.name, score: own[i], friends: heard ? mean(heard.map((s) => Number(s.rating))) : null };
+      }),
       mine: row ? { score: myOverall, at: row.updated_at } : null,
       friends: counted.length
         ? {

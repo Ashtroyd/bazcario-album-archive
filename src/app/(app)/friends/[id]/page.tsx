@@ -147,7 +147,7 @@ export default async function FriendProfilePage({
       <div className="flex items-center gap-4">
         <Avatar url={profile.avatar_url} name={profile.display_name} size={64} />
         <div>
-          <h1 className="font-serif text-2xl font-bold text-ink">
+          <h1 data-long className="page-title">
             {profile.display_name ?? "Friend"}
           </h1>
           <p className="text-sm text-muted">
@@ -164,15 +164,15 @@ export default async function FriendProfilePage({
       )}
 
       {areFriends && (taste.matchPct != null || sharedAlbums.length > 0) && (
-        <div className="card flex flex-wrap items-center gap-x-8 gap-y-3">
+        <div className="card flex flex-col gap-x-8 gap-y-3 sm:flex-row sm:items-center">
           {taste.matchPct != null && (
             <div>
               <div
-                className={cn("text-3xl font-bold", matchColor(taste.matchPct))}
+                className={cn("font-serif text-5xl leading-none font-extrabold tracking-[-0.03em] tabular-nums", matchColor(taste.matchPct))}
               >
                 {taste.matchPct}%
               </div>
-              <div className="text-[10px] tracking-wide text-muted uppercase">
+              <div className="mt-1 text-[13px] text-muted">
                 Taste match · {taste.sharedTracks} shared track
                 {taste.sharedTracks === 1 ? "" : "s"}
               </div>
@@ -211,7 +211,7 @@ export default async function FriendProfilePage({
       {suggestions.length > 0 && (
         <section className="space-y-2">
           <div>
-            <h2 className="font-serif text-lg font-semibold text-ink">You&apos;d probably like</h2>
+            <h2 className="card-title">You&apos;d probably like</h2>
             <p className="text-sm text-muted">
               {profile.display_name ?? "Their"}
               {profile.display_name ? "’s" : ""} highest scores that you haven&apos;t rated yet.
@@ -231,7 +231,7 @@ export default async function FriendProfilePage({
 
       {areFriends && monthlyPicks.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+          <h2 className="card-title">
             {formatMonthLabel(currentMonth)} favourites
           </h2>
           <div className="card">
@@ -242,7 +242,7 @@ export default async function FriendProfilePage({
 
       {areFriends && pastMonths.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+          <h2 className="card-title">
             Past favourites
           </h2>
           <ul className="space-y-1.5">
@@ -250,7 +250,7 @@ export default async function FriendProfilePage({
               <li key={m}>
                 <Link
                   href={`/friends/${id}/favourites/${monthParam(m)}`}
-                  className="block rounded-lg border border-line bg-surface px-3 py-2 text-sm text-body transition hover:border-line-strong"
+                  className="block border border-line bg-surface px-3 py-2 text-sm text-body transition hover:border-line-strong"
                 >
                   {formatMonthLabel(m)}
                 </Link>

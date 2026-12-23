@@ -54,7 +54,7 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
         className="input"
       />
       {results.length > 0 ? (
-        <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-line bg-surface p-1 shadow-[0_16px_36px_rgba(38,37,33,0.18)]">
+        <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto border border-line bg-surface p-1 shadow-[0_16px_36px_rgba(38,37,33,0.18)]">
           {results.map((album) => {
             const already = existing.has(album.id);
             return (
@@ -63,11 +63,11 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
                   type="button"
                   disabled={pending || already}
                   onClick={() => add(album)}
-                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-ivory focus-visible:bg-ivory disabled:opacity-60"
+                  className="flex w-full items-center gap-3 px-2 py-2 text-left transition hover:bg-ivory focus-visible:bg-ivory disabled:opacity-60"
                 >
-                  <CoverImage url={album.cover_image_url} alt="" className="h-10 w-10 shrink-0 rounded-md" />
+                  <CoverImage url={album.cover_image_url} alt="" className="h-10 w-10 shrink-0" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink">{album.title}</span>
+                    <span className="block truncate album-name text-sm">{album.title}</span>
                     <span className="block truncate text-xs text-muted">{album.artist}</span>
                   </span>
                   {already ? <span className="text-xs text-muted">On list</span> : null}

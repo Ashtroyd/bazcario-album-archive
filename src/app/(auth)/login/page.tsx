@@ -19,15 +19,15 @@ export default async function LoginPage({
 
   return (
     <div className="card w-full max-w-sm">
-      <h2 className="mb-4 font-serif text-xl font-semibold text-ink">Sign in</h2>
+      <h2 className="mb-4 section-title">Sign in</h2>
 
       {sp.message && (
-        <p className="mb-3 rounded-lg border border-sage/40 bg-sage-soft px-3 py-2 text-sm text-sage-ink">
+        <p className="mb-3 border border-sage/40 bg-sage-soft px-3 py-2 text-sm text-sage-ink">
           {sp.message}
         </p>
       )}
       {sp.error && (
-        <p className="mb-3 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
+        <p className="mb-3 border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
           {sp.error}
         </p>
       )}

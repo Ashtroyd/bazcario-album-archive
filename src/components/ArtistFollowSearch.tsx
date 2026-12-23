@@ -51,7 +51,7 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
 
   return (
     <div className="card space-y-3">
-      <h2 className="text-sm font-semibold text-ink">Follow an artist</h2>
+      <h2 className="card-title">Follow an artist</h2>
       <form onSubmit={doSearch} className="flex gap-2">
         <input
           value={q}

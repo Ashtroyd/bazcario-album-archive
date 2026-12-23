@@ -152,7 +152,7 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-2xl font-bold text-ink">Profile</h1>
+        <h1 className="page-title">Profile</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/stats" className="btn btn-outline text-sm">Stats</Link>
           <Link href="/diary" className="btn btn-outline text-sm">Diary</Link>
@@ -166,7 +166,7 @@ export default async function ProfilePage() {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="space-y-6">
           <ProfileSettingsCard
             visibility={profile?.visibility ?? "friends"}
@@ -185,7 +185,7 @@ export default async function ProfilePage() {
               <div className="eyebrow">
                 {s.label}
               </div>
-              <div className="mt-1 text-2xl font-bold text-ink">{s.value}</div>
+              <div className="mt-1 stat">{s.value}</div>
             </div>
           ))}
         </div>
@@ -201,9 +201,9 @@ export default async function ProfilePage() {
 
       {ratedAlbums.length > 0 && (
         <>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="card">
-              <h2 className="mb-3 text-sm font-semibold text-ink">
+              <h2 className="mb-3 card-title">
                 Your rating distribution
               </h2>
               {trackScores.length > 0 ? (
@@ -215,7 +215,7 @@ export default async function ProfilePage() {
               )}
             </div>
             <div className="card">
-              <h2 className="mb-3 text-sm font-semibold text-ink">Top genres</h2>
+              <h2 className="mb-3 card-title">Top genres</h2>
               {topGenres.length > 0 ? (
                 <StatBars data={topGenres} colorClass="bg-sage" />
               ) : (
@@ -224,7 +224,7 @@ export default async function ProfilePage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Highlight
               label="Highest-rated album"
               value={topAlbum?.title ?? "—"}
@@ -267,7 +267,7 @@ function Highlight({
       <div className="eyebrow">
         {label}
       </div>
-      <div className="mt-1 truncate font-semibold text-ink" title={value}>
+      <div className="mt-1 album-name truncate" title={value}>
         {value}
       </div>
       {sub && <div className="text-xs text-muted">{sub}</div>}

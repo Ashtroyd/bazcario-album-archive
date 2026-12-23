@@ -63,10 +63,10 @@ export function SpotifyExtensionCard({
   return (
     <section id="spotify-extension" className="card scroll-mt-24 space-y-4">
       <div>
-        <div className="text-[10px] tracking-[0.16em] text-muted uppercase">
+        <div className="eyebrow">
           Desktop listening
         </div>
-        <h2 className="mt-1 font-serif text-xl font-bold text-ink">
+        <h2 className="mt-1 section-title">
           Spotify extension
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -75,13 +75,13 @@ export function SpotifyExtensionCard({
       </div>
 
       {token ? (
-        <div className="rounded-xl border border-sage bg-sage-soft p-3">
+        <div className="border border-sage bg-sage-soft p-3">
           <p className="text-xs font-semibold text-ink">Copy this token now</p>
           <p className="mt-1 text-xs text-muted">
             It is only shown once. Paste it into the extension’s connection screen.
           </p>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <code className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-paper px-3 py-2 text-xs whitespace-nowrap text-body">
+            <code className="min-w-0 flex-1 overflow-x-auto bg-paper px-3 py-2 text-xs whitespace-nowrap text-body">
               {token}
             </code>
             <button type="button" onClick={copyToken} className="btn btn-primary shrink-0 text-xs">
@@ -124,7 +124,7 @@ export function SpotifyExtensionCard({
           {connections.map((connection) => (
             <div
               key={connection.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ivory px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-3 bg-ivory px-3 py-2"
             >
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium text-ink">{connection.label}</div>

@@ -20,7 +20,7 @@ export type AlbumCardRating =
 function RatingProvenance({ rating }: { rating: AlbumCardRating }) {
   if (rating.kind === "self") {
     return (
-      <div className="mt-auto flex min-h-9 items-center justify-between gap-2 rounded-lg bg-ink px-2.5 py-1.5 text-paper shadow-[0_3px_10px_rgba(38,37,33,0.12)]">
+      <div className="mt-auto flex min-h-9 items-center justify-between gap-2 bg-ink px-2.5 py-1.5 text-paper shadow-[0_3px_10px_rgba(38,37,33,0.12)]">
         <span className="truncate text-xs font-medium">
           {rating.score == null ? "Your rating in progress" : "Your score"}
         </span>
@@ -39,7 +39,7 @@ function RatingProvenance({ rating }: { rating: AlbumCardRating }) {
   if (rating.kind === "friend") {
     const name = rating.name?.trim() || "A friend";
     return (
-      <div className="mt-auto flex min-h-9 items-center gap-2 rounded-lg bg-ivory px-2 py-1.5 transition-colors group-hover:bg-line">
+      <div className="mt-auto flex min-h-9 items-center gap-2 bg-ivory px-2 py-1.5 transition-colors group-hover:bg-line">
         <span aria-hidden="true" className="shrink-0">
           <Avatar url={rating.avatarUrl} name={name} size={21} />
         </span>
@@ -52,7 +52,7 @@ function RatingProvenance({ rating }: { rating: AlbumCardRating }) {
         ) : null}
         {(rating.additionalCount ?? 0) > 0 ? (
           <span
-            className="rounded-full bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted"
+            className="bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted"
             aria-label={`${rating.additionalCount} more friend${rating.additionalCount === 1 ? "" : "s"} rated this album`}
           >
             +{rating.additionalCount}
@@ -63,7 +63,7 @@ function RatingProvenance({ rating }: { rating: AlbumCardRating }) {
   }
 
   return (
-    <div className="mt-auto flex min-h-9 items-center rounded-lg bg-ivory/65 px-2.5 py-1.5 text-xs text-muted transition-colors group-hover:bg-ivory">
+    <div className="mt-auto flex min-h-9 items-center bg-ivory/65 px-2.5 py-1.5 text-xs text-muted transition-colors group-hover:bg-ivory">
       Not rated by you
     </div>
   );
@@ -89,7 +89,7 @@ export function AlbumCard({
         />
       </div>
       <div className="flex flex-1 flex-col p-3">
-        <div className="truncate font-medium text-ink" title={album.title}>
+        <div className="album-name truncate" title={album.title}>
           {album.title}
         </div>
         <div className="truncate text-sm text-muted" title={album.artist}>
