@@ -48,6 +48,7 @@ export function AppNav({
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4">
         <Link
           href="/"
+          aria-label="Archive home"
           className="mr-2 flex items-center gap-2 whitespace-nowrap"
         >
           <IconHeadphones size={22} className="text-accent" />

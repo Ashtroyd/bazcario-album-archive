@@ -10,7 +10,15 @@ app, signed in, with a full library, so it catches what only shows up in a
 finished page: clipped layouts, long pages, waiting on the database. Nothing
 here touches the live project, and every album and person is invented.
 
-Needs PostgreSQL and root (both present in the cloud container).
+Needs PostgreSQL and root (both present in the cloud container). On a Mac it
+needs no root; set it up once with:
+
+```bash
+brew install postgresql@17 postgrest
+npm i --no-save @playwright/test@1.61.1 && npx playwright install chromium
+```
+
+`npm ci` removes the second one, so repeat that line afterwards.
 
 ## 1. Start the private copy
 
@@ -23,9 +31,13 @@ stand-in Supabase API on port 54321. Build and start the app against it:
 
 ```bash
 export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=preview SUPABASE_SERVICE_ROLE_KEY=preview
+export SPOTIFY_CLIENT_ID= SPOTIFY_CLIENT_SECRET=
 npm run -s build
 npx next start -p 3300
 ```
+
+The exports matter most on a computer with a `.env.local`: that file holds the
+live keys, and anything not set here is read from it, during the build too.
 
 Run the last one in the background. Sign in as `sam@example.test`, any password.
 

@@ -39,6 +39,30 @@ function toScore(v: number | string | null): number | null {
   return Number.isFinite(n) && n >= 0 && n <= 10 ? n : null;
 }
 
+/** How many albums the recap shows as your top albums. */
+export const TOP_ALBUMS = 5;
+
+export type AlbumBars = { id: string; hue: number; tint: number; tracks: { id: string; name: string; score: number | null; friends: number | null }[] };
+export type TopTrackRow = { id: string; album_id: string; name: string; scores: { user_id: string; rating: number | string | null }[] | null };
+
+/** Track bars per album: your score for each track, and your friends' average where you have one. */
+export function albumBars(rows: TopTrackRow[], me: string, friends: string[], tints: Map<string, { hue: number; strength: number }>): Map<string, AlbumBars> {
+  const known = new Set(friends);
+  const out = new Map<string, AlbumBars>();
+  for (const row of rows) {
+    const { hue, strength } = tints.get(row.album_id) ?? { hue: 0, strength: 0 };
+    const album = out.get(row.album_id) ?? { id: row.album_id, hue, tint: strength, tracks: [] };
+    const score = toScore(row.scores?.find((s) => s.user_id === me)?.rating ?? null);
+    const theirs = (row.scores ?? []).filter((s) => known.has(s.user_id)).flatMap((s) => toScore(s.rating) ?? []);
+    album.tracks.push({
+      id: row.id, name: row.name, score,
+      friends: score != null && theirs.length ? theirs.reduce((a, b) => a + b, 0) / theirs.length : null,
+    });
+    out.set(row.album_id, album);
+  }
+  return out;
+}
+
 /** Your scored albums in scope (by latest rating update), best first. */
 export function scoredAlbums(rows: YearRatingRow[], scope: RecapScope): ScoredAlbum[] {
   const out: ScoredAlbum[] = [];

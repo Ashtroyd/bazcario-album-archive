@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { CARD_WIDTH, cardHeight, drawCoverCard, type CoverCard } from "./recap-card";
 
 export type RecapCardData = {
   month: string;
@@ -13,14 +14,48 @@ export type RecapCardData = {
   kicker?: string;
   footer?: string;
 };
-export function RecapShareCard({ data, variant }: { data: RecapCardData; variant: "backlog" | "album" }) {
+
+/** Load a cover without blocking the canvas from being saved. Null if it fails. */
+function loadCover(url: string | null): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    // A cover that never arrives leaves a blank square rather than no card.
+    setTimeout(() => resolve(null), 10_000);
+    image.src = url;
+  });
+}
+
+export function RecapShareCard({ data, variant, covers }: { data: RecapCardData; variant: "backlog" | "album"; covers?: CoverCard }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [pending, setPending] = useState(false);
+  const [drawn, setDrawn] = useState<CoverCard | null>(null);
+  const ready = !covers || drawn === covers;
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const canvas = canvasRef.current, ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const album = variant === "album";
+    if (covers) {
+      const fonts = {
+        heading: getComputedStyle(document.documentElement).getPropertyValue("--font-display-face") || "sans-serif",
+        body: getComputedStyle(document.body).fontFamily,
+      };
+      let current = true;
+      Promise.all([
+        Promise.all(covers.albums.map((a) => loadCover(a.cover))),
+        document.fonts.load(`800 100px ${fonts.heading}`).catch(() => []),
+        document.fonts.load(`400 30px ${fonts.body}`).catch(() => []),
+      ]).then(([images]) => {
+        if (!current) return;
+        drawCoverCard(ctx, covers, images, fonts);
+        setDrawn(covers);
+      });
+      return () => { current = false; };
+    }
     // The site's own heading font; the canvas needs its real name and it to be loaded.
     const heading = getComputedStyle(document.documentElement).getPropertyValue("--font-display-face") || "sans-serif";
     const draw = () => {
@@ -59,7 +94,7 @@ export function RecapShareCard({ data, variant }: { data: RecapCardData; variant
     draw();
     if (album) document.fonts.load(`800 100px ${heading.split(",")[0]}`).then(() => live && draw(), () => {});
     return () => { live = false; };
-  }, [data, variant]);
+  }, [data, variant, covers]);
 
   async function download() {
     setError(null); setPending(true);
@@ -76,8 +111,8 @@ export function RecapShareCard({ data, variant }: { data: RecapCardData; variant
   }
 
   return <section aria-label="Shareable recap card" className="space-y-3">
-    <canvas ref={canvasRef} width={1080} height={1350} role="img" aria-label={`${data.month}: ${data.count} ${data.countLabel}. ${data.detail}. ${data.highlights.map(line => line.title + ", " + line.detail).join(". ")}`} className="h-auto w-full border border-line" />
-    <button type="button" disabled={pending} onClick={download} className={variant === "album" ? "btn btn-primary w-full" : "min-h-11 w-full bg-accent px-5 py-2.5 text-subhead font-medium text-white disabled:opacity-60"}>{pending ? "Preparing card…" : "Download card"}</button>
+    <canvas ref={canvasRef} width={CARD_WIDTH} height={covers ? cardHeight(covers.albums.length) : 1350} role="img" aria-label={`${data.month}: ${data.count} ${data.countLabel}. ${data.detail}. ${data.highlights.map(line => line.title + ", " + line.detail).join(". ")}`} className="h-auto w-full border border-line" />
+    <button type="button" disabled={pending || !ready} onClick={download} className={variant === "album" ? "btn btn-primary w-full" : "min-h-11 w-full bg-accent px-5 py-2.5 text-subhead font-medium text-white disabled:opacity-60"}>{pending || !ready ? "Preparing card…" : "Download card"}</button>
     <p className="text-xs text-muted">Save the PNG to share wherever you like. Notes and friends’ names are never included{variant === "backlog" ? "; private titles are excluded too." : "."}</p>
     {error && <p role="status" className="text-sm text-accent">{error}</p>}
   </section>;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  albumBars,
   biggestDisagreement,
   dailyCounts,
   heatmapRange,
@@ -81,4 +82,18 @@ test("biggestDisagreement finds the widest gap with a friend", () => {
   const result = biggestDisagreement(albums, [{ user_id: "f", album_id: "1", overall_rating: 8 }, { user_id: "f", album_id: "2", overall_rating: 9.5 }, { user_id: "x", album_id: "1", overall_rating: 0 }], people);
   assert.equal(result?.album.album_id, "2");
   assert.equal(result?.gap, 4.5);
+});
+
+test("albumBars keeps running order, averages only friends and hides them on tracks you haven't scored", () => {
+  const rows = [
+    { id: "t1", album_id: "a", name: "One", scores: [{ user_id: "me", rating: "8.50" }, { user_id: "f1", rating: 6 }, { user_id: "f2", rating: 8 }, { user_id: "stranger", rating: 1 }] },
+    { id: "t2", album_id: "a", name: "Two", scores: [{ user_id: "f1", rating: 9 }] },
+    { id: "t3", album_id: "b", name: "Three", scores: null },
+  ];
+  const bars = albumBars(rows, "me", ["f1", "f2"], new Map([["a", { hue: 210, strength: 0.5 }]]));
+  assert.deepEqual(bars.get("a"), {
+    id: "a", hue: 210, tint: 0.5,
+    tracks: [{ id: "t1", name: "One", score: 8.5, friends: 7 }, { id: "t2", name: "Two", score: null, friends: null }],
+  });
+  assert.deepEqual(bars.get("b"), { id: "b", hue: 0, tint: 0, tracks: [{ id: "t3", name: "Three", score: null, friends: null }] });
 });
