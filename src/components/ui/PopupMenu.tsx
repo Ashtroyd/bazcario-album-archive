@@ -41,7 +41,7 @@ export function PopupMenu({ label, name, button, className, menuClassName, child
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    const items = [...menu.current!.querySelectorAll<HTMLElement>(".menu-item")];
+    const items = [...menu.current!.querySelectorAll<HTMLElement>(".menu-item:not(:disabled)")];
     const at = items.indexOf(document.activeElement as HTMLElement);
     items[at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length]?.focus();
   }

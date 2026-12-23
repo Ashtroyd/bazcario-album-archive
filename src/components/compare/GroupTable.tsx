@@ -33,7 +33,7 @@ export function GroupTable({
               <th key={c.id} scope="col" className="px-2 py-2 text-center font-medium">
                 <div className="flex flex-col items-center gap-1">
                   <Avatar url={c.avatar} name={c.name} size={32} />
-                  <span className="max-w-20 truncate text-xs text-muted" title={c.name}>
+                  <span className="max-w-20 truncate lg:max-w-28 text-xs text-muted" title={c.name}>
                     {c.name}
                   </span>
                 </div>

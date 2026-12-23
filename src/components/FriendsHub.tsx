@@ -46,7 +46,7 @@ export function FriendsHub({ data, savedQueue = {} }: { data: HubData; savedQueu
           {data.discoveries.length ? "Your friends average 8 or higher, and you haven’t scored them yet." : "When friends score something 8 or higher that you haven’t, it lands here."}
         </p>
         {data.discoveries.length > 0 && (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:gap-x-8">
             {data.discoveries.map((pick, index) => (
               <li key={pick.album.id} className="flex min-w-0 flex-col">
                 <Link href={`/album/${pick.album.id}`} className="group mb-3 block">

@@ -75,6 +75,7 @@ export function ListEditor({
   const [description, setDescription] = useState(list.description ?? "");
   const [ranked, setRanked] = useState(list.ranked);
   const [message, setMessage] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const byId = new Map(items.map((item) => [item.id, item]));
@@ -116,10 +117,11 @@ export function ListEditor({
 
   function destroy() {
     if (!window.confirm(`Delete “${list.title}”? The albums and your ratings stay.`)) return;
+    setDeleteError(null);
     startTransition(async () => {
       const result = await deleteList(list.id);
       if (result.ok) router.push("/lists");
-      else setMessage(result.error);
+      else setDeleteError(result.error);
     });
   }
 
@@ -141,7 +143,7 @@ export function ListEditor({
       ) : null}
 
       {editing ? (
-        <form onSubmit={saveDetails} className="max-w-2xl space-y-5">
+        <form onSubmit={saveDetails} className="space-y-5">
           <div className="list-group">
             <label className="form-row" data-text>
               <span className="form-label w-14!">Title</span>
@@ -154,9 +156,6 @@ export function ListEditor({
           </div>
           <div className="list-group">
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} aria-label="Description" placeholder="Description" className="form-area" />
-          </div>
-          <div className="list-group">
-            <button type="button" onClick={destroy} disabled={pending} className="form-action justify-center text-danger">Delete List</button>
           </div>
           <div className="flex gap-2 pt-1 [&>*]:flex-1 lg:justify-end lg:[&>*]:flex-none">
             <button type="button" onClick={() => setEditing(false)} className="btn btn-outline">Cancel</button>
@@ -217,6 +216,15 @@ export function ListEditor({
           ))}
         </ol>
       )}
+
+      {editing ? (
+        <div>
+          <div className="list-group">
+            <button type="button" onClick={destroy} disabled={pending} className="form-action justify-center text-danger">Delete List</button>
+          </div>
+          {deleteError ? <p role="alert" className="form-foot text-danger">{deleteError}</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

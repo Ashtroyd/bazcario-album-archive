@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   moveMonthlyFavorite,
   removeMonthlyFavorite,
@@ -8,12 +8,8 @@ import {
   swapMonthlyFavoritePosition,
 } from "@/app/actions/monthlyFavorites";
 import { CoverImage } from "@/components/CoverImage";
-import {
-  IconChevronDown,
-  IconChevronUp,
-  IconPlus,
-  IconTrash,
-} from "@/components/icons";
+import { IconEllipsis, IconPlus } from "@/components/icons";
+import { PopupMenu } from "@/components/ui/PopupMenu";
 import { SearchField } from "@/components/ui/SearchField";
 import type { MonthlyFavorite } from "@/lib/monthlyFavorites";
 
@@ -65,11 +61,25 @@ export function MonthlyFavoritesPicker({
   const [optimisticPicks, applyOptimistic] = useOptimistic(picks, reducer);
   const [, startTransition] = useTransition();
   const byPosition = new Map(optimisticPicks.map((p) => [p.position, p]));
+  const [status, setStatus] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  /** The slot whose button takes the focus once the change has drawn. */
+  const focusSlot = useRef<number | null>(null);
+
+  // The menu closes with its buttons, so keyboard focus follows the song, or stays on the emptied slot.
+  useEffect(() => {
+    if (focusSlot.current == null) return;
+    const row = root.current?.children[focusSlot.current - 1];
+    focusSlot.current = null;
+    (row?.matches("button") ? (row as HTMLElement) : row?.querySelector<HTMLElement>("button"))?.focus();
+  }, [optimisticPicks]);
 
   function move(pick: MonthlyFavorite, dir: 1 | -1) {
     const target = pick.position + dir;
     if (target < 1 || target > 5) return;
     const other = byPosition.get(target);
+    focusSlot.current = target;
+    setStatus(`${pick.title}: moved to number ${target}`);
 
     startTransition(async () => {
       if (other) {
@@ -97,6 +107,8 @@ export function MonthlyFavoritesPicker({
   }
 
   function remove(pick: MonthlyFavorite) {
+    focusSlot.current = pick.position;
+    setStatus(`${pick.title}: removed`);
     startTransition(async () => {
       applyOptimistic({ type: "remove", id: pick.id });
       const fd = new FormData();
@@ -134,26 +146,29 @@ export function MonthlyFavoritesPicker({
   }
 
   return (
-    <div className="list-group overflow-visible [--row-inset:3.25rem]">
-      {SLOTS.map((pos) => {
-        const pick = byPosition.get(pos);
-        return pick ? (
-          <FilledSlot
-            key={pos}
-            pick={pick}
-            onMoveUp={() => move(pick, -1)}
-            onMoveDown={() => move(pick, 1)}
-            onRemove={() => remove(pick)}
-          />
-        ) : (
-          <EmptySlot
-            key={pos}
-            position={pos}
-            onPick={(s) => add(pos, s)}
-          />
-        );
-      })}
-    </div>
+    <>
+      <div ref={root} className="list-group overflow-visible [--row-inset:3.25rem]">
+        {SLOTS.map((pos) => {
+          const pick = byPosition.get(pos);
+          return pick ? (
+            <FilledSlot
+              key={pos}
+              pick={pick}
+              onMoveUp={() => move(pick, -1)}
+              onMoveDown={() => move(pick, 1)}
+              onRemove={() => remove(pick)}
+            />
+          ) : (
+            <EmptySlot
+              key={pos}
+              position={pos}
+              onPick={(s) => add(pos, s)}
+            />
+          );
+        })}
+      </div>
+      <p role="status" className="sr-only">{status}</p>
+    </>
   );
 }
 
@@ -182,34 +197,17 @@ function FilledSlot({
         <div className="line-clamp-2 font-semibold text-ink">{pick.title}</div>
         <div className="truncate text-sm text-muted">{pick.artist}</div>
       </div>
-      <div className="ml-auto flex shrink-0">
-        <button
-          type="button"
-          disabled={pick.position === 1}
-          onClick={onMoveUp}
-          aria-label={`Move ${pick.title} up`}
-          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
-        >
-          <IconChevronUp size={16} />
-        </button>
-        <button
-          type="button"
-          disabled={pick.position === 5}
-          onClick={onMoveDown}
-          aria-label={`Move ${pick.title} down`}
-          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
-        >
-          <IconChevronDown size={16} />
-        </button>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${pick.title}`}
-        className="grid h-11 w-11 dense:w-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-danger"
+      <PopupMenu
+        label={`Options for ${pick.title}`}
+        name={pick.title}
+        button={<IconEllipsis size={22} />}
+        className="grid size-11 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory aria-expanded:bg-ivory"
+        menuClassName="w-max min-w-52 max-w-[calc(100vw-2*var(--gutter))]"
       >
-        <IconTrash size={16} />
-      </button>
-      </div>
+        <button type="button" disabled={pick.position === 1} onClick={onMoveUp} className="menu-item">Move Up</button>
+        <button type="button" disabled={pick.position === 5} onClick={onMoveDown} className="menu-item">Move Down</button>
+        <button type="button" onClick={onRemove} className="menu-item text-danger">Remove</button>
+      </PopupMenu>
     </div>
   );
 }

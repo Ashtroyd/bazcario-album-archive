@@ -37,8 +37,8 @@ The owner made these. Don't reopen them, and don't propose around them:
 - Friends' scores for a track stay hidden until you have scored that track.
 - Album scores are the average of track scores. Songs rated alone never affect them.
 - Part-rated albums don't rank against finished ones.
-- The native Apple look: system font, rounded corners, slider scoring, tab bar and sidebar, with
-  colour only from covers. No record-spine shelf and no coloured "record shop" blocks.
+- The native Apple look: system font on Apple devices and Inter elsewhere, rounded corners,
+  grouped `form-row` rows for forms, slider scoring, tab bar and sidebar, with colour only from covers. No record-spine shelf and no coloured "record shop" blocks.
 - No email features (digests, recap emails).
 - Privacy settings (Friends, Public, Private, Hide my activity, Share what I'm
   playing) win over every feature.

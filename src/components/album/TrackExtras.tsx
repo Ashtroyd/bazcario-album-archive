@@ -30,7 +30,7 @@ export function TrackExtras({ track, entry, notes, onNotes, onDetails, viewer, r
               value={notes}
               onChange={(e) => onNotes(e.target.value)}
               onBlur={() => onDetails({ notes: notes.trim() })}
-              placeholder="A lyric or a moment"
+              placeholder="Lyric or moment"
               autoComplete="off"
               className="form-value"
             />

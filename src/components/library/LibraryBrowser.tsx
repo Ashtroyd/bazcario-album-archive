@@ -180,16 +180,14 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
         </div>
 
         <div className="hidden min-w-0 items-center gap-3 lg:max-xl:contents xl:flex">
-          <div className="glass relative rounded-full lg:max-xl:order-2">
-            <select
-              aria-label="Sort"
-              value={sort}
-              onChange={(e) => setParams({ sort: e.target.value === "recent" ? "" : e.target.value })}
-              className="block cursor-pointer rounded-full bg-transparent pr-9 pl-4 text-[0.8125rem] font-semibold text-ink dense:h-9"
-            >
-              <SortOptions scope={scope} />
-            </select>
-          </div>
+          <select
+            aria-label="Sort"
+            value={sort}
+            onChange={(e) => setParams({ sort: e.target.value === "recent" ? "" : e.target.value })}
+            className="form-value h-11! flex-none! rounded-lg font-medium lg:max-xl:order-2 dense:h-9! dense:text-[0.8125rem]"
+          >
+            <SortOptions scope={scope} />
+          </select>
           <button {...filterButton} title="Filter and view" className={cn("btn-round lg:max-xl:order-2", filters > 0 && "text-accent-ink")}>
             <IconFilter size={18} />
           </button>

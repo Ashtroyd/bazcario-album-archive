@@ -346,6 +346,10 @@ body {
     border-top: 0.5px solid var(--line);
     pointer-events: none;
   }
+  /* React puts a hidden input first in a form with a server action; the row after it is still the first. */
+  .list-group > input[type="hidden"]:first-child + *::before {
+    display: none;
+  }
   .list-row {
     @apply flex min-h-[3.75rem] w-full items-center gap-3 px-4 py-2 text-left text-ink dense:min-h-11;
   }
@@ -405,6 +409,14 @@ body {
 
   .input {
     @apply block min-h-11 w-full max-w-full min-w-0 rounded-full bg-ivory px-4 py-2.5 text-base text-ink placeholder-muted transition-colors dense:min-h-9 dense:py-1.5 dense:text-sm;
+    /* Set at rest too, or the ring fades in from black. */
+    outline-color: var(--muted);
+  }
+  /* Thin and grey: a thick coloured outline looks like Android's. */
+  .input:focus-visible {
+    outline: 2px solid var(--muted);
+    outline-offset: -2px;
+    caret-color: var(--accent);
   }
   .chip {
     @apply inline-flex items-center rounded-full bg-ivory px-2.5 py-1 text-xs font-medium text-body;
@@ -459,7 +471,7 @@ body {
     box-shadow: var(--glass-edge), 0 12px 40px rgb(0 0 0 / 0.22);
   }
   .menu-item {
-    @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-base text-ink transition-colors hover:bg-ivory dense:min-h-9 dense:text-sm;
+    @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-base text-ink transition-colors hover:bg-ivory disabled:cursor-default disabled:bg-transparent disabled:opacity-30 dense:min-h-9 dense:text-sm;
   }
   .menu-line {
     @apply mx-3 my-1.5;
@@ -1177,6 +1189,11 @@ main:has([data-page-header]) > .account-spare {
 html:has(.score-dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
+}
+/* The backdrop can't cover the empty scrollbar gutter, so it takes the same 26% dim.
+   On dark the gutter is already black. */
+:root:not([data-theme="dark"]):has(.score-dialog[open]) {
+  background: color-mix(in srgb, var(--paper) 74%, black);
 }
 .score-dialog {
   position: fixed;
