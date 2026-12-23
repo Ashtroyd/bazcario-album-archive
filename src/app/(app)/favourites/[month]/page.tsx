@@ -38,7 +38,7 @@ export default async function FavouritesMonthPage({
   const picks = await getMonthlyFavorites(supabase, user.id, month);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl lg:mx-0 space-y-6">
       <PageHeader title={formatMonthLabel(month)} subtitle="Up to 5 favourite songs. Friends can see your list." back={{ href: "/favourites", label: "Monthly Favourites" }} />
 
       <MonthlyFavoritesMonthChooser

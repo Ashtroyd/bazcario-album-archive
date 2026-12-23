@@ -63,7 +63,7 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
   }));
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:mx-0">
       <ListEditor
         isOwner={isOwner}
         list={{ id: list.id, title: list.title, description: list.description, ranked: list.ranked }}

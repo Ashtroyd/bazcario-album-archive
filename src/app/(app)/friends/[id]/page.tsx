@@ -148,15 +148,13 @@ export default async function FriendProfilePage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <PageHeader back={{ href: "/friends", label: "Friends" }} />
-        <div className="-mt-9 flex flex-col items-center px-12 text-center">
-          <Avatar url={profile.avatar_url} name={profile.display_name} size={96} />
-          <h1 className="mt-3 max-w-full page-title wrap-anywhere">{name}</h1>
-          <p className="text-sm text-muted">
-            {rated.length} {rated.length === 1 ? "album" : "albums"}{avg != null ? `, ${albumScore(avg)} on average` : ""}
-          </p>
-        </div>
+      <PageHeader back={{ href: "/friends", label: "Friends" }} barTitle={name} />
+      <div className="-mt-11 flex flex-col items-center px-12 text-center">
+        <Avatar url={profile.avatar_url} name={profile.display_name} size={96} />
+        <h1 className="mt-3 max-w-full page-title wrap-anywhere">{name}</h1>
+        <p className="text-sm text-muted">
+          {rated.length} {rated.length === 1 ? "album" : "albums"}{avg != null ? `, ${albumScore(avg)} on average` : ""}
+        </p>
       </div>
 
       {listening || (areFriends && (taste.matchPct != null || sharedAlbums.length > 0)) ? (

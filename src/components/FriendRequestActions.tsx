@@ -6,7 +6,7 @@ import { acceptFriend, removeFriend } from "@/app/actions/friends";
 
 export function FriendRequestActions({ requestId }: { requestId: string }) {
   const router = useRouter();
-  const [state, setState] = useState<"ready" | "ignored" | "accepted">("ready");
+  const [state, setState] = useState<"ready" | "declined" | "accepted">("ready");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const timerRef = useRef<number | null>(null);
@@ -31,9 +31,9 @@ export function FriendRequestActions({ requestId }: { requestId: string }) {
     });
   }
 
-  function ignore() {
+  function decline() {
     setError(null);
-    setState("ignored");
+    setState("declined");
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       void (async () => {
@@ -61,10 +61,10 @@ export function FriendRequestActions({ requestId }: { requestId: string }) {
     return <span role="status" aria-live="polite" className="text-sm font-medium text-muted">{pending ? "Accepting…" : "Accepted"}</span>;
   }
 
-  if (state === "ignored") {
+  if (state === "declined") {
     return (
       <div className="flex items-center gap-2 text-sm text-muted">
-        <span role="status" aria-live="polite">Ignored</span>
+        <span role="status" aria-live="polite">Request declined</span>
         <button type="button" onClick={undo} className="btn btn-ghost px-3">Undo</button>
       </div>
     );
@@ -72,8 +72,8 @@ export function FriendRequestActions({ requestId }: { requestId: string }) {
 
   return (
     <div className="ml-auto">
-      <div className="flex shrink-0 justify-end gap-1">
-        <button type="button" onClick={ignore} disabled={pending} className="btn btn-ghost px-3">Ignore</button>
+      <div className="flex flex-wrap justify-end gap-1">
+        <button type="button" onClick={decline} disabled={pending} className="btn btn-ghost px-3">Decline</button>
         <button type="button" onClick={accept} disabled={pending} className="btn btn-primary">Accept</button>
       </div>
       {error ? <p role="status" aria-live="polite" className="mt-1 text-xs text-danger">{error}</p> : null}

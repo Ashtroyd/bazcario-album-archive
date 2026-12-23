@@ -116,10 +116,10 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
       style={{ bottom: "var(--tabbar-bottom)" }}
     >
       <div className="mx-auto flex max-w-md items-center gap-2.5">
-        <nav aria-label="Main" className="glass pointer-events-auto min-w-0 flex-1 rounded-full p-1">
+        <nav aria-label="Main" className="glass pointer-events-auto min-w-0 flex-1 rounded-full p-[4px]">
           <div
             ref={containerRef}
-            className="relative flex h-[3.375rem] touch-none items-stretch"
+            className="relative flex h-[calc(var(--tabbar-size)-8px)] touch-none items-stretch"
             onPointerMove={handlePointerMove}
             onPointerUp={(e) => endDrag(true, e.timeStamp)}
             onPointerCancel={(e) => endDrag(false, e.timeStamp)}
@@ -147,7 +147,7 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
                   if (e.timeStamp - liftedAt.current > 500) go(href);
                 }}
                 className={cn(
-                  "relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] leading-[1.2] font-semibold text-ink transition-colors select-none [-webkit-touch-callout:none]",
+                  "relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[min(0.6875rem,13px)] leading-[1.2] font-semibold text-ink transition-colors select-none [-webkit-touch-callout:none]",
                   lit === href && !dragRect && "bg-ivory",
                 )}
               >
@@ -165,7 +165,7 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
           data-tour="add-album"
           aria-label="Add album"
           aria-current={pathname === "/album/new" ? "page" : undefined}
-          className="pointer-events-auto grid size-[3.875rem] shrink-0 place-items-center rounded-full bg-accent-strong text-on-accent transition active:scale-[0.96]"
+          className="pointer-events-auto grid size-(--tabbar-size) shrink-0 place-items-center rounded-full bg-accent-strong text-on-accent transition active:scale-[0.96]"
           style={{ boxShadow: "var(--shadow-float)" }}
         >
           <IconPlus size={27} />

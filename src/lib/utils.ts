@@ -31,7 +31,7 @@ export function formatDate(d: string | null | undefined): string {
   if (!d) return "—";
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return d;
-  return dt.toLocaleDateString(undefined, {
+  return dt.toLocaleDateString("en-GB", {
     year: "numeric",
     month: "short",
     day: "numeric",

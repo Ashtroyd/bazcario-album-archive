@@ -65,7 +65,7 @@ export async function GET(
             {overall != null ? <div style={{ fontSize: 150, lineHeight: 1, letterSpacing: "-0.01em" }}>{scoreText}</div> : null}
             <div style={{ fontSize: 32, color: muted }}>{word ? `out of 10, ${word.toLowerCase()}` : "Not rated yet"}</div>
           </div>
-          {favName ? <div style={{ display: "block", lineClamp: 1, fontSize: 28, color: muted, marginTop: 22 }}>{`Favorite: ${favName}`}</div> : null}
+          {favName ? <div style={{ display: "block", lineClamp: 1, fontSize: 28, color: muted, marginTop: 22 }}>{`Favourite: ${favName}`}</div> : null}
           <div style={{ fontSize: 24, color: muted, marginTop: 36 }}>Bazcario&apos;s Album Archive</div>
         </div>
       </div>

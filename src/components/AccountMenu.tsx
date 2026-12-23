@@ -16,15 +16,16 @@ export function AccountProvider({ account, children }: { account: Account; child
   return <AccountContext value={account}>{children}</AccountContext>;
 }
 
+/** `sidebar`: already in the sidebar, so left out of the menu there. */
 const LINKS = [
-  { href: "/profile", label: "Profile" },
-  { href: "/stats", label: "Stats" },
-  { href: "/diary", label: "Diary" },
-  { href: "/lists", label: "Lists" },
-  { href: "/charts", label: "Charts" },
-  { href: "/favourites", label: "Monthly Favourites" },
-  { href: "/recap", label: "Recap" },
-  { href: "/profile#spotify-extension", label: "Spotify Extension" },
+  { href: "/profile", label: "Profile", sidebar: false },
+  { href: "/stats", label: "Stats", sidebar: true },
+  { href: "/diary", label: "Diary", sidebar: true },
+  { href: "/lists", label: "Lists", sidebar: true },
+  { href: "/charts", label: "Charts", sidebar: true },
+  { href: "/favourites", label: "Monthly Favourites", sidebar: true },
+  { href: "/recap", label: "Recap", sidebar: true },
+  { href: "/profile#spotify-extension", label: "Spotify Extension", sidebar: false },
 ];
 
 /**
@@ -76,18 +77,19 @@ export function AccountMenu({ variant = "button", className }: { variant?: "butt
       <button
         ref={triggerRef}
         type="button"
-        aria-label={sidebar ? `${name}, account menu` : "Open account menu"}
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
         className={
           sidebar
             ? "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[0.625rem] px-2 text-left text-sm font-semibold text-ink transition-colors hover:bg-ivory"
-            : "grid size-11 cursor-pointer place-items-center rounded-full"
+            : "grid size-(--bar-row) cursor-pointer place-items-center rounded-full"
         }
       >
-        <Avatar url={account.avatar_url} name={account.display_name} size={sidebar ? 28 : 38} />
-        {sidebar ? <span className="min-w-0 truncate">{name}</span> : null}
+        {/* The words are the button's name, so what you see and what's read out agree. */}
+        <span aria-hidden><Avatar url={account.avatar_url} name={account.display_name} size={sidebar ? 28 : 38} /></span>
+        <span className={sidebar ? "min-w-0 truncate" : "sr-only"}>{name}</span>
+        <span className="sr-only">, account menu</span>
       </button>
 
       {open ? (
@@ -104,7 +106,7 @@ export function AccountMenu({ variant = "button", className }: { variant?: "butt
           )}
         >
           <p className="truncate px-3 pt-2 pb-1 text-xs font-medium text-muted">{name}</p>
-          {LINKS.map((link) => (
+          {LINKS.filter((link) => !(sidebar && link.sidebar)).map((link) => (
             <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="menu-item">
               {link.label}
             </Link>

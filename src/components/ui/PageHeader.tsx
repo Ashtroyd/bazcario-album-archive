@@ -1,55 +1,54 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
+import { BackButton } from "@/components/album/BackButton";
 import { IconChevronLeft } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { PageBar } from "@/components/ui/PageBar";
 
 /**
  * The top of every page: a large title, with the way back, the page's buttons and
- * (on phones) the account button around it.
+ * (on phones) the account button around it. On phones that row of buttons stays at the
+ * top as you scroll, and the title joins it, small. Must be a direct child of the page.
  *
  *   <PageHeader title="Library" actions={<button className="btn-round" aria-label="Search">…</button>} />
  *   <PageHeader title="Group Compare" back={{ href: "/album/1", label: "Glass Harbour" }} />
  *
- * - title: the page's h1. Leave it out when the page draws its own, as the album page does.
+ * - title: the page's h1. Leave it out when the page draws its own, and give `barTitle`.
  * - subtitle: one quiet line under the title.
  * - back: deeper pages only. A round button, top left; `label` names where it goes.
- * - actions: up to two `btn-round`, or one `btn`. Wider controls go in their own row below.
+ * - phoneBack: for pages the sidebar has but the tab bar doesn't. Goes to the page you
+ *   came from, or to this address; below 1024px only.
+ * - actions: one `btn-round` beside the title; with a `back`, two, or one `btn`.
  * - account: the account button, phones only. On unless there's a `back`.
  */
-export function PageHeader({ title, subtitle, back, actions, account = !back, className }: {
+export function PageHeader({ title, barTitle = title, subtitle, back, phoneBack, actions, account = !back }: {
   title?: ReactNode;
+  barTitle?: ReactNode;
   subtitle?: ReactNode;
   back?: { href: string; label: string };
+  phoneBack?: string;
   actions?: ReactNode;
   account?: boolean;
-  className?: string;
 }) {
-  const buttons = actions || account ? (
-    <div className="flex shrink-0 items-center gap-2.5">
-      {actions}
-      {account ? <AccountMenu className="lg:hidden" /> : null}
-    </div>
-  ) : null;
-  const words = title ? (
-    <div className="min-w-0 flex-1">
-      <h1 className="page-title">{title}</h1>
-      {subtitle ? <p className="text-sm text-muted">{subtitle}</p> : null}
-    </div>
-  ) : null;
-
+  const buttons = Number(Boolean(actions)) + Number(account);
   return (
-    // relative z-20: an open account menu sits above the page below.
-    <header data-page-header className={cn("relative z-20", className)}>
-      {back ? (
-        <div className={cn("flex min-h-11 items-center justify-between gap-3", title != null && "mb-3")}>
+    <>
+      <PageBar
+        title={barTitle}
+        ownRow={back ? "always" : phoneBack ? "phone" : undefined}
+        back={back ? (
           <Link href={back.href} aria-label={`Back to ${back.label}`} title={`Back to ${back.label}`} className="btn-round">
             <IconChevronLeft size={22} />
           </Link>
-          {buttons}
-        </div>
-      ) : null}
-      {back ? words : <div className="flex min-h-11 items-start justify-between gap-3">{words}{buttons}</div>}
-    </header>
+        ) : phoneBack ? <span className="flex lg:hidden"><BackButton href={phoneBack} /></span> : null}
+        buttons={buttons ? <>{actions}{account ? <AccountMenu className="lg:hidden" /> : null}</> : null}
+      />
+      {title ? (
+        <header data-page-header className="min-w-0">
+          <h1 className="page-title" style={{ "--buttons": buttons } as CSSProperties}>{title}</h1>
+          {subtitle ? <p className="text-sm text-muted">{subtitle}</p> : null}
+        </header>
+      ) : <span data-page-header hidden />}
+    </>
   );
 }

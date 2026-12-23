@@ -47,7 +47,7 @@ export default async function DiaryPage() {
   const relistens = thisYear.filter((l) => l.relisten).length;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 lg:space-y-5">
+    <div className="mx-auto max-w-3xl lg:mx-0 space-y-4 lg:space-y-5">
       <PageHeader title="Diary" subtitle="Every album you log, by date. Log a listen from any album page." />
       <LibraryModeSwitch active="diary" />
 

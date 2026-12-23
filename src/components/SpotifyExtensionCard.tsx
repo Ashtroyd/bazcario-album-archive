@@ -9,7 +9,7 @@ import {
 import type { ExtensionAccessToken } from "@/lib/types";
 
 function shortDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

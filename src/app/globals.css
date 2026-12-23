@@ -36,6 +36,7 @@
   /* Glass is only for controls that float over content. */
   --glass: rgb(255 255 255 / 0.84);
   --glass-solid: #ffffff;
+  --glass-bar: color-mix(in srgb, var(--paper) 88%, transparent);
   --glass-menu: rgb(255 255 255 / 0.94);
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --shadow-soft: 0 0 #0000;
@@ -50,9 +51,13 @@
 
   /* Space at the page's sides, clear of the notch when a phone is on its side. */
   --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  /* A row of round buttons at the top of a page. Stops growing so three still fit with
+     very large text; the icons don't grow either. */
+  --bar-row: min(2.75rem, 52px);
   /* The floating tab bar, and how much room to leave for it. */
   --tabbar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem));
-  --tabbar-space: calc(3.875rem + var(--tabbar-bottom) + 0.75rem);
+  --tabbar-size: min(3.875rem, 72px);
+  --tabbar-space: calc(var(--tabbar-size) + var(--tabbar-bottom) + 0.75rem);
 }
 
 @media (min-width: 40rem) {
@@ -159,6 +164,7 @@ body:has(.sleeve) {
     --line: var(--line-strong);
     --glass: var(--glass-solid);
     --glass-menu: var(--glass-solid);
+    --glass-bar: var(--paper);
   }
 }
 /* Glass goes solid when asked to, or where blur isn't supported. */
@@ -167,6 +173,7 @@ body:has(.sleeve) {
   :root:root:root body {
     --glass: var(--glass-solid);
     --glass-menu: var(--glass-solid);
+    --glass-bar: var(--paper);
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -174,6 +181,7 @@ body:has(.sleeve) {
   :root:root:root body {
     --glass: var(--glass-solid);
     --glass-menu: var(--glass-solid);
+    --glass-bar: var(--paper);
   }
 }
 
@@ -245,9 +253,18 @@ html {
   overflow-x: clip;
   background: var(--paper);
   /* WCAG 2.4.11 Focus Not Obscured: keep focused or linked-to content clear of the
-     status bar and the floating tab bar. */
-  scroll-padding-top: calc(env(safe-area-inset-top) + 1rem);
+     bar at the top and the floating tab bar. */
+  scroll-padding-top: calc(env(safe-area-inset-top) + var(--bar-row) + 1.5rem);
   scroll-padding-bottom: calc(var(--tabbar-space) + 0.75rem);
+}
+
+@media (min-width: 64rem) {
+  html {
+    scroll-padding-top: 1rem;
+  }
+  html:has(.library-bar) {
+    scroll-padding-top: 5rem;
+  }
 }
 
 body {
@@ -358,7 +375,7 @@ body {
   /* Capsule buttons. btn-primary is the page's one main action; btn-outline is the
      grey one beside it; btn-ghost is plain coloured words. */
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-[1.125rem] py-2 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dense:min-h-9 dense:px-4 dense:py-1.5 dense:text-[0.8125rem];
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-[1.125rem] py-2 text-center text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dense:min-h-9 dense:px-4 dense:py-1.5 dense:text-[0.8125rem];
   }
   .btn-lg {
     @apply min-h-[3.125rem] px-6 text-base dense:min-h-11 dense:px-5 dense:text-sm;
@@ -396,14 +413,19 @@ body {
   /* Pick one of two to four. Children are buttons (aria-pressed), links (aria-current)
      or labels around a radio. */
   .segmented {
-    @apply flex h-11 rounded-full bg-ivory p-[3px] dense:h-9;
+    @apply flex h-11 overflow-x-auto rounded-full bg-ivory p-[3px] [scrollbar-width:none] dense:h-9;
   }
+  /* Never narrower than its words: with very large text the row slides instead. */
   .segmented > * {
-    @apply flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors dense:px-4 dense:text-[0.8125rem];
+    @apply flex min-w-max flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors dense:px-4 dense:text-[0.8125rem];
   }
   .segmented > :is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], :has(:checked)) {
     @apply bg-raised font-semibold;
     box-shadow: 0 1px 5px rgb(0 0 0 / 0.16);
+  }
+
+  .segmented > :focus-visible {
+    outline-offset: -3px;
   }
 
   /* A row of pills that scrolls sideways and reaches both edges of the screen. */
@@ -512,17 +534,64 @@ body {
   .sleeve h2 {
     @apply section-title;
   }
+  /* Back, the actions and, further down, the album's name. It takes no room, so at rest the
+     buttons sit either side of the cover. */
+  .sleeve-bar {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + 0.75rem);
+    z-index: 20;
+    height: 0;
+    margin-block: 0 !important;
+    pointer-events: none;
+  }
+  .sleeve-bar > div > * {
+    position: relative;
+    pointer-events: auto;
+  }
+  /* The page fades out under the name. */
+  .sleeve-bar::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * env(safe-area-inset-top) - 0.75rem);
+    right: calc(-1 * var(--gutter));
+    left: calc(-1 * var(--gutter));
+    height: calc(env(safe-area-inset-top) + 5rem);
+    background: linear-gradient(to bottom, var(--paper) 62%, transparent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .sleeve-bar[data-passed]::before {
+    opacity: 1;
+  }
+  .sleeve-bar .sleeve-bar-name {
+    @apply pointer-events-none absolute inset-x-0 mx-auto truncate text-center text-base font-semibold text-ink transition-opacity duration-200;
+    width: calc(100% - 2 * min(3.75rem, 68px));
+  }
+  /* Buttons grow with the reader's text size, but not into the cover. */
+  .sleeve-bar .btn-round {
+    max-width: 56px;
+    max-height: 56px;
+  }
+  .sleeve-cover {
+    width: min(13.375rem, 100% - 2 * min(3.75rem, 68px));
+  }
+  @media (min-width: 768px) {
+    .sleeve-cover {
+      width: 18.75rem;
+    }
+  }
+  /* The min()s only matter when text is set much larger than usual. */
   .sleeve-title {
-    font-size: clamp(1.625rem, 7.2vw, 2.5rem);
+    font-size: clamp(min(1.625rem, 10.5vw), 7.2vw, 2.5rem);
   }
   .sleeve-title[data-length="medium"] {
-    font-size: clamp(1.5rem, 6.7vw, 2.25rem);
+    font-size: clamp(min(1.5rem, 9.5vw), 6.7vw, 2.25rem);
   }
   .sleeve-title[data-length="long"] {
-    font-size: clamp(1.375rem, 5.8vw, 1.875rem);
+    font-size: clamp(min(1.375rem, 8.5vw), 5.8vw, 1.875rem);
   }
   .sleeve-score {
-    font-size: 2.875rem;
+    font-size: min(2.875rem, 17vw);
     letter-spacing: -0.035em;
   }
 
@@ -591,6 +660,32 @@ body {
       --row-inset: 1.125rem;
       border-top: 0.5px solid var(--line);
     }
+  }
+  .album-panel {
+    container-type: inline-size;
+  }
+}
+html:has(.sleeve-bar) {
+  scroll-padding-top: calc(env(safe-area-inset-top) + 4.5rem);
+}
+/* Very large text on a phone: names wrap, and the small friends' scale goes. */
+@container (width < 15rem) {
+  .album-row.album-row {
+    column-gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .album-row > .album-strip,
+  .album-strip-key {
+    display: none;
+  }
+  .album-row > :nth-child(2) {
+    flex-wrap: wrap;
+    grid-column: auto;
+  }
+  .album-row > :nth-child(2) > * {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 
@@ -870,6 +965,139 @@ input[type="radio"] {
   }
 }
 
+/* The top of a page: components/ui/PageBar.tsx. Not in a layer, so it wins over the
+   page's own space-y-*. */
+.page-bar {
+  position: sticky;
+  /* Over the strip that keeps the clock clear, under the tab bar. */
+  z-index: 21;
+  top: 0;
+  grid-template-columns: minmax(auto, 1fr) minmax(0, auto) minmax(auto, 1fr);
+  align-items: center;
+  column-gap: 0.625rem;
+  /* Up to the top of the screen, and back down so the h1 shares its row. */
+  margin-top: calc(-0.75rem - env(safe-area-inset-top));
+  margin-bottom: calc(-0.4rem - var(--bar-row));
+  padding-block: calc(env(safe-area-inset-top) + 0.5rem) 0.5rem;
+  pointer-events: none;
+}
+.page-bar > * {
+  min-height: var(--bar-row);
+}
+.page-bar[data-own-row] {
+  margin-bottom: 0;
+}
+.page-bar :is(a, button, .menu),
+.page-bar[data-glass] {
+  pointer-events: auto;
+}
+.page-bar .btn-round {
+  width: var(--bar-row);
+  height: var(--bar-row);
+}
+.page-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: calc(50% - 50vw);
+  border-bottom: 0.5px solid var(--line);
+  background: var(--glass-bar);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.page-bar-title {
+  align-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: min(1.0625rem, 24px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.page-bar[data-glass]::before,
+.page-bar[data-scrolled] .page-bar-title {
+  opacity: 1;
+}
+/* On the glass bar its buttons are plain grey: no glass on glass. */
+.page-bar[data-glass] .btn-round {
+  background: var(--ivory);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Room for the buttons beside a title. A float, so a title too long for what's left
+   wraps round it or drops below. */
+.page-bar:not([data-own-row]) + header .page-title {
+  overflow-wrap: normal;
+}
+.page-bar:not([data-own-row]) + header .page-title::before {
+  content: "";
+  float: right;
+  width: calc(var(--buttons, 0) * (var(--bar-row) + 0.625rem));
+  height: 2.25rem;
+}
+@media (min-width: 64rem) {
+  .page-bar {
+    position: relative;
+    margin-block: 0 calc(-1 * var(--bar-row));
+    padding-block: 0;
+  }
+  .page-bar[data-own-row="phone"] {
+    margin-bottom: calc(-1 * var(--bar-row));
+  }
+  .page-bar[data-own-row="always"] {
+    margin-bottom: 0.75rem;
+  }
+  .page-bar::before {
+    display: none;
+  }
+  /* Still there, so the buttons keep their columns. */
+  .page-bar-title {
+    visibility: hidden;
+  }
+  .page-bar[data-glass] {
+    pointer-events: none;
+  }
+  .page-bar[data-glass] .btn-round {
+    background: var(--glass);
+    box-shadow: var(--glass-edge), var(--shadow-float);
+  }
+  /* The library's toolbar, edge to edge as in a Mac window. */
+  .library-bar {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    margin-top: -1.5rem;
+    padding-block: 0.875rem;
+  }
+  .library-bar::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    border-bottom: 0.5px solid var(--line);
+    background: var(--glass-bar);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+  }
+  .library-bar .page-title::before {
+    display: none;
+  }
+}
+@media (min-width: 64rem) and (pointer: fine) {
+  .page-bar .btn-round {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
 /* A page with its own header (PageHeader, or data-page-header) has its own account
    button, so the layout's spare one goes. */
 main:has([data-page-header]) > .account-spare {
@@ -921,7 +1149,10 @@ html:has(.score-dialog[open]) {
   max-width: 30rem;
   max-height: calc(100dvh - env(safe-area-inset-top) - 1.25rem);
   margin-inline: auto;
-  padding: 0.5rem 1.375rem 1.375rem;
+  --sheet-top: 0.5rem;
+  --sheet-side: min(1.375rem, 24px);
+  padding: var(--sheet-top) var(--sheet-side) 1.375rem;
+  scroll-padding-block: 4.5rem 1rem;
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -939,6 +1170,31 @@ html:has(.score-dialog[open]) {
     translate: 0 calc(100% + 2rem);
   }
 }
+/* Close and Clear stay in view when the sheet scrolls. */
+.score-head {
+  position: sticky;
+  /* Sticking starts inside the sheet's padding; this takes it to the edge. */
+  top: calc(-1 * var(--sheet-top));
+  z-index: 2;
+  margin: calc(-1 * var(--sheet-top)) calc(-1 * var(--sheet-side)) 0;
+  padding: var(--sheet-top) var(--sheet-side) 0.25rem;
+  background: var(--surface);
+}
+.score-close {
+  display: grid;
+  width: min(2.75rem, 56px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--ink);
+  cursor: pointer;
+}
+@media (min-width: 64rem) and (pointer: fine) {
+  .score-close {
+    width: 2.25rem;
+  }
+}
 /* Computers: a compact panel in the middle. */
 @media (min-width: 64rem) {
   .score-sheet {
@@ -946,7 +1202,9 @@ html:has(.score-dialog[open]) {
     bottom: auto;
     max-width: 26.5rem;
     max-height: calc(100dvh - 3rem);
-    padding: 1.25rem 1.5rem 1.5rem;
+    --sheet-top: 1.25rem;
+    --sheet-side: 1.5rem;
+    padding-bottom: 1.5rem;
     border-radius: 1.875rem;
     box-shadow: 0 24px 80px rgb(0 0 0 / 0.32);
     opacity: 0;
@@ -977,21 +1235,21 @@ html:has(.score-dialog[open]) {
   min-width: 0;
   flex: 1;
   text-align: center;
-  font-size: clamp(4rem, 21.5vw, 5.25rem);
+  font-size: clamp(min(4rem, 21.5vw), 21.5vw, 5.25rem);
   line-height: 1;
   font-weight: 700;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
 .score-number[data-long] {
-  font-size: clamp(3.25rem, 17vw, 4.25rem);
+  font-size: clamp(min(3.25rem, 17vw), 17vw, 4.25rem);
   line-height: 1.235;
 }
 .score-step {
   display: grid;
   flex: none;
-  width: 3rem;
-  height: 3rem;
+  width: min(3rem, 56px);
+  height: min(3rem, 56px);
   place-items: center;
   border-radius: 999px;
   background: var(--ivory);
@@ -999,8 +1257,9 @@ html:has(.score-dialog[open]) {
   cursor: pointer;
   touch-action: manipulation;
 }
-.score-step:disabled {
+.score-step[aria-disabled="true"] {
   opacity: 0.4;
+  cursor: default;
 }
 /* The focus ring goes round the thumb, not the whole track. */
 .score-slider:focus-visible {

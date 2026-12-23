@@ -105,7 +105,7 @@ export default async function GroupComparePage({
   const hrefWith = (ids: string[]) => `/album/${id}/group?with=${ids.join(",")}`;
 
   return (
-    <Sleeve colors={album.cover_colors as CoverColors | null} back={`/album/${id}`} className="mx-auto max-w-5xl space-y-7">
+    <Sleeve colors={album.cover_colors as CoverColors | null} back={`/album/${id}`} title="Group Compare" className="mx-auto max-w-5xl space-y-7">
       <CompareHeading cover={album.cover_image_url} title="Group Compare" album={album.title} detail={album.artist} />
 
       {candidates.length === 0 ? (

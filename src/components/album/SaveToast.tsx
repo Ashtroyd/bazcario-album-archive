@@ -18,8 +18,8 @@ export function SaveToast({ toast, onDismiss }: { toast: Toast; onDismiss: () =>
         <button
           type="button"
           onClick={() => {
-            onDismiss();
             toast.undo();
+            onDismiss();
           }}
           className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-sm font-semibold underline underline-offset-4"
         >

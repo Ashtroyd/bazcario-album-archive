@@ -24,7 +24,8 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
       className="dashboard-hero flex h-full flex-col justify-between gap-4 rounded-hero p-4.5 sm:p-5"
       style={{ background: bg, color: text }}
     >
-      <div className="flex items-center gap-4 sm:gap-5">
+      {/* Very large text wraps under the cover. */}
+      <div className="flex flex-wrap items-center gap-4 sm:gap-5">
         <CoverImage
           sizes={COVER_SIZES.compact}
           url={album.cover_image_url}
@@ -32,7 +33,7 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
           priority
           className="aspect-square w-28 shrink-0 sm:w-40"
         />
-        <div className="min-w-0">
+        <div className="min-w-[min(100%,9rem)] flex-1">
           <p className="text-sm" style={{ color: muted }}>Continue Scoring</p>
           <h2
             id="continue-album"
@@ -67,7 +68,7 @@ export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
         </p>
       </div>
 
-      <div className="flex gap-2.5">
+      <div className="flex flex-wrap gap-2.5">
         <Link
           href={`/album/${album.id}${nextTrack ? `#track-${nextTrack.id}` : ""}`}
           className="btn min-h-[3.125rem]! flex-1 text-base! hover:opacity-90"

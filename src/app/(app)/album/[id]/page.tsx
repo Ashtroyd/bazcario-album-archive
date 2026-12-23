@@ -44,6 +44,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
     <Sleeve
       colors={album.cover_colors}
       back="/albums"
+      title={album.title}
       actions={<AlbumActionsMenu albumId={album.id} title={album.title} isOwner={isOwner} />}
       className="space-y-8 md:space-y-10"
     >
@@ -62,7 +63,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
           <RatingMetaForm albumId={album.id} tracks={tracks} rating={myRating} />
         </section>
         <section id="listens" className="min-w-0 space-y-2.5">
-          <div className="flex items-baseline justify-between gap-3 px-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
             <h2>Your Listens{listens.length > 0 ? ` (${listens.length})` : ""}</h2>
             <Link href="/diary" className="see-all">Open Diary</Link>
           </div>

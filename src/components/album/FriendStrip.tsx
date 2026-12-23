@@ -1,4 +1,4 @@
-/** Your score (bar) among your friends' (rings) on one small scale. Decorative: the row's label has the numbers. */
+/** Your score (bar) among your friends' (rings) on one small scale. Decorative: the row's hidden text has the numbers. */
 export function FriendStrip({ mine, theirs, from }: { mine: number | null; theirs: number[]; from: number }) {
   const at = (score: number) => `${(Math.max(0, score - from) / (10 - from)) * 100}%`;
   return (

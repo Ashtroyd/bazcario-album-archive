@@ -9,6 +9,8 @@ import { stepScore, typeScore } from "@/lib/scoreDraft";
 import { cn, formatDate } from "@/lib/utils";
 import { TrackExtras } from "./TrackExtras";
 import type { SheetTrack, TrackEntry, Viewer } from "./types";
+import { useBackToClose } from "./useBackToClose";
+import { useSliderPress } from "./useSliderPress";
 
 export type ScoreChange = Partial<TrackEntry>;
 
@@ -29,7 +31,7 @@ const blank = (key: number): Draft => ({ key, score: null, typed: "", notes: nul
  * Scoring one track: a sheet from the bottom on phones, a panel in the middle on
  * computers. Nothing is saved until Save Score, Enter, or closing the sheet.
  */
-export function ScoreSheet({ open, openKey, track, total, entry, friends, revealed, showAnyway, onShowAnyway, hasNext, onSave, onSaveAndMove, onNext, onClose, onClear, onDetails, viewer, revalidate, children }: {
+export function ScoreSheet({ open, openKey, track, total, entry, friends, revealed, onShowAnyway, hasNext, onSave, onSaveAndMove, onNext, onClose, onClear, onDetails, viewer, revalidate, children }: {
   open: boolean;
   /** Changes each time a track opens, which starts the sheet afresh. */
   openKey: number;
@@ -39,11 +41,12 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
   friends: AlbumFriend[];
   /** False while friends' scores for this track are kept back. */
   revealed: boolean;
-  showAnyway: boolean;
+  /** Shows or hides them for this track alone. */
   onShowAnyway: () => void;
   /** False on the last track, where the button says Done. */
   hasNext: boolean;
-  onSave: (change: ScoreChange) => void;
+  /** Answers true once the server has it. */
+  onSave: (change: ScoreChange) => Promise<boolean>;
   /** Enter: save, then straight to the next track. */
   onSaveAndMove: (change: ScoreChange) => void;
   onNext: () => void;
@@ -61,6 +64,8 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
   const slider = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const drag = useRef<number | null>(null);
+  /** When a score was last saved here: a double tap mustn't also press what replaces Save Score. */
+  const savedAt = useRef(-Infinity);
   const [draft, setDraft] = useState(() => blank(openKey));
   if (draft.key !== openKey) setDraft(blank(openKey));
   const update = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
@@ -92,17 +97,28 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
     if (value != null && draft.notes != null && draft.notes.trim() !== entry.notes) change.notes = draft.notes.trim();
     return change;
   }
-  const close = () => open && onClose(unsaved());
+  function close() {
+    if (open) onClose(unsaved());
+  }
+  useBackToClose(open, close);
+  const press = useSliderPress({ score: draft.score, typed: draft.typed }, update);
   const step = (direction: 1 | -1) =>
     setDraft((d) => {
       const score = stepScore(d.score ?? entry.rating, direction);
       return { ...d, score, typed: "", said: trackScore(score) };
     });
 
-  function save() {
-    onSave(unsaved());
-    update({ score: null, typed: "", notes: null, said: `Saved ${shown}` });
+  function save(at: number) {
+    savedAt.current = at;
+    const saving = `Saving ${shown}`;
+    onSave(unsaved()).then((ok) => {
+      // Unless another track, or something newer to say, has come up since. A failure has its own message.
+      setDraft((d) => (d.key === openKey && d.said === saving ? { ...d, said: ok ? `Saved ${shown}` : "" } : d));
+    });
+    update({ score: null, typed: "", notes: null, said: saving });
   }
+  /** Next, unless this press is the second half of a double one that saved. */
+  const next = (at: number) => at - savedAt.current > 400 && onNext();
 
   function onKeyDown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
@@ -111,16 +127,18 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
     if (e.key === "Enter") {
       if (e.repeat || target === main.current || (!onSlider && target.closest("button") && draft.typed === "")) return;
       e.preventDefault();
-      if (dirty) onSaveAndMove(unsaved());
-      else onNext();
+      if (dirty) {
+        savedAt.current = e.timeStamp;
+        onSaveAndMove(unsaved());
+      } else next(e.timeStamp);
     } else if (onSlider && /^Arrow/.test(e.key)) {
       e.preventDefault();
       step(e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : -1);
     } else {
-      const next = typeScore(draft.typed, e.key);
-      if (!next) return;
+      const typed = typeScore(draft.typed, e.key);
+      if (!typed) return;
       e.preventDefault();
-      update({ ...next, said: next.score == null ? "" : trackScore(next.score) });
+      update({ ...typed, said: typed.score == null ? "" : trackScore(typed.score) });
     }
   }
 
@@ -160,13 +178,13 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
       onKeyDown={onKeyDown}
     >
       <div ref={sheet} className="sheet score-sheet">
-        <div className="touch-none lg:touch-auto" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+        <div className="score-head touch-none lg:touch-auto" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           <span aria-hidden="true" className="mx-auto block h-[5px] w-9 rounded-full bg-muted opacity-50 lg:hidden" />
-          <div className="mt-1.5 -mr-2 -ml-1 grid grid-cols-[1fr_auto_1fr] items-center lg:mt-0">
-            <button type="button" onClick={close} aria-label="Close" className="grid size-11 cursor-pointer place-items-center rounded-full bg-ivory text-ink dense:size-9">
+          <div className="mt-1.5 -mr-2 -ml-1 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center lg:mt-0">
+            <button type="button" onClick={close} aria-label="Close" className="score-close">
               <IconX size={20} />
             </button>
-            <span className="text-sm text-muted tabular-nums">Track {track.order} of {total}</span>
+            <span className="text-center text-sm text-balance text-muted tabular-nums">Track {track.order} of {total}</span>
             {entry.rating == null ? (
               <button type="button" onClick={onNext} className="min-h-11 cursor-pointer justify-self-end rounded-full px-3 text-base text-accent-ink dense:min-h-9 dense:text-sm">
                 Skip
@@ -177,7 +195,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
                 aria-label="Clear Score"
                 onClick={() => {
                   onClear();
-                  update({ score: null, typed: "", notes: null, said: "Score cleared" });
+                  update({ score: null, typed: "", notes: null, said: "" });
                   slider.current?.focus({ preventScroll: true });
                 }}
                 className="min-h-11 cursor-pointer justify-self-end rounded-full px-3 text-base text-accent-ink dense:min-h-9 dense:text-sm"
@@ -188,14 +206,14 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
           </div>
         </div>
 
-        <h2 className="mt-3 text-center text-3xl leading-[1.15] font-bold tracking-[-0.025em] text-balance break-words text-ink">{track.name}</h2>
+        <h2 className="mt-2 text-center text-3xl leading-[1.15] font-bold tracking-[-0.025em] text-balance break-words text-ink">{track.name}</h2>
 
         <div className="mt-4 mb-3 flex items-center justify-center gap-2">
-          <button type="button" onClick={() => step(-1)} disabled={value === 0} aria-label="Lower by a tenth" className="score-step">
-            <span aria-hidden="true" className="h-[2.4px] w-4 rounded-full bg-current" />
+          <button type="button" onClick={() => value !== 0 && step(-1)} aria-disabled={value === 0} aria-label="Lower by a tenth" className="score-step">
+            <span aria-hidden="true" className="h-[2.4px] w-[15px] rounded-full bg-current" />
           </button>
           <span aria-hidden="true" data-long={shown.length > 3 || undefined} className={cn("score-number", value == null ? "text-muted" : "text-ink")}>{shown}</span>
-          <button type="button" onClick={() => step(1)} disabled={value === 10} aria-label="Raise by a tenth" className="score-step">
+          <button type="button" onClick={() => value !== 10 && step(1)} aria-disabled={value === 10} aria-label="Raise by a tenth" className="score-step">
             <IconPlus size={22} />
           </button>
         </div>
@@ -210,16 +228,22 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
           value={value ?? 5}
           aria-label={`Score for ${track.name}`}
           aria-valuetext={value == null ? "Not scored" : `${trackScore(value)} out of 10`}
-          onChange={(e) => update({ score: Math.round(Number(e.target.value) * 10) / 10, typed: "" })}
-          // A tap on the thumb where it rests, at 5, doesn't count as a change.
-          onPointerUp={(e) => value == null && update({ score: Number(e.currentTarget.value), typed: "" })}
+          {...press.handlers}
+          onChange={(e) => !press.isScrolling() && update({ score: Math.round(Number(e.target.value) * 10) / 10, typed: "" })}
+          onPointerUp={(e) => {
+            const ended = press.release(e);
+            if (!ended) return;
+            // A tap on the thumb where it rests, at 5, scores a blank track but fires no change.
+            if (value == null) update({ score: Number(e.currentTarget.value), typed: "" });
+            else if (!ended.moved) update(ended.from);
+          }}
           style={{ "--fill": `${(value ?? 0) * 10}%` } as React.CSSProperties}
-          className="slider score-slider"
+          className="slider score-slider touch-pan-y"
         />
         <div aria-hidden="true" className="flex justify-between px-1 text-xs text-muted tabular-nums"><span>0</span><span>5</span><span>10</span></div>
 
         {heard.length > 0 ? (
-          <div className="mt-4 flex min-h-[5.25rem] items-center rounded-3xl bg-ivory px-4 py-3">
+          <div className="mt-4 flex min-h-[5.25rem] flex-wrap items-center rounded-3xl bg-ivory px-4 py-3">
             {revealed ? (
               <ul aria-label="Friends’ scores" className="flex flex-1 flex-wrap items-center justify-around gap-x-3 gap-y-2 text-center">
                 {heard.map((f) => (
@@ -230,17 +254,18 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
                 ))}
               </ul>
             ) : (
-              <>
-                <IconLock size={24} className="mr-3.5 shrink-0 text-muted" />
+              // Wide enough for the words, or the button goes underneath.
+              <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-3.5">
+                <IconLock size={24} className="shrink-0 text-muted" />
                 <p className="min-w-0 flex-1 text-sm text-muted">
                   <span className="block text-base font-semibold text-ink">{heard.length === 1 ? heard[0].name : `${heard.length} friends`} scored this</span>
                   Save your score to see {heard.length === 1 ? "it" : "theirs"}.
                 </p>
-              </>
+              </div>
             )}
             {entry.rating == null ? (
-              <button type="button" onClick={onShowAnyway} className="-mr-2 min-h-11 shrink-0 cursor-pointer rounded-full px-2 text-sm text-accent-ink">
-                {showAnyway ? "Hide" : <>Show<br />Anyway</>}
+              <button type="button" onClick={onShowAnyway} className="-mr-2 ml-auto min-h-11 shrink-0 cursor-pointer rounded-full px-2 text-sm text-accent-ink">
+                {revealed ? "Hide" : <>Show<br />Anyway</>}
               </button>
             ) : null}
           </div>
@@ -256,7 +281,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
           ref={main}
           type="button"
           disabled={value == null}
-          onClick={() => (dirty ? save() : onNext())}
+          onClick={(e) => (dirty ? save(e.timeStamp) : next(e.timeStamp))}
           className="btn btn-primary btn-lg mt-5 w-full"
         >
           {value == null || dirty ? "Save Score" : hasNext ? "Next Track" : "Done"}

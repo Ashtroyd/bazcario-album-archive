@@ -17,7 +17,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const { data: { user } } = await supabase.auth.getUser();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl lg:mx-0 space-y-5">
       <PageHeader title="Activity" />
       <ActivityTabs active={active} />
 

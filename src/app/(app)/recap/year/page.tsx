@@ -221,7 +221,7 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
 function Header({ heading, years, active }: { heading: string; years: number[]; active: string }) {
   const options = [...years.map((y) => ({ label: String(y), href: `/recap/year?year=${y}` })), { label: "All time", href: "/recap/year?year=all" }];
   return (
-    <div className="space-y-4">
+    <>
       <PageHeader title={heading} back={{ href: "/recap", label: "Monthly Recap" }} />
       {years.length ? (
         <nav aria-label="Recap period" className="pill-row">
@@ -232,7 +232,7 @@ function Header({ heading, years, active }: { heading: string; years: number[]; 
           ))}
         </nav>
       ) : null}
-    </div>
+    </>
   );
 }
 

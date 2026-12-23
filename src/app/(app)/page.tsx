@@ -22,6 +22,7 @@ import {
   monthKey,
   monthParam,
 } from "@/lib/monthlyFavorites";
+import { resumeIndex } from "@/lib/scoreDraft";
 import { getFriendsListening } from "@/lib/now-playing-data";
 import { getMySongRatings } from "@/lib/songRatings";
 import { createClient } from "@/lib/supabase/server";
@@ -94,7 +95,8 @@ export default async function DashboardPage() {
     : null;
 
   const recentItems: DashboardRecentItem[] = [
-    ...myAlbums.map((rating) => ({
+    // Opening an album can save it with nothing scored yet; that isn’t rated.
+    ...myAlbums.filter((rating) => ratedTrackIdsByAlbum.has(rating.album.id)).map((rating) => ({
       id: rating.album.id,
       kind: "Album" as const,
       href: `/album/${rating.album.id}`,
@@ -231,7 +233,8 @@ function buildContinueItem(
 ): ContinueAlbum {
   const ratedIds = ratedTrackIdsByAlbum.get(rating.album.id) ?? new Set<string>();
   const tracks = rating.album.tracks.toSorted((a, b) => a.track_order - b.track_order);
-  const next = tracks.find((track) => !ratedIds.has(track.id)) ?? null;
+  // The same rule as the album page’s own button.
+  const next = tracks[resumeIndex(tracks.map((track) => (ratedIds.has(track.id) ? 1 : null)))] ?? null;
 
   return {
     album: rating.album,

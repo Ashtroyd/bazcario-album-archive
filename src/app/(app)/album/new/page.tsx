@@ -12,8 +12,8 @@ export default async function NewAlbumPage({
   const sp = await searchParams;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="Add Album" subtitle="Search, then check the details. The cover is fetched for you." />
+    <div className="mx-auto max-w-3xl lg:mx-0 space-y-5">
+      <PageHeader phoneBack="/" title="Add Album" subtitle="Search, then check the details. The cover is fetched for you." />
       {sp.error ? <p role="alert" className="notice" data-tone="bad">{sp.error}</p> : null}
       <AddAlbumForm />
     </div>

@@ -16,7 +16,7 @@ export default async function SongsPage() {
   const ratings = await getMySongRatings(supabase, user!.id);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 lg:space-y-5">
+    <div className="mx-auto max-w-3xl lg:mx-0 space-y-4 lg:space-y-5">
       <PageHeader title="Songs" subtitle="Score single songs without changing an album’s average." />
       <LibraryModeSwitch active="songs" />
       <SongRatingsManager ratings={ratings} />

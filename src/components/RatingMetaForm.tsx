@@ -119,7 +119,7 @@ export function RatingMetaForm({
         <div className="hidden sm:block" />
 
         <label className="min-w-0">
-          <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">Favorite Track</span><Status field="favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("favorite_track_id", values, true)} /></span>
+          <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">Favourite Track</span><Status field="favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("favorite_track_id", values, true)} /></span>
           <select
             name="favorite_track_id"
             value={values.favorite_track_id}
@@ -133,7 +133,7 @@ export function RatingMetaForm({
         </label>
 
         <label className="min-w-0">
-          <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">Least Favorite</span><Status field="least_favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("least_favorite_track_id", values, true)} /></span>
+          <span className="mb-1.5 flex items-baseline justify-between gap-2 px-4"><span className="text-xs font-medium text-muted">Least Favourite</span><Status field="least_favorite_track_id" feedback={feedback} onRetry={() => enqueueSave("least_favorite_track_id", values, true)} /></span>
           <select
             name="least_favorite_track_id"
             value={values.least_favorite_track_id}

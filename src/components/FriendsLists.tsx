@@ -117,7 +117,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
               <li key={row.id} className="list-row flex-wrap">
                 <Avatar url={row.requester?.avatar_url} name={row.requester?.display_name} size={44} />
                 <span className="min-w-20 flex-1 font-semibold wrap-anywhere">{row.requester?.display_name ?? row.requester?.email}</span>
-                <span className="flex shrink-0 gap-1">
+                <span className="ml-auto flex flex-wrap justify-end gap-1">
                   <button type="button" onClick={() => scheduleRemoval(row, "Request declined")} disabled={pending} className="btn btn-ghost px-2.5">Decline</button>
                   <button type="button" onClick={() => accept(row)} disabled={pending} className="btn btn-primary">Accept</button>
                 </span>

@@ -26,39 +26,36 @@ export const TrackLine = memo(function TrackLine({ track, entry, friends, averag
   const columns = friends.length <= MAX_COLUMNS;
   const mean = shown.length ? shown.reduce((n, f) => n + f.scores[track.id], 0) / shown.length : null;
   const extra = track.comments.length ? `${track.comments.length} comment${track.comments.length === 1 ? "" : "s"}` : entry.notes ? "note" : "";
-  const label = [
-    `Track ${track.order}, ${track.name}`,
-    entry.rating == null ? "not scored" : `you ${trackScore(entry.rating)}`,
-    ...shown.map((f) => `${f.name} ${trackScore(f.scores[track.id])}`),
-    extra,
-  ].filter(Boolean).join(", ");
 
   return (
     <li id={`track-${track.id}`}>
-      <button type="button" aria-haspopup="dialog" aria-label={label} onClick={() => onOpen(track.id)} className="album-row min-h-[3.25rem] w-full cursor-pointer text-left text-base transition-colors hover:bg-ivory dense:min-h-10 dense:text-sm">
-        <span className="text-sm text-muted tabular-nums dense:text-xs">{track.order}</span>
+      <button type="button" aria-haspopup="dialog" onClick={() => onOpen(track.id)} className="album-row relative min-h-[3.25rem] w-full cursor-pointer text-left text-base transition-colors hover:bg-ivory dense:min-h-10 dense:text-sm">
+        <span className="text-sm text-muted tabular-nums dense:text-xs"><span className="sr-only">Track </span>{track.order}<span className="sr-only">, </span></span>
         <span className={cn("flex min-w-0 items-baseline gap-2", shown.length === 0 && friends.length > 0 && "max-md:col-span-2")}>
           <span className={cn("truncate text-ink", best && "font-semibold")}>{track.name}</span>
-          {extra ? <span className="shrink-0 text-xs text-muted">{extra}</span> : null}
+          <span className="sr-only">, </span>
+          {extra ? <span className="shrink-0 text-xs text-muted">{extra}<span className="sr-only">, </span></span> : null}
         </span>
         <span className={cn("album-strip", shown.length === 0 && "max-md:hidden", columns && "md:hidden")}>
           {shown.length > 0 ? <FriendStrip mine={entry.rating} theirs={shown.map((f) => f.scores[track.id])} from={scaleFrom} /> : null}
         </span>
         <span className={cn("text-right tabular-nums", entry.rating == null ? "text-muted" : "font-bold text-ink")}>
-          {entry.rating == null ? "–" : trackScore(entry.rating)}
+          {entry.rating == null ? <><span aria-hidden="true">–</span><span className="sr-only">not scored</span></> : <><span className="sr-only">you </span>{trackScore(entry.rating)}</>}
+          {/* The columns are only numbers, and phones show dots instead. */}
+          {shown.length > 0 ? <span className="sr-only">{shown.map((f) => `, ${f.name} ${trackScore(f.scores[track.id])}`).join("")}</span> : null}
         </span>
         {columns
           ? friends.map((f) => {
               const theirs = revealed ? f.scores[track.id] : undefined;
               const far = theirs != null && entry.rating != null && Math.abs(theirs - entry.rating) >= 3;
               return (
-                <span key={f.id} className="hidden text-right text-muted tabular-nums md:block">
+                <span key={f.id} aria-hidden="true" className="hidden text-right text-muted tabular-nums md:block">
                   {theirs == null ? "" : <span className={cn(far && "-mr-2 rounded-[0.625rem] bg-ivory px-2 py-1 font-semibold text-ink")}>{trackScore(theirs)}</span>}
                 </span>
               );
             })
           : null}
-        {average ? <span className="hidden text-right text-muted tabular-nums md:block">{mean == null ? "" : albumScore(mean)}</span> : null}
+        {average ? <span aria-hidden="true" className="hidden text-right text-muted tabular-nums md:block">{mean == null ? "" : albumScore(mean)}</span> : null}
       </button>
     </li>
   );

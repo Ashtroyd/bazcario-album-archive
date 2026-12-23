@@ -66,7 +66,7 @@ export default async function StatsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Stats" subtitle="How you rate, worked out from every score you’ve saved." />
+      <PageHeader phoneBack="/" title="Stats" subtitle="How you rate, worked out from every score you’ve saved." />
 
       <dl className="card grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
         {headline.map((s) => (

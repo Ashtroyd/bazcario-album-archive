@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { IconFilter, IconPlus, IconSearch, IconX } from "@/components/icons";
 import { LibraryItem } from "@/components/library/LibraryItem";
@@ -12,6 +12,7 @@ import {
   browseLibrary, hasStatus, inScope, parseQuery, parseView, SCOPES, STATUSES, VIEW_COOKIE,
   type LibraryAlbum, type LibraryScope, type LibraryView,
 } from "@/lib/library";
+import { PageBar } from "@/components/ui/PageBar";
 import { cn } from "@/lib/utils";
 
 const GRID: Record<LibraryView, string> = {
@@ -129,23 +130,41 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      {/* Phones: title and round buttons, then where you are, then whose. Computers: one toolbar, which wraps when it must. */}
-      <header data-page-header className="relative z-20 flex flex-wrap items-center gap-x-2.5 gap-y-3.5 lg:gap-x-3 lg:gap-y-3">
-        <h1 className="page-title mr-auto">Library</h1>
-        <button
-          ref={searchButton}
-          type="button"
-          aria-label="Search"
-          aria-expanded={searchShown}
-          onClick={() => (searchShown ? closeSearch() : setSearching(true))}
-          className="btn-round lg:hidden"
-        >
-          <IconSearch size={21} />
-        </button>
-        <button {...filterButton} className={cn("btn-round lg:hidden", filters > 0 && "text-accent-ink")}>
-          <IconFilter size={21} />
-        </button>
-        <AccountMenu className="lg:hidden" />
+      <PageBar
+        title="Library"
+        className="lg:hidden"
+        buttons={
+          <>
+            <button
+              ref={searchButton}
+              type="button"
+              aria-label="Search"
+              aria-expanded={searchShown}
+              onClick={() => {
+                if (searchShown) return closeSearch();
+                setSearching(true);
+                // The field is under the title, which may have scrolled away.
+                window.scrollTo({ top: 0 });
+              }}
+              className="btn-round"
+            >
+              <IconSearch size={21} />
+            </button>
+            <button {...filterButton} className={cn("btn-round", filters > 0 && "text-accent-ink")}>
+              <IconFilter size={21} />
+            </button>
+            <AccountMenu />
+          </>
+        }
+      />
+      {/* Phones: title, then where you are, then whose. Computers: one toolbar that stays at the top,
+          on two lines below 1280px. */}
+      <header data-page-header className="library-bar flex flex-wrap items-center gap-x-2.5 gap-y-3.5 lg:gap-x-3 lg:gap-y-2.5">
+        {/* Named as in the tab bar, or as in the sidebar. */}
+        <h1 className="page-title w-full lg:mr-auto lg:text-2xl lg:max-xl:w-[calc(100%-10rem)] xl:w-auto" style={{ "--buttons": 3 } as CSSProperties}>
+          <span className="lg:hidden">Library</span>
+          <span className="max-lg:hidden">Albums</span>
+        </h1>
 
         <LibraryModeSwitch active="albums" />
 
@@ -156,7 +175,7 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
           </div>
         ) : null}
 
-        <div role="group" aria-label="Whose albums" className="segmented w-full [&>*]:flex-auto max-lg:[&>*]:px-2 sm:max-lg:max-w-md lg:w-auto">
+        <div role="group" aria-label="Whose albums" className="segmented w-full [&>*]:flex-auto max-lg:[&>*]:px-2 sm:max-lg:max-w-md lg:w-auto lg:max-xl:order-2">
           {SCOPES.map((s) => (
             <button key={s.value} type="button" aria-pressed={scope === s.value} onClick={() => setParams({ scope: s.value === "mine" ? "" : s.value })} className="gap-1.5">
               {s.label} <span className="font-normal tabular-nums opacity-80">{albums.filter((a) => inScope(a, s.value)).length}</span>
@@ -164,8 +183,8 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
           ))}
         </div>
 
-        <div className="hidden items-center gap-3 lg:flex">
-          <div className="glass relative rounded-full">
+        <div className="hidden min-w-0 items-center gap-3 lg:max-xl:contents xl:flex">
+          <div className="glass relative rounded-full lg:max-xl:order-2">
             <select
               aria-label="Sort"
               value={sort}
@@ -175,11 +194,11 @@ export function LibraryBrowser({ albums, initialView }: { albums: LibraryAlbum[]
               <SortOptions scope={scope} />
             </select>
           </div>
-          <button {...filterButton} title="Filter and view" className={cn("btn-round", filters > 0 && "text-accent-ink")}>
+          <button {...filterButton} title="Filter and view" className={cn("btn-round lg:max-xl:order-2", filters > 0 && "text-accent-ink")}>
             <IconFilter size={18} />
           </button>
-          {search({ className: "w-44" })}
-          <Link href="/album/new" className="btn btn-primary">
+          {search({ className: "lg:max-xl:order-2 lg:max-xl:flex-1 xl:w-44" })}
+          <Link href="/album/new" className="btn btn-primary lg:max-xl:order-1">
             <IconPlus size={16} />
             Add Album
           </Link>

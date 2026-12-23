@@ -19,9 +19,9 @@ export function TrackExtras({ track, entry, notes, onNotes, onDetails, viewer, r
         <>
           <fieldset>
             <legend className="label">Would you replay it?</legend>
-            <div className="segmented">
+            <div className="segmented flex-wrap rounded-[1.375rem]!">
               {REPLAY_VALUES.map((value) => (
-                <button key={value} type="button" aria-pressed={entry.replay === value} onClick={() => onDetails({ replay: entry.replay === value ? null : value })} className="px-1!">
+                <button key={value} type="button" aria-pressed={entry.replay === value} onClick={() => onDetails({ replay: entry.replay === value ? null : value })} className="min-w-fit! px-1!">
                   {value}
                 </button>
               ))}

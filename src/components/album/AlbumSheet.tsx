@@ -53,7 +53,10 @@ export function AlbumSheet({
   const [sheet, setSheet] = useState({ open: false, index: 0, key: 0 });
   /** Every track already had a score when this one opened, so Next goes down the list. */
   const [wasComplete, setWasComplete] = useState(complete);
-  const [showAnyway, setShowAnyway] = useState(false);
+  /** Friends' scores before you've scored: all of them or none, apart from the tracks switched one by one. */
+  const [peek, setPeek] = useState<{ all: boolean; except: string[] }>({ all: false, except: [] });
+  const showAnyway = peek.all;
+  const shows = (id: string) => entries[id].rating != null || peek.all !== peek.except.includes(id);
   /** The track the sheet was first opened on; closing on another one moves focus to that row. */
   const openedOn = useRef<string | null>(null);
   const celebrated = useRef(false);
@@ -118,24 +121,25 @@ export function AlbumSheet({
   const close = () => setSheet((s) => ({ ...s, open: false }));
   const moveTo = (id: string | null) => (id ? open(id) : close());
 
+  /** Puts a track back. The Undo button goes away, so focus moves to the open sheet or the track's row. */
+  function undo(before: TrackEntry) {
+    save(track, before);
+    (document.querySelector<HTMLElement>(".score-dialog[open] .score-slider") ?? document.querySelector<HTMLElement>(`#track-${CSS.escape(track.id)} button`))?.focus();
+  }
+
   function closeAndSave(change: ScoreChange) {
     const before: TrackEntry = entries[track.id];
-    save(track, change);
-    if (change.rating != null) notify({ kind: "saved", trackName: track.name, score: trackScore(change.rating), undo: () => save(track, before) });
+    const { rating } = change;
+    save(track, change).then((ok) => {
+      if (ok && rating != null) notify({ kind: "saved", trackName: track.name, score: trackScore(rating), undo: () => undo(before) });
+    });
     close();
   }
 
   function clear() {
     const before: TrackEntry = entries[track.id];
-    save(track, { rating: null, replay: null, notes: "" });
-    notify({
-      kind: "cleared",
-      trackName: track.name,
-      undo: () => {
-        save(track, before);
-        // The Undo button goes away, so focus needs a new place in the open sheet.
-        document.querySelector<HTMLElement>(".score-dialog[open] .score-slider")?.focus();
-      },
+    save(track, { rating: null, replay: null, notes: "" }).then((ok) => {
+      if (ok) notify({ kind: "cleared", trackName: track.name, undo: () => undo(before) });
     });
   }
 
@@ -169,7 +173,7 @@ export function AlbumSheet({
     <>
       <div className="mb-5!">
         <div className="sleeve-top" data-pair={(startedComplete && friendAverage != null) || undefined}>
-          <div className="w-[min(13.375rem,calc(100%-7.5rem))] md:w-75" style={{ gridArea: "cover" }}>
+          <div className="sleeve-cover" style={{ gridArea: "cover" }}>
             <CoverImage
               url={album.cover}
               alt={`Cover of ${album.title}`}
@@ -205,7 +209,7 @@ export function AlbumSheet({
                 id: t.id,
                 name: t.name,
                 score: scores[i],
-                friends: showAnyway || scores[i] != null ? averageScore(friends.map((f) => f.scores[t.id] ?? null)) : null,
+                friends: shows(t.id) ? averageScore(friends.map((f) => f.scores[t.id] ?? null)) : null,
               }))}
               current={sheet.open ? sheet.index : null}
               onPick={(t) => open(t.id)}
@@ -216,7 +220,7 @@ export function AlbumSheet({
           {startedComplete && story ? <p className="mx-auto mt-3 max-w-[60ch] text-center text-sm text-balance text-ink md:order-2 md:text-base">{story}</p> : null}
 
           {startedComplete ? (
-            <div className="mt-4 flex justify-center gap-3">
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
               <a href="#listens" className="btn btn-primary btn-lg whitespace-nowrap max-md:flex-1 max-md:px-3">Log a Listen</a>
               <a href="#notes" className="btn btn-outline btn-lg whitespace-nowrap max-md:flex-1 max-md:px-3">Notes</a>
             </div>
@@ -236,7 +240,7 @@ export function AlbumSheet({
       {tracks.length === 0 ? (
         <p className="text-center text-muted">This album has no tracks yet.</p>
       ) : (
-        <section aria-label="Tracks" className="space-y-3">
+        <section aria-label="Tracks" className="album-panel space-y-3">
           {friends.length > 0 && !complete ? (
             <p className="flex flex-wrap items-center justify-center gap-x-3 px-4 text-center text-sm text-muted">
               <span>
@@ -244,7 +248,7 @@ export function AlbumSheet({
                   ? "Showing friends’ scores."
                   : `${friends.length === 1 ? `${friends[0].name} has` : `${friends.length} friends have`} scored this. You see a track’s scores once you score it.`}
               </span>
-              <button type="button" onClick={() => setShowAnyway((v) => !v)} className="min-h-11 cursor-pointer text-accent-ink hover:underline dense:min-h-9">
+              <button type="button" onClick={() => setPeek({ all: !peek.all, except: [] })} className="min-h-11 cursor-pointer text-accent-ink hover:underline dense:min-h-9">
                 {showAnyway ? "Hide Again" : "Show Anyway"}
               </button>
             </p>
@@ -268,15 +272,15 @@ export function AlbumSheet({
                   friends={friends}
                   average={average}
                   scaleFrom={scaleFrom}
-                  revealed={showAnyway || entries[t.id].rating != null}
+                  revealed={shows(t.id)}
                   best={top != null && entries[t.id].rating === top}
                   onOpen={open}
                 />
               ))}
             </ol>
           </div>
-          {friends.length > 0 && (showAnyway || scored > 0) ? (
-            <p className={cn("px-4 text-xs text-muted", friendColumns && "md:hidden")}>The bar is you and the circles are your friends.</p>
+          {friends.length > 0 && tracks.some((t) => shows(t.id)) ? (
+            <p className={cn("album-strip-key px-4 text-xs text-muted", friendColumns && "md:hidden")}>The bar is you and the circles are your friends.</p>
           ) : null}
 
           {finished && overall != null ? (
@@ -296,18 +300,18 @@ export function AlbumSheet({
 
       {friends.length > 0 ? (
         <section aria-labelledby="friends-title" className="space-y-2.5">
-          <div className="flex items-baseline justify-between gap-4 px-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-1">
             <h2 id="friends-title">Friends</h2>
             {friends.length > 1 ? <Link href={`/album/${album.id}/group`} className="see-all">Compare Everyone</Link> : null}
           </div>
           <ul className="list-group" style={{ "--row-inset": "4rem" } as React.CSSProperties}>
             {friends.map((f) => (
               <li key={f.id}>
-                <Link href={`/album/${album.id}/compare/${f.id}`} className="list-row" aria-label={`Compare with ${f.name}${showFriends && f.overall != null ? `, ${trackScore(Math.round(f.overall * 10) / 10)}` : ""}${f.finished ? "" : ", still scoring"}`}>
+                <Link href={`/album/${album.id}/compare/${f.id}`} className="list-row">
                   <Avatar url={f.avatar} name={f.name} size={36} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-ink">{f.name}</span>
-                    {f.finished ? null : <span className="block text-xs text-muted">Still scoring</span>}
+                    <span className="block font-medium [overflow-wrap:anywhere] text-ink"><span className="sr-only">Compare with </span>{f.name}<span className="sr-only">, </span></span>
+                    {f.finished ? null : <span className="block text-xs text-muted">Still scoring<span className="sr-only">, </span></span>}
                   </span>
                   <span className="text-base font-bold text-ink tabular-nums">{showFriends && f.overall != null ? trackScore(Math.round(f.overall * 10) / 10) : ""}</span>
                   <IconChevronRight size={17} className="shrink-0 text-muted" />
@@ -326,9 +330,10 @@ export function AlbumSheet({
           total={tracks.length}
           entry={entries[track.id]}
           friends={friends}
-          revealed={showAnyway || entries[track.id].rating != null}
-          showAnyway={showAnyway}
-          onShowAnyway={() => setShowAnyway((v) => !v)}
+          revealed={shows(track.id)}
+          onShowAnyway={() =>
+            setPeek(({ all, except }) => ({ all, except: except.includes(track.id) ? except.filter((id) => id !== track.id) : [...except, track.id] }))
+          }
           hasNext={nextId != null}
           onSave={(change) => save(track, change)}
           onSaveAndMove={(change) => {

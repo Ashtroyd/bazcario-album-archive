@@ -39,7 +39,7 @@ export function isEditableMonthKey(
 export function formatMonthLabel(key: string): string {
   const d = new Date(`${key}T00:00:00`);
   if (Number.isNaN(d.getTime())) return key;
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "long" });
+  return d.toLocaleDateString("en-GB", { year: "numeric", month: "long" });
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

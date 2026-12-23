@@ -145,7 +145,7 @@ export default async function ComparePage({
     matchN > 0 ? Math.round(100 * (1 - matchSum / matchN / 10)) : null;
 
   return (
-    <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} className="space-y-7">
+    <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} title={a.title} className="space-y-7">
       <CompareHeading cover={a.cover_image_url} title={a.title} album="Your scores" detail={`next to ${friendName}’s`} />
 
       <div className="mx-auto max-w-4xl space-y-7">

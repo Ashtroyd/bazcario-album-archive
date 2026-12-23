@@ -52,8 +52,8 @@ export function PersonHeader({ name, avatarUrl, avatarName, overall }: {
 export function DetailColumn({ rating, trackName }: { rating: RatingRow | null; trackName: (tid: string | null) => string | null }) {
   const rows = [
     ["First listen", rating?.first_listen_date ? formatDate(rating.first_listen_date) : null],
-    ["Favorite", trackName(rating?.favorite_track_id ?? null)],
-    ["Least favorite", trackName(rating?.least_favorite_track_id ?? null)],
+    ["Favourite", trackName(rating?.favorite_track_id ?? null)],
+    ["Least favourite", trackName(rating?.least_favorite_track_id ?? null)],
     ["Notes", rating?.notes ?? null],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 

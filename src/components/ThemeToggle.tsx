@@ -53,11 +53,6 @@ export function ThemeToggle({
         onClick={toggle}
         className="menu-item"
       >
-        {isDark ? (
-          <IconSun className="size-5 text-muted dense:size-[18px]" />
-        ) : (
-          <IconMoon className="size-5 text-muted dense:size-[18px]" />
-        )}
         {isDark ? "Light Mode" : "Dark Mode"}
       </button>
     );

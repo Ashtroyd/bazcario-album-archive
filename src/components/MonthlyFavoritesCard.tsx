@@ -5,7 +5,8 @@ import type { MonthlyFavorite } from "@/lib/monthlyFavorites";
 export function MonthlyFavoritesCard({ picks }: { picks: MonthlyFavorite[] }) {
   if (picks.length === 0) return null;
   return (
-    <ol className="flex gap-3.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
+    // Nothing in it takes focus, so the strip does: arrow keys can then slide it.
+    <ol tabIndex={0} aria-label="Favourite songs" className="flex gap-3.5 rounded-cover overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
       {picks.map((p) => (
         <li key={p.id} className="w-24 shrink-0">
           <CoverImage url={p.cover_url} alt="" className="aspect-square w-24 rounded-cover" />

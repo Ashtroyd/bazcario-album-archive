@@ -57,8 +57,8 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
   return (
     <div className="space-y-3">
       <form onSubmit={submit} className="card space-y-3" aria-label="Log a listen">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-          <label className="block min-w-0">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <label className="block min-w-0 flex-[1_1_8rem]">
             <span className="label">Date</span>
             <input
               type="date"
@@ -87,7 +87,7 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={pending} className="btn btn-outline">
-            {pending ? "Saving…" : "Log Listen"}
+            {pending ? "Saving…" : "Log a Listen"}
           </button>
           <span role="status" aria-live="polite" className={`min-w-40 flex-1 text-xs ${message && message !== "Logged" && message !== "Removed" ? "text-danger" : "text-muted"}`}>
             {message ?? "Your current score is saved with each listen."}

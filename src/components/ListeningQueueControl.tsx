@@ -23,7 +23,13 @@ export function ListeningQueueControl({ albumId, initialStatus, rated = false, p
   }
   if (rated && progress && !progress.complete) return <p className="text-xs text-muted">Still scoring · {progress.label}</p>;
   if (rated) return <p className="text-xs text-sage">Rated · your score is saved</p>;
-  if (compact) return <div><button type="button" disabled={pending || status !== null} onClick={() => save("want")} className="btn btn-outline">{pending ? "Saving…" : status ? `Saved · ${QUEUE_LABELS[status]}` : "Save for Later"}</button>{error && <p role="status" className="mt-1 text-xs text-danger">{error}</p>}</div>;
+  if (compact) return (
+    <div role="status">
+      {status ? <p className="flex min-h-11 items-center text-sm text-muted dense:min-h-9">In Your Queue</p>
+        : <button type="button" disabled={pending} onClick={() => save("want")} className="btn btn-outline">{pending ? "Saving…" : "Save for Later"}</button>}
+      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+    </div>
+  );
   const choice = (value: QueueStatus) => (
     <button type="button" aria-pressed={status === value} disabled={pending} onClick={() => save(status === value ? null : value)} className="pill">
       {QUEUE_LABELS[value]}

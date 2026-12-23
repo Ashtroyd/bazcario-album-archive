@@ -1,3 +1,4 @@
+import { albumScore } from "@/components/AlbumScore";
 import { Avatar } from "@/components/Avatar";
 import type { GroupRow } from "@/lib/groupCompare";
 import { trackScore } from "@/lib/albumStory";
@@ -49,10 +50,10 @@ export function GroupTable({
               key={r.id}
               className={cn(
                 "border-t-[0.5px] border-line",
-                r.id === highlightId && "bg-accent-soft",
+                r.id === highlightId && "bg-ivory",
               )}
             >
-              <th scope="row" className={cn("sticky left-0 z-10 max-w-44 py-2.5 pr-3 pl-4 text-left font-normal sm:max-w-72", r.id === highlightId ? "bg-accent-soft" : "bg-surface")}>
+              <th scope="row" className={cn("sticky left-0 z-10 max-w-44 bg-surface py-2.5 pr-3 pl-4 text-left font-normal sm:max-w-72", r.id === highlightId && "bg-[linear-gradient(var(--ivory),var(--ivory))]")}>
                 <span className="mr-2 text-xs text-muted tabular-nums">{r.order}</span>
                 <span className="text-ink">{r.name}</span>
               </th>
@@ -62,7 +63,7 @@ export function GroupTable({
                 </td>
               ))}
               <td className={"px-3 py-2 pr-4 text-center font-semibold text-ink tabular-nums"}>
-                {r.average != null ? trackScore(r.average) : <span className="text-muted">–</span>}
+                {r.average != null ? albumScore(r.average) : <span className="text-muted">–</span>}
               </td>
             </tr>
           ))}
@@ -74,11 +75,11 @@ export function GroupTable({
             </th>
             {overall.map((s, i) => (
               <td key={columns[i].id} className={"px-2 py-2 text-center font-semibold text-ink tabular-nums"}>
-                {s != null ? trackScore(s) : <span className="text-muted">–</span>}
+                {s != null ? albumScore(s) : <span className="text-muted">–</span>}
               </td>
             ))}
             <td className={"px-3 py-2 pr-4 text-center font-bold text-ink tabular-nums"}>
-              {groupAverage != null ? trackScore(groupAverage) : "–"}
+              {albumScore(groupAverage)}
             </td>
           </tr>
         </tfoot>

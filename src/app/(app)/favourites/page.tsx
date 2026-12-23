@@ -28,8 +28,8 @@ export default async function FavouritesPage() {
   const pastMonths = months.filter((m) => m !== currentMonth);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title="Monthly Favourites" subtitle="Up to 5 songs a month. Friends can see your list." />
+    <div className="mx-auto max-w-2xl lg:mx-0 space-y-6">
+      <PageHeader phoneBack="/" title="Monthly Favourites" subtitle="Up to 5 songs a month. Friends can see your list." />
 
       <MonthlyFavoritesMonthChooser
         key={currentMonth}

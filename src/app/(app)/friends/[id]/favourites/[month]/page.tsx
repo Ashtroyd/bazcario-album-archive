@@ -61,7 +61,7 @@ export default async function FriendFavouritesMonthPage({
 
   const name = profile.display_name ?? "Friend";
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl lg:mx-0 space-y-6">
       <PageHeader
         title={formatMonthLabel(month)}
         actions={<Avatar url={profile.avatar_url} name={profile.display_name} size={38} />}

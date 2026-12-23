@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSliderPress } from "@/components/album/useSliderPress";
 import { trackScore } from "@/lib/albumStory";
 import { normalizeRatingInput } from "@/lib/ratingInput";
 import { cn } from "@/lib/utils";
@@ -17,16 +18,17 @@ function nudge(score: number | null, by: 1 | -1): number {
 /**
  * Scoring one song: a big number you can type over, minus and plus, and a slider.
  * Blank until you choose. `onScore` gets every change; `settled` is false while a
- * finger is still moving the slider.
+ * finger is still moving the slider, and when a touch that became a scroll puts the old score back.
  */
 export function ScoreDial({ id, label, score, onScore }: {
   id: string;
   label: string;
   score: number | null;
-  onScore: (score: number, settled: boolean) => void;
+  onScore: (score: number | null, settled: boolean) => void;
 }) {
   // What is being typed, until it's left or Enter is pressed.
   const [typed, setTyped] = useState<string | null>(null);
+  const press = useSliderPress(score, (from) => onScore(from, false));
 
   function finishTyping() {
     if (typed == null) return;
@@ -68,9 +70,15 @@ export function ScoreDial({ id, label, score, onScore }: {
         aria-label={`Score for ${label}`}
         aria-valuetext={score == null ? "Not scored" : trackScore(score)}
         value={score ?? 5}
-        onChange={(e) => onScore(Number(e.target.value), false)}
-        // Letting go in the middle of a blank slider is still a choice, though its value never changed.
-        onPointerUp={(e) => onScore(Number(e.currentTarget.value), true)}
+        {...press.handlers}
+        onChange={(e) => !press.isScrolling() && onScore(Number(e.target.value), false)}
+        onPointerUp={(e) => {
+          const ended = press.release(e);
+          if (!ended) return;
+          // Letting go in the middle of a blank slider is still a choice, though its value never changed.
+          if (ended.moved || ended.from == null) onScore(Number(e.currentTarget.value), true);
+          else if (score !== ended.from) onScore(ended.from, false);
+        }}
         onKeyUp={(e) => /^(Arrow|Page|Home|End)/.test(e.key) && score != null && onScore(score, true)}
         className={cn("slider mt-2 touch-pan-y", score == null && "opacity-80")}
         style={{ "--fill": `${(score ?? 0) * 10}%` } as React.CSSProperties}
