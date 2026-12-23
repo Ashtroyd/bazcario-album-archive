@@ -125,6 +125,14 @@ export function IconShare({ className, size }: IconProps) {
   );
 }
 
+export function IconSend({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M20.5 3.5 3.5 9.8l7.2 3.5 3.5 7.2zM20.5 3.5l-9.8 9.8" />
+    </svg>
+  );
+}
+
 export function IconImage({ className, size }: IconProps) {
   return (
     <svg {...svgProps(size)} className={className}>

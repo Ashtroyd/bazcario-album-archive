@@ -56,7 +56,7 @@ function isCurrent(href: string, pathname: string) {
 const row = "flex min-h-11 items-center gap-2.5 rounded-[0.625rem] px-2.5 text-sm text-ink transition-colors dense:min-h-9 dense:text-[0.875rem]";
 
 /** The sidebar, from 1024px. Smaller screens get BottomNav. */
-export function AppNav({ unread, friends }: { unread: Promise<number>; friends: Promise<SidebarFriend[]> }) {
+export function AppNav({ friends }: { friends: Promise<SidebarFriend[]> }) {
   const pathname = usePathname();
 
   const link = ({ href, label, Icon, tour }: Item) => {
@@ -71,7 +71,7 @@ export function AppNav({ unread, friends }: { unread: Promise<number>; friends: 
         >
           <Icon size={18} className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 truncate">{label}</span>
-          {href === "/activity" ? <UnreadBadge unread={unread} plain /> : null}
+          {href === "/activity" ? <UnreadBadge plain /> : null}
         </Link>
       </li>
     );

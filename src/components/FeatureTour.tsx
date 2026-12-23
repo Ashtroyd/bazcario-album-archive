@@ -24,7 +24,7 @@ const STEPS: TourStep[] = [
   {
     target: "activity-nav",
     title: "See What’s New",
-    body: "New releases, friend requests, comments, and rating comparisons now live together in Activity.",
+    body: "New releases, friend requests, albums sent to you, comments, and rating comparisons now live together in Activity.",
   },
   {
     target: "friends-nav",
