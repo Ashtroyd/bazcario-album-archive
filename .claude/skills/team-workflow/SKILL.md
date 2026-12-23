@@ -81,6 +81,17 @@ Size: roughly how many tool calls it's worth (15 for a review, 25 for a full tes
 A thin brief ("make it look better") gives generic work. Paste earlier handoffs
 whole instead of summarising them.
 
+## Reporting to the team dashboard
+
+The owner watches the team on a private live page. It only knows what the lead writes, so
+keeping it true is part of the job. Project memory (`team-dashboard.md`) says where the page
+is and which fields to write; never put its address in this repository. If you have no project
+memory or can't write to the page, skip this and carry on.
+
+Write to it when a job starts (with the steps you plan), just before each specialist starts,
+when each one returns, when you need the owner's answer, and when the job ends. Report only
+real work, in plain words. Specialists don't write to it themselves.
+
 ## Rules that keep it safe
 
 - **One writer at a time.** The agents share one working folder. Two may edit at
