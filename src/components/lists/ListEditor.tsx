@@ -49,9 +49,9 @@ function ItemNote({ listId, item }: { listId: string; item: ListEditorItem }) {
         rows={1}
         aria-label={`Note for ${item.album.title}`}
         placeholder="Add a note"
-        className="input min-h-11 field-sizing-content resize-none py-2.5 text-sm"
+        className="form-area -mx-2.5 min-h-0! w-[calc(100%+1.25rem)] rounded-lg px-2.5 py-[11px] text-sm dense:py-2.5"
       />
-      {status ? <span role="status" className="block px-4 pt-1 text-xs text-muted">{status}</span> : null}
+      {status ? <span role="status" className="block pt-1 text-xs text-muted">{status}</span> : null}
     </div>
   );
 }
@@ -141,23 +141,26 @@ export function ListEditor({
       ) : null}
 
       {editing ? (
-        <form onSubmit={saveDetails} className="card space-y-4">
-          <label className="block">
-            <span className="label">Title</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} autoFocus className="input" />
-          </label>
-          <label className="block">
-            <span className="label">Description</span>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} className="input" />
-          </label>
-          <label className="flex min-h-11 items-center justify-between gap-3 px-4 text-base text-ink lg:text-sm">
-            Show ranking numbers
-            <input type="checkbox" role="switch" checked={ranked} onChange={(e) => setRanked(e.target.checked)} className="switch" />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={pending} className="btn btn-primary">Save</button>
+        <form onSubmit={saveDetails} className="max-w-2xl space-y-5">
+          <div className="list-group">
+            <label className="form-row" data-text>
+              <span className="form-label w-14!">Title</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} autoFocus placeholder="Required" className="form-value" />
+            </label>
+            <label className="form-row cursor-pointer justify-between">
+              Show Ranking Numbers
+              <input type="checkbox" role="switch" checked={ranked} onChange={(e) => setRanked(e.target.checked)} className="switch" />
+            </label>
+          </div>
+          <div className="list-group">
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} aria-label="Description" placeholder="Description" className="form-area" />
+          </div>
+          <div className="list-group">
+            <button type="button" onClick={destroy} disabled={pending} className="form-action justify-center text-danger">Delete List</button>
+          </div>
+          <div className="flex gap-2 pt-1 [&>*]:flex-1 lg:justify-end lg:[&>*]:flex-none">
             <button type="button" onClick={() => setEditing(false)} className="btn btn-outline">Cancel</button>
-            <button type="button" onClick={destroy} disabled={pending} className="btn btn-danger ml-auto">Delete List</button>
+            <button type="submit" disabled={pending} className="btn btn-primary">Save</button>
           </div>
         </form>
       ) : list.description ? (

@@ -7,7 +7,7 @@ import {
   restoreSongRating,
 } from "@/app/actions/songs";
 import { CoverImage } from "@/components/CoverImage";
-import { IconSearch } from "@/components/icons";
+import { SearchField } from "@/components/ui/SearchField";
 import type { SongWithMyRating } from "@/lib/types";
 import {
   fromRating,
@@ -145,7 +145,6 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
   return (
     <div className="space-y-5">
       <div
-        className="relative z-10"
         onKeyDown={(event) => {
           if (event.key === "Escape" && results.length > 0) {
             setResults([]);
@@ -153,23 +152,18 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
           }
         }}
       >
-        <IconSearch size={18} className="pointer-events-none absolute top-[0.8125rem] left-3.5 text-muted" />
-        <input
+        <SearchField
           id="single-song-search"
-          type="search"
           aria-label="Find a song to score"
           value={query}
           onChange={(event) => search(event.target.value)}
           placeholder="Find a song on Apple Music"
-          autoComplete="off"
-          enterKeyHint="search"
-          className="input pl-10"
         />
         {results.length > 0 ? (
-          <ul aria-label="Songs found" className="menu absolute z-20 mt-2 max-h-96 w-full overflow-auto overscroll-contain">
+          <ul aria-label="Songs found" className="list-group mt-2.5 [--row-inset:4.5rem]">
             {results.map((song) => (
               <li key={song.id}>
-                <button type="button" onClick={() => choose(song)} className="menu-item py-1.5">
+                <button type="button" onClick={() => choose(song)} className="list-row">
                   <CoverImage url={song.coverUrl} alt="" className="size-11 shrink-0" />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{song.title}</span>
@@ -195,7 +189,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
             </li>
           ))}
         </ul>
-      ) : draft ? null : (
+      ) : draft || results.length > 0 ? null : (
         <section className="surface-panel px-6 py-9 text-center">
           <h2 className="section-title">No Songs Scored Yet</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">Search above to score the first one.</p>

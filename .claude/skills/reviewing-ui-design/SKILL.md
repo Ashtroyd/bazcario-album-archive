@@ -41,6 +41,7 @@ Don't restate them; check against them.
 - Rounded by the scale in `designing-archive-pages`: `rounded-thumb`, `rounded-cover`, `rounded-field`,
   `rounded-menu`, `rounded-card`, `rounded-hero`, `rounded-sheet`; capsules for buttons. No other radii.
 - Nothing readable under 11px. Text on an accent fill is `text-on-accent`, not white.
+- Album pages stay neutral grey; no pastel fills with dark text, no capsule text fields.
 - Glass only on floating controls (tab bar, toolbar buttons, menus), never on content.
 
 **Layout**

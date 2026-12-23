@@ -148,10 +148,10 @@ export default async function ComparePage({
     <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} title={a.title} className="space-y-7">
       <CompareHeading cover={a.cover_image_url} title={a.title} album="Your scores" detail={`next to ${friendName}’s`} />
 
-      <div className="mx-auto max-w-4xl space-y-7">
+      <div className="space-y-7">
         {albumMatch != null ? (
           <p className="text-center text-sm text-muted">
-            <span className="stat block text-accent-ink">{albumMatch}%</span>
+            <span className="stat block">{albumMatch}%</span>
             taste match on this album
           </p>
         ) : null}
@@ -237,13 +237,11 @@ export default async function ComparePage({
         {/* Shared comments */}
         <section className="space-y-2.5">
           <h2 className="px-1">Comments</h2>
-          <div className="card">
-            <Comments
-              targetType="album"
-              targetId={a.id}
-              revalidate={`/album/${id}/compare/${friendId}`}
-            />
-          </div>
+          <Comments
+            targetType="album"
+            targetId={a.id}
+            revalidate={`/album/${id}/compare/${friendId}`}
+          />
         </section>
       </div>
     </Sleeve>

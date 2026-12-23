@@ -28,9 +28,13 @@ export function RecapShareCard({ card, name }: { card: CoverCard; name: string }
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     let current = true;
-    Promise.all(card.albums.map((a) => loadCover(a.cover))).then((covers) => {
+    const family = getComputedStyle(document.body).fontFamily;
+    // A canvas doesn't wait for a font. Naming the words fetches the accented letters too.
+    const words = JSON.stringify(card);
+    const fonts = Promise.all([400, 600, 700].map((weight) => document.fonts.load(`${weight} 40px ${family}`, words))).catch(() => null);
+    Promise.all([Promise.all(card.albums.map((a) => loadCover(a.cover))), fonts]).then(([covers]) => {
       if (!current) return;
-      drawCoverCard(ctx, card, covers, getComputedStyle(document.body).fontFamily);
+      drawCoverCard(ctx, card, covers, family);
       setDrawn(card);
     });
     return () => { current = false; };

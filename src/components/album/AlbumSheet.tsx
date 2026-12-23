@@ -157,13 +157,15 @@ export function AlbumSheet({
 
   const everyScore = [...scores, ...friends.flatMap((f) => Object.values(f.scores))].filter((s): s is number => s != null);
   const scaleFrom = Math.min(7, Math.floor(Math.min(...everyScore, 10)));
+  // Until one of your friends' scores shows, their columns would only be empty space.
+  const showing = tracks.some((t) => shows(t.id) && friends.some((f) => f.scores[t.id] != null));
   const friendColumns = friends.length <= MAX_COLUMNS;
-  const average = friends.length > 1;
+  const average = showing && friends.length > 1;
   const columns = [
     "1.75rem minmax(0, 1fr)",
-    friendColumns ? "" : "8rem",
+    showing && !friendColumns ? "8rem" : "",
     "4rem",
-    friendColumns && friends.length ? `repeat(${friends.length}, 4.5rem)` : "",
+    showing && friendColumns ? `repeat(${friends.length}, 4.5rem)` : "",
     average ? "4.75rem" : "",
   ].join(" ");
 
@@ -179,7 +181,7 @@ export function AlbumSheet({
               alt={`Cover of ${album.title}`}
               sizes="(max-width: 767px) 214px, 300px"
               priority
-              className="aspect-square w-full rounded-[1.125rem] shadow-[0_18px_44px_rgb(0_0_0/0.3)] md:rounded-[1.375rem] md:shadow-[0_26px_64px_rgb(0_0_0/0.32)]"
+              className="aspect-square w-full rounded-[0.75rem] shadow-[0_18px_44px_rgb(0_0_0/0.3)] md:shadow-[0_26px_64px_rgb(0_0_0/0.32)]"
             />
           </div>
           <AlbumTitle album={album} />
@@ -203,7 +205,7 @@ export function AlbumSheet({
         ) : null}
 
         <div className="flex flex-col">
-          {tracks.length > 0 ? (
+          {tracks.length > 1 ? (
             <ScoreShape
               tracks={tracks.map((t, i) => ({
                 id: t.id,
@@ -255,14 +257,16 @@ export function AlbumSheet({
           ) : null}
 
           <div className="surface-panel overflow-clip" data-friends={friends.length} style={{ "--columns": columns } as React.CSSProperties}>
-            <div aria-hidden="true" className="album-row hidden min-h-9.5 text-xs text-muted md:grid">
-              <span />
-              <span>Track</span>
-              {friendColumns ? null : <span />}
-              <span className="text-right">You</span>
-              {friendColumns ? friends.map((f) => <span key={f.id} className="truncate pl-2 text-right">{f.name}</span>) : null}
-              {average ? <span className="text-right">Average</span> : null}
-            </div>
+            {showing ? (
+              <div aria-hidden="true" className="album-heads album-row hidden min-h-9.5 text-xs text-muted md:grid">
+                <span />
+                <span>Track</span>
+                {friendColumns ? null : <span />}
+                <span className="text-right">You</span>
+                {friendColumns ? friends.map((f) => <span key={f.id} className="truncate pl-2 text-right">{f.name}</span>) : null}
+                {average ? <span className="text-right">Average</span> : null}
+              </div>
+            ) : null}
             <ol className="album-tracks list-group rounded-none bg-transparent">
               {tracks.map((t) => (
                 <TrackLine
@@ -270,7 +274,7 @@ export function AlbumSheet({
                   track={t}
                   entry={entries[t.id]}
                   friends={friends}
-                  average={average}
+                  showing={showing}
                   scaleFrom={scaleFrom}
                   revealed={shows(t.id)}
                   best={top != null && entries[t.id].rating === top}
@@ -279,7 +283,7 @@ export function AlbumSheet({
               ))}
             </ol>
           </div>
-          {friends.length > 0 && tracks.some((t) => shows(t.id)) ? (
+          {showing ? (
             <p className={cn("album-strip-key px-4 text-xs text-muted", friendColumns && "md:hidden")}>The bar is you and the circles are your friends.</p>
           ) : null}
 

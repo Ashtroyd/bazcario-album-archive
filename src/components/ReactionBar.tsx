@@ -5,6 +5,9 @@ import { toggleReaction } from "@/app/actions/reactions";
 import { REACTIONS, REACTION_LABELS, type Reaction, type ReactionCount, type ReactionTarget } from "@/lib/reactions";
 import { cn } from "@/lib/utils";
 
+/** A ring marks yours; the emoji is the only other colour. */
+const MINE = "shadow-[inset_0_0_0_1.5px_var(--accent)]";
+
 function applyToggle(counts: ReactionCount[], emoji: Reaction): ReactionCount[] {
   const current = counts.find((c) => c.emoji === emoji);
   if (current?.mine) {
@@ -59,7 +62,8 @@ export function ReactionBar({
             aria-label={`${REACTION_LABELS[c.emoji]}: ${c.count}${c.mine ? ", including you" : ""}`}
             className={cn(
               "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm text-ink transition-colors dense:min-h-8 dense:px-3",
-              c.mine ? "bg-accent-soft font-semibold" : "bg-ivory hover:bg-line",
+              "bg-ivory hover:bg-line",
+              c.mine && `font-semibold ${MINE}`,
             )}
           >
             <span aria-hidden>{c.emoji}</span>
@@ -90,7 +94,8 @@ export function ReactionBar({
                 title={REACTION_LABELS[emoji]}
                 className={cn(
                   "flex size-11 cursor-pointer items-center justify-center rounded-full text-lg transition-transform hover:scale-110 motion-reduce:transition-none",
-                  mine ? "bg-accent-soft" : "bg-ivory",
+                  "bg-ivory",
+                  mine && MINE,
                 )}
               >
                 {emoji}

@@ -69,7 +69,7 @@ export function AppNav({ unread, friends }: { unread: Promise<number>; friends: 
           aria-current={current ? "page" : undefined}
           className={cn(row, current ? "bg-ivory font-semibold" : "hover:bg-ivory")}
         >
-          <Icon size={18} className="shrink-0 text-accent" />
+          <Icon size={18} className={cn("shrink-0", current && "text-accent")} />
           <span className="min-w-0 flex-1 truncate">{label}</span>
           {href === "/activity" ? <UnreadBadge unread={unread} plain /> : null}
         </Link>
@@ -81,7 +81,7 @@ export function AppNav({ unread, friends }: { unread: Promise<number>; friends: 
     <div className="sticky top-0 z-30 hidden h-dvh w-56 shrink-0 flex-col border-r-[0.5px] border-line bg-sidebar lg:flex">
       <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-3 [scrollbar-width:thin]">
         <div className="mb-2 flex items-center justify-between pl-2.5">
-          <Link href="/" className="rounded-md text-base font-bold tracking-[-0.02em] text-ink">
+          <Link href="/" className="rounded-md text-base font-bold tracking-[-0.012em] text-ink">
             Archive
           </Link>
           <Link
@@ -90,7 +90,7 @@ export function AppNav({ unread, friends }: { unread: Promise<number>; friends: 
             aria-label="Add album"
             title="Add album"
             aria-current={pathname === "/album/new" ? "page" : undefined}
-            className="grid size-11 place-items-center rounded-full bg-accent-strong text-on-accent transition-colors hover:bg-accent-strong-hover dense:size-8"
+            className="grid size-11 place-items-center rounded-full bg-transparent text-ink transition-colors hover:bg-ivory dense:size-8"
           >
             <IconPlus size={18} />
           </Link>

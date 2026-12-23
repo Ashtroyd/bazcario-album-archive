@@ -224,9 +224,9 @@ function Header({ heading, years, active }: { heading: string; years: number[]; 
     <>
       <PageHeader title={heading} back={{ href: "/recap", label: "Monthly Recap" }} />
       {years.length ? (
-        <nav aria-label="Recap period" className="pill-row">
+        <nav aria-label="Recap period" className="segmented mb-5 w-fit max-w-full">
           {options.map((o) => (
-            <Link key={o.label} href={o.href} aria-current={o.label === active ? "page" : undefined} className="pill">
+            <Link key={o.label} href={o.href} aria-current={o.label === active ? "page" : undefined}>
               {o.label === "All time" ? "All Time" : o.label}
             </Link>
           ))}

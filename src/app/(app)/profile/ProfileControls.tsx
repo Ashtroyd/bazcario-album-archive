@@ -50,8 +50,8 @@ export function ThemeChoice() {
   }
 
   return (
-    <div className="card">
-      <h3 id="appearance" className="mb-2">Appearance</h3>
+    <div className="flex items-center justify-between gap-x-3 gap-y-2 rounded-card bg-surface py-1 pr-2 pl-4 max-[359px]:flex-col max-[359px]:items-stretch max-[359px]:p-3">
+      <h3 id="appearance" className="text-base text-ink dense:text-sm">Appearance</h3>
       <div role="group" aria-labelledby="appearance" className="segmented">
         {CHOICES.map(({ value, label }) => (
           <button key={value} type="button" aria-pressed={choice === value} onClick={() => choose(value)}>{label}</button>
@@ -62,5 +62,5 @@ export function ThemeChoice() {
 }
 
 export function TourButton() {
-  return <button type="button" onClick={() => startTour()} className="list-row text-accent-ink">Take a Tour</button>;
+  return <button type="button" onClick={() => startTour()} className="form-action">Take a Tour</button>;
 }

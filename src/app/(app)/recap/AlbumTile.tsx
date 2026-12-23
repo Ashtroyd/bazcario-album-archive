@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function AlbumTile({ id, title, artist, cover, score, sizes, large = false }: { id: string; title: string; artist: string; cover: string | null; score: number; sizes: string; large?: boolean }) {
   return (
     <Link href={`/album/${id}`} className="group block">
-      <CoverImage sizes={sizes} url={cover} alt="" className={cn("aspect-square w-full", large ? "rounded-[1.25rem]" : "rounded-cover")} />
+      <CoverImage sizes={sizes} url={cover} alt="" className="aspect-square w-full rounded-cover" />
       <div className={cn("flex items-start justify-between gap-2", large ? "mt-3" : "mt-2")}>
         <div className="min-w-0">
           <h3 className={cn("truncate album-name group-hover:underline", large ? "text-2xl" : "text-sm")} title={title}>{title}</h3>

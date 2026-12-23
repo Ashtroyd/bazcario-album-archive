@@ -45,8 +45,8 @@ export function LibraryItem({ album, view, scope, showSplit, priority }: {
   if (view === "covers") {
     const label = [`${album.title} by ${album.artist}`, value != null ? albumScore(value) : null, note].filter(Boolean).join(", ");
     return (
-      <Link href={href} title={label} className="block rounded-[0.625rem] transition-opacity hover:opacity-80">
-        <CoverImage url={album.cover} alt={label} sizes={COVER_SIZES.wall} priority={priority} className={cn(cover, "w-full rounded-[0.625rem]")} />
+      <Link href={href} title={label} className="block rounded-cover transition-opacity hover:opacity-80">
+        <CoverImage url={album.cover} alt={label} sizes={COVER_SIZES.wall} priority={priority} className={cn(cover, "w-full rounded-cover")} />
       </Link>
     );
   }

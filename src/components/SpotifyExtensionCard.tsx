@@ -62,42 +62,8 @@ export function SpotifyExtensionCard({
 
   return (
     <section id="spotify-extension" aria-labelledby="spotify-extension-title" className="scroll-mt-6">
+      <h3 id="spotify-extension-title" className="mb-2 px-4 card-title">Spotify Extension</h3>
       <div className="list-group">
-        <div className="space-y-3 p-4">
-          <div>
-            <h3 id="spotify-extension-title" className="card-title">Spotify Extension</h3>
-            <p className="mt-0.5 text-sm text-muted">Rate the current track from the Album Archive panel inside Spotify on your computer.</p>
-          </div>
-          {token ? (
-            <div className="space-y-3 rounded-field bg-ivory p-4">
-              <p className="text-sm text-body"><span className="font-semibold text-ink">Copy this token now.</span> It is only shown once. Paste it into the extension’s connection screen.</p>
-              <code tabIndex={0} aria-label="Connection token" className="block overflow-x-auto rounded-thumb bg-surface px-3 py-2.5 text-xs whitespace-nowrap text-body">{token}</code>
-              <button type="button" onClick={copyToken} className="btn btn-outline">
-                {copied ? "Copied" : "Copy Token"}
-              </button>
-            </div>
-          ) : (
-            <button type="button" onClick={generate} disabled={pending} className="btn btn-outline">
-              {pending ? "Creating…" : "Create Connection Token"}
-            </button>
-          )}
-          {error && <p role="alert" data-tone="bad" className="notice">{error}</p>}
-        </div>
-
-        {(connections.length > 0 || shareListening) && (
-          <label className="list-row cursor-pointer justify-between gap-4 py-3">
-            <span>
-              <span className="block">Share What I&apos;m Playing</span>
-              <span className="block text-xs text-muted">
-                {sharing && activityHidden
-                  ? "Paused while Hide My Activity is on."
-                  : "Accepted friends see your current or last track. Only the latest one is kept. Needs the newest version of the extension: rerun the installer to update."}
-              </span>
-            </span>
-            <input type="checkbox" role="switch" checked={sharing} disabled={pending} onChange={(event) => share(event.target.checked)} className="switch" />
-          </label>
-        )}
-
         {connections.map((connection) => (
           <div key={connection.id} className="list-row justify-between">
             <span className="min-w-0">
@@ -112,7 +78,39 @@ export function SpotifyExtensionCard({
             </button>
           </div>
         ))}
+        {token ? (
+          <>
+            <code tabIndex={0} aria-label="Connection token" className="block overflow-x-auto px-4 py-3.5 text-xs whitespace-nowrap text-body">{token}</code>
+            <button type="button" onClick={copyToken} aria-describedby="token-help" className="form-action">{copied ? "Copied" : "Copy Token"}</button>
+          </>
+        ) : (
+          <button type="button" onClick={generate} disabled={pending} className="form-action">{pending ? "Creating…" : "Create Connection Token"}</button>
+        )}
       </div>
+      {error && <p role="alert" className="form-foot text-danger">{error}</p>}
+      <p id="token-help" className="form-foot">
+        {token ? (
+          <><span className="font-semibold text-ink">Copy this token now.</span> It is only shown once. Paste it into the extension’s connection screen.</>
+        ) : (
+          "Rate the current track from the Album Archive panel inside Spotify on your computer."
+        )}
+      </p>
+
+      {(connections.length > 0 || shareListening) && (
+        <div className="mt-5">
+          <div className="list-group">
+            <label className="form-row cursor-pointer justify-between">
+              Share What I&apos;m Playing
+              <input type="checkbox" role="switch" checked={sharing} disabled={pending} onChange={(event) => share(event.target.checked)} aria-describedby="share-help" className="switch" />
+            </label>
+          </div>
+          <p id="share-help" className="form-foot">
+            {sharing && activityHidden
+              ? "Paused while Hide My Activity is on."
+              : "Accepted friends see your current or last track. Only the latest one is kept. Needs the newest version of the extension: rerun the installer to update."}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

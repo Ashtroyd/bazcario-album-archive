@@ -190,7 +190,7 @@ function AlbumList({ rows }: { rows: StatsAlbumRow[] }) {
     <ol className="-mx-2 -mb-2">
       {rows.map((row) => (
         <li key={row.albumId}>
-          <Link href={`/album/${row.albumId}`} className="flex min-h-13 items-center justify-between gap-3 rounded-[0.875rem] px-2 py-1 transition-colors hover:bg-ivory">
+          <Link href={`/album/${row.albumId}`} className="flex min-h-13 items-center justify-between gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-ivory">
             <span className="min-w-0">
               <span className="block truncate album-name text-sm">{row.title}</span>
               <span className="block truncate text-xs text-muted">{row.artist}</span>

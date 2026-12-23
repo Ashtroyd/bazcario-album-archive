@@ -15,22 +15,30 @@ It should feel like an app Apple could have shipped with the iPhone and the Mac,
 argue about albums. The interface is quiet and familiar, so the covers and scores are loud. If a
 page would look the same with the covers removed, the design isn't using what makes it this site.
 
-The owner chose this "full Apple look" on 23 December 2026 over the earlier square, Archivo one.
+The owner chose this "full Apple look" on 23 December 2026 over the earlier square, Archivo one,
+then sent back a first version as "too one toned" and "materialUI vibes". Ask of every control:
+would this be on a Pixel? If so, it's wrong.
 
-- **Colour comes from covers.** Pages are grouped grey (`bg-paper`) with white groups; the album
-  page takes its hue from the artwork through `--hue`, `--tint` and, for the dark accent,
-  `--accent-hue` (`src/lib/coverTint.ts`, `.sleeve` in `globals.css`). Never pick a decorative
-  colour. `accent` is for actions and the current tab's icon.
-- **The system font carries everything.** San Francisco on Apple devices. Large bold titles and
-  scores, plain body text, three sizes on a screen at most. Never add a web font.
+- **Pages are neutral grey, album pages too.** Page, sidebar, groups, fields, lines and text never
+  take a cover's hue. That recipe is Google's, and it looks cheap.
+- **Colour comes from covers, in few places**: the album page's main button, artist name and links,
+  track bars, best track and score slider (`src/lib/albumColors.ts`, `.sleeve`). Elsewhere `accent`
+  marks actions and the current tab's icon. Never pick a decorative colour.
+- **Colour is rich, never pastel.** Buttons keep one saturated fill in both themes, with white words
+  (black on orange and yellow covers). No pale fill with dark words.
+- **The system font on Apple devices, Inter elsewhere.** San Francisco may not be served to other
+  devices. Large bold titles and scores, plain body text, three sizes on a screen at most.
 - **Track bars are the signature.** One bar per track shows an album's shape at a glance: where it
   peaks, where it sags. Reach for them before inventing another chart.
-- **Rounded, by the scale.** `rounded-thumb` 8, `rounded-cover` 14, `rounded-field` 18,
-  `rounded-menu` 20, `rounded-card` 26 (22 on desktop), `rounded-hero` 30, `rounded-sheet` 38.
-  Buttons and segments are capsules. Don't invent other values.
+- **Rounded, by the scale** in `globals.css` (`rounded-thumb`, `-cover`, `-field`, `-menu`, `-card`,
+  `-hero`, `-sheet`), smaller on desktop. Buttons, segments and search fields are capsules.
 - **Grouped lists, not boxes.** `list-group` with `list-row` gives inset hairlines. No outlines or
   shadows round groups, and no group inside a group.
-- **Glass floats.** Only the tab bar, round toolbar buttons and menus. Never content.
+- **Forms are Settings rows** (`form-row`, `form-label`, `form-value`, `form-area`, `form-foot`):
+  label left, value right. Never a small label above a filled capsule. Only search is a filled field.
+- **Glass floats.** Only the tab bar, round toolbar buttons and menus. Never content. Add is a
+  neutral glass +, not a filled round button.
+- **No rows of filled pills.** Two to four choices are `segmented`; more are plain words or a menu.
 - **Title Case** for buttons and section titles, sentence case for sentences.
 - **Navigation.** Under 1024 px: a floating tab bar with a separate round Add button, and a
   `PageHeader` on every page. From 1024 px: the sidebar.

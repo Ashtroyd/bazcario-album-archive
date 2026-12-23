@@ -10,12 +10,12 @@ import type { SheetTrack, TrackEntry } from "./types";
 export const MAX_COLUMNS = 5;
 
 /** One track in the list. Tapping it opens the scoring sheet. */
-export const TrackLine = memo(function TrackLine({ track, entry, friends, average, scaleFrom, revealed, best, onOpen }: {
+export const TrackLine = memo(function TrackLine({ track, entry, friends, showing, scaleFrom, revealed, best, onOpen }: {
   track: SheetTrack;
   entry: TrackEntry;
   friends: AlbumFriend[];
-  /** Show the friends' average column. */
-  average: boolean;
+  /** False while no friend's score shows on any track: their columns are left out. */
+  showing: boolean;
   scaleFrom: number;
   /** False while friends' scores for this track are kept back. */
   revealed: boolean;
@@ -36,7 +36,7 @@ export const TrackLine = memo(function TrackLine({ track, entry, friends, averag
           <span className="sr-only">, </span>
           {extra ? <span className="shrink-0 text-xs text-muted">{extra}<span className="sr-only">, </span></span> : null}
         </span>
-        <span className={cn("album-strip", shown.length === 0 && "max-md:hidden", columns && "md:hidden")}>
+        <span className={cn("album-strip", shown.length === 0 && "max-md:hidden", (columns || !showing) && "md:hidden")}>
           {shown.length > 0 ? <FriendStrip mine={entry.rating} theirs={shown.map((f) => f.scores[track.id])} from={scaleFrom} /> : null}
         </span>
         <span className={cn("text-right tabular-nums", entry.rating == null ? "text-muted" : "font-bold text-ink")}>
@@ -44,7 +44,7 @@ export const TrackLine = memo(function TrackLine({ track, entry, friends, averag
           {/* The columns are only numbers, and phones show dots instead. */}
           {shown.length > 0 ? <span className="sr-only">{shown.map((f) => `, ${f.name} ${trackScore(f.scores[track.id])}`).join("")}</span> : null}
         </span>
-        {columns
+        {showing && columns
           ? friends.map((f) => {
               const theirs = revealed ? f.scores[track.id] : undefined;
               const far = theirs != null && entry.rating != null && Math.abs(theirs - entry.rating) >= 3;
@@ -55,7 +55,7 @@ export const TrackLine = memo(function TrackLine({ track, entry, friends, averag
               );
             })
           : null}
-        {average ? <span aria-hidden="true" className="hidden text-right text-muted tabular-nums md:block">{mean == null ? "" : albumScore(mean)}</span> : null}
+        {showing && friends.length > 1 ? <span aria-hidden="true" className="hidden text-right text-muted tabular-nums md:block">{mean == null ? "" : albumScore(mean)}</span> : null}
       </button>
     </li>
   );

@@ -7,9 +7,12 @@ type T = { id: string; name: string; album: string | null };
 export function FavoriteTrackPicker({
   tracks,
   current,
+  album,
 }: {
   tracks: T[];
   current: string | null;
+  /** The album the chosen track is on. */
+  album: string | null;
 }) {
   const groups = new Map<string, T[]>();
   for (const t of tracks) {
@@ -21,24 +24,29 @@ export function FavoriteTrackPicker({
 
   return (
     <form action={setFavoriteTrack}>
-      <select
-        name="favorite_track_id"
-        defaultValue={current ?? ""}
-        onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className="input"
-        aria-label="Pick your favourite track"
-      >
-        <option value="">Pick a track</option>
-        {[...groups.entries()].map(([album, ts]) => (
-          <optgroup key={album} label={album}>
-            {ts.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
+      <label className="form-row py-1.5">
+        <span className="form-label max-w-1/2">
+          Favourite Track
+          {album ? <span className="block truncate text-xs text-muted">{album}</span> : null}
+        </span>
+        <select
+          name="favorite_track_id"
+          defaultValue={current ?? ""}
+          onChange={(e) => e.currentTarget.form?.requestSubmit()}
+          className="form-value"
+        >
+          <option value="">None</option>
+          {[...groups.entries()].map(([album, ts]) => (
+            <optgroup key={album} label={album}>
+              {ts.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
     </form>
   );
 }

@@ -1,15 +1,18 @@
-import type { ReactNode } from "react";
-import { coverAccent, coverTint } from "@/lib/coverTint";
+import type { CSSProperties, ReactNode } from "react";
+import { albumColors, type ThemeAccent } from "@/lib/albumColors";
 import type { CoverColors } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AlbumBar } from "./AlbumBar";
 import { BackButton } from "./BackButton";
 
+/** Hexes made by albumColors, never the stored strings. */
+const vars = (t: ThemeAccent) => `--c-fill:${t.fill};--c-on:${t.on};--c-ink:${t.ink};--c-bar:${t.bar};--c-best:${t.best}`;
+
 /**
- * A page that takes its colour from an album's cover, with the way back at the top left.
- * Only numbers come from the cover; globals.css (`.sleeve`) turns them into colours.
+ * A page about one album: neutral, with its accents worked out from the cover, and the way
+ * back at the top left. globals.css (`.sleeve`) says where those accents go.
  */
-export function Sleeve({ colors, back, title, actions, className, children }: {
+export function Sleeve({ colors, back, title, actions, className, width, children }: {
   colors: CoverColors | null;
   /** Where Back goes when this is the first page opened. */
   back: string;
@@ -17,13 +20,14 @@ export function Sleeve({ colors, back, title, actions, className, children }: {
   title?: string;
   actions?: ReactNode;
   className?: string;
+  /** The widest it gets. 60rem unless set. */
+  width?: string;
   children: ReactNode;
 }) {
-  const tint = coverTint(colors);
-  const accent = coverAccent(colors);
+  const { light, dark } = albumColors(colors);
   return (
-    <div className={cn("sleeve relative", className)}>
-      <style>{`body{--hue:${tint.hue};--tint:${tint.strength}${accent ? `;--accent-hue:${accent.hue};--accent-tint:${accent.strength}` : ""}}`}</style>
+    <div className={cn("sleeve relative", className)} style={{ "--sheet": width } as CSSProperties}>
+      <style>{`.sleeve{${vars(light)}}:root[data-theme="dark"] .sleeve{${vars(dark)}}`}</style>
       <AlbumBar title={title}>
         <BackButton href={back} />
         {actions}

@@ -17,15 +17,15 @@ const MODES: { key: LibraryMode; href: string; label: string }[] = [
 export function LibraryModeSwitch({ active }: { active: LibraryMode }) {
   return (
     <nav aria-label="Library" className="w-full min-w-0 lg:hidden">
-      <div className="pill-row">
+      <div className="pill-row gap-[1.375rem]">
         {MODES.map((mode) => (
           <Link
             key={mode.key}
-            // Brings the current pill into view without moving the page.
+            // Brings the current word into view without moving the page.
             ref={active === mode.key ? centre : undefined}
             href={mode.href}
             aria-current={active === mode.key ? "page" : undefined}
-            className="pill"
+            className="mode"
           >
             {mode.label}
           </Link>
@@ -35,10 +35,10 @@ export function LibraryModeSwitch({ active }: { active: LibraryMode }) {
   );
 }
 
-function centre(pill: HTMLAnchorElement | null) {
-  const row = pill?.parentElement;
-  if (!pill || !row) return;
+function centre(mode: HTMLAnchorElement | null) {
+  const row = mode?.parentElement;
+  if (!mode || !row) return;
   const box = row.getBoundingClientRect();
-  const own = pill.getBoundingClientRect();
+  const own = mode.getBoundingClientRect();
   row.scrollLeft += own.left + own.width / 2 - (box.left + box.width / 2);
 }

@@ -73,7 +73,7 @@ export function FriendRequestActions({ requestId }: { requestId: string }) {
   return (
     <div className="ml-auto">
       <div className="flex flex-wrap justify-end gap-1">
-        <button type="button" onClick={decline} disabled={pending} className="btn btn-ghost px-3">Decline</button>
+        <button type="button" onClick={decline} disabled={pending} className="btn btn-ghost px-3 text-muted">Decline</button>
         <button type="button" onClick={accept} disabled={pending} className="btn btn-primary">Accept</button>
       </div>
       {error ? <p role="status" aria-live="polite" className="mt-1 text-xs text-danger">{error}</p> : null}

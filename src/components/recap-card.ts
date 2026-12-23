@@ -11,7 +11,7 @@ export const cardHeight = (albums: number) => (albums > 1 ? 1350 : albums === 1 
 
 const EDGE = 64, RIGHT = CARD_WIDTH - EDGE;
 // The light theme's page, words and accent, whichever theme you save it from.
-const PAPER = "#f2f2f7", INK = "#000000", MUTED = "#636368", ACCENT = "#b5442a", EMPTY = "#e1e1e6";
+const PAPER = "#f2f2f7", INK = "#000000", MUTED = "#636368", ACCENT = "#bf3a00", EMPTY = "#e1e1e6";
 /** Chats show the picture at about a quarter of its size, so nothing here is smaller. */
 const SMALL = 38;
 

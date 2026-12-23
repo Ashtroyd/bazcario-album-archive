@@ -7,6 +7,7 @@ import {
   type ArtistSearchResult,
 } from "@/app/actions/artists";
 import { Avatar } from "@/components/Avatar";
+import { SearchField } from "@/components/ui/SearchField";
 
 const regionNames = typeof Intl.DisplayNames !== "undefined" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 
@@ -50,39 +51,27 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
   }
 
   return (
-    <div className="card space-y-3">
-      <div>
+    <div className="space-y-3">
+      <div className="px-1">
         <h2 className="card-title">Follow an Artist</h2>
         <p className="mt-0.5 text-sm text-muted">Their new music shows up here.</p>
       </div>
-      <form onSubmit={doSearch} className="flex gap-2">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Artist name"
-          aria-label="Search Apple Music for an artist"
-          className="input"
-        />
-        <button
-          type="submit"
-          disabled={pending || q.trim().length < 2}
-          className="btn btn-outline whitespace-nowrap"
-        >
-          {pending ? "Searching…" : "Search"}
-        </button>
+      <form role="search" onSubmit={doSearch}>
+        <SearchField aria-label="Search Apple Music for an artist" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Artist name" />
+        <button type="submit" disabled={pending || q.trim().length < 2} className="hidden">Search</button>
       </form>
 
-      {searched && results.length === 0 && (
-        <p role="status" className="text-sm text-muted">No artists found.</p>
-      )}
+      <p role="status" className="px-4 text-sm text-muted empty:hidden">
+        {pending ? "Searching…" : searched && results.length === 0 ? "No artists found." : null}
+      </p>
 
       {results.length > 0 && (
-        <ul>
+        <ul className="list-group [--row-inset:4.25rem]">
           {results.map((a) => {
             const isFollowed = followed.has(a.id);
             const meta = formatMeta(a);
             return (
-              <li key={a.id} className="flex min-h-[3.75rem] items-center gap-3 border-line py-2 not-first:border-t-[0.5px]">
+              <li key={a.id} className="list-row">
                 <Avatar url={null} name={a.name} size={44} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-ink">{a.name}</p>

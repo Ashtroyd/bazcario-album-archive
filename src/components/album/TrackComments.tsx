@@ -17,13 +17,14 @@ export function TrackComments({
 }) {
   return (
     <div>
-      <p className="label">Comments on this track</p>
+      <h3 className="mb-2 px-4 text-xs font-medium text-muted">Comments on this track</h3>
       <CommentsThread
         initialComments={comments}
         targetType="track"
         targetId={trackId}
         revalidate={revalidate}
         me={viewer}
+        groupClassName="bg-ivory"
         placeholder={`Comment on “${trackName}”`}
       />
     </div>

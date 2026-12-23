@@ -105,7 +105,7 @@ export default async function GroupComparePage({
   const hrefWith = (ids: string[]) => `/album/${id}/group?with=${ids.join(",")}`;
 
   return (
-    <Sleeve colors={album.cover_colors as CoverColors | null} back={`/album/${id}`} title="Group Compare" className="mx-auto max-w-5xl space-y-7">
+    <Sleeve colors={album.cover_colors as CoverColors | null} back={`/album/${id}`} title="Group Compare" className="space-y-7">
       <CompareHeading cover={album.cover_image_url} title="Group Compare" album={album.title} detail={album.artist} />
 
       {candidates.length === 0 ? (
@@ -135,8 +135,8 @@ export default async function GroupComparePage({
                     scroll={false}
                     aria-label={`${on ? "Remove" : "Add"} ${c.profiles?.display_name ?? "Friend"}`}
                     className={cn(
-                      "flex min-h-11 items-center gap-2 rounded-full pr-4 pl-1.5 text-sm font-semibold transition-colors dense:min-h-9",
-                      on ? "bg-ink text-paper" : "bg-ivory text-ink hover:bg-line",
+                      "flex min-h-11 items-center gap-2 rounded-full bg-ivory pr-4 pl-1.5 text-sm font-medium transition-colors hover:bg-line dense:min-h-9",
+                      on ? "text-ink" : "text-muted",
                     )}
                   >
                     <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size={28} />

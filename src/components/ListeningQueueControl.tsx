@@ -2,6 +2,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setListeningQueue } from "@/app/actions/listening-queue";
+import { IconCheck } from "@/components/icons";
+import { cn } from "@/lib/utils";
 import { QUEUE_LABELS, type QueueStatus } from "@/lib/listening-queue";
 
 export function ListeningQueueControl({ albumId, initialStatus, rated = false, progress, compact = false }: { albumId: string; initialStatus: QueueStatus | null; rated?: boolean; progress?: { complete: boolean; label: string }; compact?: boolean }) {
@@ -31,7 +33,8 @@ export function ListeningQueueControl({ albumId, initialStatus, rated = false, p
     </div>
   );
   const choice = (value: QueueStatus) => (
-    <button type="button" aria-pressed={status === value} disabled={pending} onClick={() => save(status === value ? null : value)} className="pill">
+    <button type="button" aria-pressed={status === value} disabled={pending} onClick={() => save(status === value ? null : value)} className={cn("btn btn-outline", status === value && "text-accent-ink")}>
+      {status === value ? <IconCheck size={16} /> : null}
       {QUEUE_LABELS[value]}
     </button>
   );

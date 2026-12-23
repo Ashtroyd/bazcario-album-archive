@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { ChartPeriod } from "@/components/ChartPeriod";
 import { CoverImage } from "@/components/CoverImage";
-import { IconChevronDown } from "@/components/icons";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
 import { ScoreStack } from "@/components/ScoreBadge";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PopupMenu } from "@/components/ui/PopupMenu";
 import { buildChart, chartFacets, parseChartScope, type ChartRow } from "@/lib/lists";
 import { albumProgress, loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
 import { paginate } from "@/lib/paginate";
@@ -71,24 +69,7 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2 id="chart-heading" className="px-1 section-title">{heading}</h2>
         {decades.length > 0 || scope.kind !== "all" ? (
-          <PopupMenu
-            name="Chart period"
-            button={<><span className="sr-only">Period: </span>{scope.kind === "all" ? "All Time" : scope.value}<IconChevronDown size={16} /></>}
-            className="btn btn-outline"
-            menuClassName="max-h-[min(26rem,55dvh)] w-56 max-w-[calc(100vw-2*var(--gutter))] overflow-y-auto overscroll-contain"
-          >
-            <Period href="/charts" current={scope.kind === "all"} label="All Time" />
-            <PeriodGroup label="Decades">
-              {decades.map(([decade, count]) => (
-                <Period key={decade} href={`/charts?by=decade&value=${decade}`} current={scope.kind === "decade" && scope.value === decade} label={decade} count={count} />
-              ))}
-            </PeriodGroup>
-            <PeriodGroup label="Years">
-              {years.map(([year, count]) => (
-                <Period key={year} href={`/charts?by=year&value=${year}`} current={scope.kind === "year" && scope.value === year} label={String(year)} count={count} />
-              ))}
-            </PeriodGroup>
-          </PopupMenu>
+          <ChartPeriod current={scope.kind === "all" ? "all" : `${scope.kind}:${scope.value}`} decades={decades} years={years} />
         ) : null}
       </div>
 
@@ -135,24 +116,6 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
         </section>
       ) : null}
     </div>
-  );
-}
-
-function PeriodGroup({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label}>
-      <p aria-hidden className="px-3 pt-3 pb-1 text-xs font-medium text-muted">{label}</p>
-      {children}
-    </div>
-  );
-}
-
-function Period({ href, current, label, count }: { href: string; current: boolean; label: string; count?: number }) {
-  return (
-    <Link href={href} aria-current={current ? "page" : undefined} className="menu-item aria-[current]:bg-ivory aria-[current]:font-semibold">
-      <span className="flex-1">{label}</span>
-      {count != null ? <span className="text-sm font-normal text-muted tabular-nums">{count}<span className="sr-only">{count === 1 ? " album" : " albums"}</span></span> : null}
-    </Link>
   );
 }
 

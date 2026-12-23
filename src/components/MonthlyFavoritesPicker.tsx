@@ -14,6 +14,7 @@ import {
   IconPlus,
   IconTrash,
 } from "@/components/icons";
+import { SearchField } from "@/components/ui/SearchField";
 import type { MonthlyFavorite } from "@/lib/monthlyFavorites";
 
 type Suggestion = {
@@ -278,7 +279,8 @@ function EmptySlot({
         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
           {position}
         </span>
-        <input
+        <SearchField
+          wrapperClassName="flex-1"
           autoFocus
           value={query}
           onChange={(e) => onChange(e.target.value)}
@@ -286,8 +288,6 @@ function EmptySlot({
           placeholder="Search for a song"
           aria-label={`Search for song ${position}`}
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-          autoComplete="off"
-          className="input"
         />
         {searching && (
           <span className="shrink-0 animate-pulse text-xs text-muted">
@@ -297,14 +297,14 @@ function EmptySlot({
       </div>
 
       {results.length > 0 && (
-        <ul className="mt-2 max-h-80 overflow-auto">
+        <ul className="list-group -mx-4 mt-2 -mb-2 max-h-80 overflow-y-auto! rounded-none">
           {results.map((s) => (
             <li key={s.id}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(s)}
-                className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[0.875rem] px-2 py-1.5 text-left hover:bg-ivory"
+                className="list-row"
               >
                 <CoverImage
                   url={s.coverUrl}

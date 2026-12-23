@@ -6,8 +6,9 @@ import { listeningStage, QUEUE_LABELS, type ListeningStage } from "@/lib/listeni
 import { loadHubRatings } from "@/lib/friends-hub-data";
 import { loadListeningQueue } from "@/lib/listening-queue-data";
 import { CoverImage } from "@/components/CoverImage";
-import { IconChevronRight, IconSearch } from "@/components/icons";
+import { IconChevronRight } from "@/components/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchField } from "@/components/ui/SearchField";
 import { ScoreStack } from "@/components/ScoreBadge";
 import { scoreTier } from "@/lib/scoreTier";
 import { QueueList } from "@/components/QueueList";
@@ -71,19 +72,10 @@ export default async function ListeningQueuePage({ searchParams }: { searchParam
             </Link>
           ))}
         </nav>
-        <form role="search" className="relative w-full sm:max-w-md lg:ml-auto lg:w-64">
+        <form role="search" className="w-full sm:max-w-md lg:ml-auto lg:w-64">
           <input type="hidden" name="stage" value={stage} />
-          <IconSearch size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-          <input
-            type="search"
-            name="q"
-            defaultValue={sp.q ?? ""}
-            aria-label="Search your listening queue"
-            placeholder="Album or artist"
-            enterKeyHint="search"
-            className="input pr-20 pl-10 dense:h-9 dense:min-h-9 dense:py-0"
-          />
-          <button type="submit" className="btn btn-ghost absolute top-0 right-0">Search</button>
+          <SearchField name="q" defaultValue={sp.q ?? ""} aria-label="Search your listening queue" placeholder="Album or artist" />
+          <button type="submit" className="hidden">Search</button>
         </form>
       </div>
 

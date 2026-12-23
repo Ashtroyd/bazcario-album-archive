@@ -217,10 +217,7 @@ export default async function ProfilePage() {
                     </span>
                     {avgTrack != null ? <span className="text-sm text-muted">{albumScore(avgTrack)} per track</span> : null}
                   </div>
-                  <div className="px-4 pt-2 pb-4">
-                    <p className="text-xs text-muted">Favourite track{favTrack?.album ? `, from ${favTrack.album}` : ""}</p>
-                    <FavoriteTrackPicker tracks={trackList} current={favTrackId} />
-                  </div>
+                  <FavoriteTrackPicker tracks={trackList} current={favTrackId} album={favTrack?.album ?? null} />
                 </>
               )}
             </div>
@@ -255,8 +252,8 @@ export default async function ProfilePage() {
             activityHidden={profile?.hide_activity === true}
           />
           <div className="list-group">
-            <a href="/api/export?format=csv" download className="list-row text-accent-ink">Export Ratings as CSV</a>
-            <a href="/api/export?format=xlsx" download className="list-row text-accent-ink">Export Ratings as Excel</a>
+            <a href="/api/export?format=csv" download className="form-action">Export Ratings as CSV</a>
+            <a href="/api/export?format=xlsx" download className="form-action">Export Ratings as Excel</a>
             <TourButton />
           </div>
           <form action={signout} className="list-group">

@@ -1,9 +1,9 @@
 import type { CoverColors } from "./types";
 
 /**
- * A cover's hue and how much of it to use, for tinting a whole page. Only these
- * two numbers come from the cover; globals.css (`.sleeve`) fixes the lightness
- * for each theme, so text stays readable whatever the artwork.
+ * A cover's hue and how much of it to use, for its track bars in lists. Only these two
+ * numbers come from the cover; globals.css (`.track-bars`) fixes the lightness for each
+ * theme. An album page works out more: see albumColors.ts.
  */
 export type CoverTint = { hue: number; strength: number };
 
@@ -33,15 +33,4 @@ export function coverTint(colors: Partial<CoverColors> | null | undefined): Cove
   const pick = found.find((c) => !muddy(c.hue)) ?? found[0];
   if (!pick) return { hue: 0, strength: 0 };
   return { hue: Math.round(pick.hue), strength: Math.round(Math.min(1, pick.chroma / 0.07) * 100) / 100 };
-}
-
-/**
- * The cover's second colour, for buttons and highlights in dark mode. Null when that
- * colour is close to grey: the accent then follows the page's own tint. A white or
- * grey cover ends up with a plain light accent.
- */
-export function coverAccent(colors: Partial<CoverColors> | null | undefined): CoverTint | null {
-  const found = colors?.accent ? chromaHue(colors.accent) : null;
-  if (!found || found.chroma < 0.025) return null;
-  return { hue: Math.round(found.hue), strength: Math.round(Math.min(1, found.chroma / 0.07) * 100) / 100 };
 }

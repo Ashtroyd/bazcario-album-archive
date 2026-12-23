@@ -78,8 +78,12 @@ export function BarReadout({ tracks, onPick, className, style, children }: {
         <div aria-hidden="true" className="pointer-events-none">
           <span className="absolute top-0 h-2 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${centre}%` }} />
           <div
-            className="absolute bottom-full z-20 mb-1.5 w-[min(100%,16rem)] rounded-[0.875rem] bg-ink px-3.5 py-2.5 text-left text-paper"
-            style={{ left: `clamp(0px, calc(${centre}% - min(100%, 16rem) / 2), calc(100% - min(100%, 16rem)))` }}
+            className="absolute bottom-full z-20 mb-1.5 w-(--wide) rounded-menu bg-ink px-3.5 py-2.5 text-left text-paper"
+            style={{
+              // As wide as the row, or --readout where the row is narrow; then it sits over the row's middle.
+              "--wide": "min(var(--readout, 100%), 16rem)",
+              left: `clamp(min(0px, (100% - var(--wide)) / 2), ${centre}% - var(--wide) / 2, max(100% - var(--wide), (100% - var(--wide)) / 2))`,
+            } as CSSProperties}
           >
             <p className="line-clamp-2 text-sm leading-tight font-semibold">{(active ?? 0) + 1}. {track.name}</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs leading-5 text-paper/80">

@@ -31,8 +31,9 @@ export const viewport: Viewport = {
 };
 
 // Runs synchronously before first paint: applies the saved theme (or the OS
-// preference) so there's no flash of the wrong palette on load.
-const themeScript = `(function(){try{var t=localStorage.getItem('bazcario:theme');if(!t)t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
+// preference) so there's no flash of the wrong palette on load. data-apple picks
+// San Francisco over Inter (globals.css).
+const themeScript = `(function(){try{if(/Mac|iPhone|iPad|iPod/.test(navigator.platform))document.documentElement.setAttribute('data-apple','');}catch(e){}try{var t=localStorage.getItem('bazcario:theme');if(!t)t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
 
 export default function RootLayout({
   children,

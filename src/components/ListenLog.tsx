@@ -6,7 +6,7 @@ import { IconTrash } from "@/components/icons";
 import { ScoreSparkline } from "@/components/ScoreSparkline";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { scoreHistory } from "@/lib/diary";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 export type ListenRow = {
   id: string;
@@ -55,44 +55,41 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
   }
 
   return (
-    <div className="space-y-3">
-      <form onSubmit={submit} className="card space-y-3" aria-label="Log a listen">
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          <label className="block min-w-0 flex-[1_1_8rem]">
-            <span className="label">Date</span>
+    <div className="space-y-5">
+      <form onSubmit={submit} aria-label="Log a listen">
+        <div className="list-group">
+          <label className="form-row">
+            <span className="form-label">Date</span>
             <input
               type="date"
               value={date}
               max={localToday()}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="input"
+              className="form-date"
             />
           </label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-base text-ink dense:text-sm">
-            Relisten
+          <label className="form-row cursor-pointer">
+            <span className="flex-1">Relisten</span>
             <input type="checkbox" role="switch" checked={relisten} onChange={(e) => setRelisten(e.target.checked)} className="switch" />
           </label>
-        </div>
-        <label className="block">
-          <span className="label">Note (Optional)</span>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={1000}
-            rows={2}
-            placeholder="Where were you, what stood out…"
-            className="input"
-          />
-        </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={pending} className="btn btn-outline">
+          <div>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={1000}
+              placeholder="Note"
+              aria-label="Note (optional)"
+              className="form-area"
+            />
+          </div>
+          <button type="submit" disabled={pending} className="form-action">
             {pending ? "Saving…" : "Log a Listen"}
           </button>
-          <span role="status" aria-live="polite" className={`min-w-40 flex-1 text-xs ${message && message !== "Logged" && message !== "Removed" ? "text-danger" : "text-muted"}`}>
-            {message ?? "Your current score is saved with each listen."}
-          </span>
         </div>
+        <p role="status" className={cn("form-foot", message && message !== "Logged" && message !== "Removed" && "text-danger")}>
+          {message ?? "Your current score is saved with each listen."}
+        </p>
       </form>
 
       {listens.length > 0 ? (

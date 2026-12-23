@@ -11,7 +11,7 @@ function titleLength(title: string) {
 export function AlbumTitle({ album }: { album: { title: string; artist: string; facts: string } }) {
   return (
     <div className="mt-5 w-full min-w-0 text-center md:mt-6" style={{ gridArea: "title" }}>
-      <h1 data-length={titleLength(album.title)} className="sleeve-title leading-[1.15] font-bold tracking-[-0.025em] text-balance break-words text-ink">
+      <h1 data-length={titleLength(album.title)} className="sleeve-title leading-[1.15] font-bold tracking-[-0.012em] text-balance break-words text-ink">
         {album.title}
       </h1>
       <p className="mt-0.5 text-lg font-medium text-balance break-words text-accent-ink md:text-xl">{album.artist}</p>
