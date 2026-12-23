@@ -40,7 +40,7 @@ export function AlbumSheet({
 }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
-  const notify = useCallback((notice: SaveNotice) => setToast({ ...notice, id: ++toastId.current }), []);
+  const notify = useCallback((notice: SaveNotice | null) => setToast((now) => (notice ? { ...notice, id: ++toastId.current } : now?.kind === "error" ? null : now)), []);
   const { entries, save, saving } = useTrackScores(album.id, tracks, notify);
 
   const scores = tracks.map((t) => entries[t.id].rating);
@@ -107,7 +107,8 @@ export function AlbumSheet({
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
+    // A score that isn't saved says so until it is.
+    if (!toast || toast.kind === "error") return;
     const timer = window.setTimeout(() => setToast(null), 6000);
     return () => window.clearTimeout(timer);
   }, [toast]);
@@ -121,11 +122,14 @@ export function AlbumSheet({
   const close = () => setSheet((s) => ({ ...s, open: false }));
   const moveTo = (id: string | null) => (id ? open(id) : close());
 
-  /** Puts a track back. The Undo button goes away, so focus moves to the open sheet or the track's row. */
-  function undo(before: TrackEntry) {
-    save(track, before);
+  /** The message goes away with its button, so focus moves to the open sheet or the track's row. */
+  function dismiss() {
+    setToast(null);
     (document.querySelector<HTMLElement>(".score-dialog[open] .score-slider") ?? document.querySelector<HTMLElement>(`#track-${CSS.escape(track.id)} button`))?.focus();
   }
+
+  /** Puts a track back. */
+  const undo = (before: TrackEntry) => void save(track, before);
 
   function closeAndSave(change: ScoreChange) {
     const before: TrackEntry = entries[track.id];
@@ -169,7 +173,7 @@ export function AlbumSheet({
     average ? "4.75rem" : "",
   ].join(" ");
 
-  const message = toast ? <SaveToast key={toast.id} toast={toast} onDismiss={() => setToast(null)} /> : null;
+  const message = toast ? <SaveToast key={toast.id} toast={toast} onDismiss={dismiss} /> : null;
 
   return (
     <>

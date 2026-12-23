@@ -8,6 +8,7 @@ import {
 } from "@/app/actions/friends";
 import { Avatar } from "@/components/Avatar";
 import { SearchField } from "@/components/ui/SearchField";
+import { lostConnection } from "@/lib/lostConnection";
 
 export function AddFriendSearch() {
   const [q, setQ] = useState("");
@@ -16,22 +17,29 @@ export function AddFriendSearch() {
   const [pending, startSearch] = useTransition();
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [, startSend] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function doSearch(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
     startSearch(async () => {
-      const r = await searchUsers(q);
+      const r = await searchUsers(q).catch(lostConnection("Couldn’t search."));
+      if (!Array.isArray(r)) return setError(r.error);
       setResults(r);
       setSearched(true);
     });
   }
 
   function send(id: string) {
+    setError(null);
     setSentIds((prev) => new Set(prev).add(id));
     startSend(async () => {
       const fd = new FormData();
       fd.set("friend_id", id);
-      await sendFriendRequest(fd);
+      const failed = await sendFriendRequest(fd).catch(lostConnection("Your request wasn’t sent."));
+      if (!failed) return;
+      setSentIds((prev) => new Set([...prev].filter((sent) => sent !== id)));
+      setError(failed.error);
     });
   }
 
@@ -49,6 +57,8 @@ export function AddFriendSearch() {
       <p role="status" className="px-4 text-sm text-muted empty:hidden">
         {pending ? "Searching…" : searched && results.length === 0 ? "Nobody found. Try their full email, or send your invite link." : null}
       </p>
+
+      {error ? <p role="alert" className="px-4 text-sm text-danger">{error}</p> : null}
 
       {results.length > 0 && (
         <ul className="list-group [--row-inset:4.25rem]">

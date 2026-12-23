@@ -1,8 +1,9 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { setArtistReview, unfollowArtist } from "@/app/actions/artists";
 import type { FollowSource } from "@/lib/types";
+import { lostConnection } from "@/lib/lostConnection";
 
 export type FollowedArtistRow = { id: string; name: string; source: FollowSource };
 
@@ -12,19 +13,24 @@ export function FollowedArtistsList({ artists }: { artists: FollowedArtistRow[] 
     (state, id: string) => state.filter((a) => a.id !== id),
   );
   const [, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function reviewAgain(id: string) {
+    setError(null);
     startTransition(async () => {
-      await setArtistReview(id, "spotify");
+      const result = await setArtistReview(id, "spotify").catch(lostConnection("Couldn’t update that artist."));
+      if (!result.ok) setError(result.error);
     });
   }
 
   function unfollow(id: string) {
+    setError(null);
     startTransition(async () => {
       removeOptimistic(id);
       const fd = new FormData();
       fd.set("id", id);
-      await unfollowArtist(fd);
+      const failed = await unfollowArtist(fd).catch(lostConnection("You’re still following that artist."));
+      if (failed) setError(failed.error);
     });
   }
 
@@ -33,6 +39,7 @@ export function FollowedArtistsList({ artists }: { artists: FollowedArtistRow[] 
       <h2 className="mb-3 section-title">
         Following {optimisticArtists.length > 0 ? <span className="text-base font-normal tracking-normal text-muted">{optimisticArtists.length}</span> : null}
       </h2>
+      {error ? <p role="alert" className="mb-3 px-4 text-sm text-danger">{error}</p> : null}
       {optimisticArtists.length === 0 ? (
         <p className="card text-sm text-muted">Nobody yet. Search above to add an artist.</p>
       ) : (

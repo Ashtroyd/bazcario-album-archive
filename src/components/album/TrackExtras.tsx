@@ -37,7 +37,7 @@ export function TrackExtras({ track, entry, notes, onNotes, onDetails, viewer, r
           </label>
         </div>
       ) : null}
-      <TrackComments key={track.id} trackId={track.id} trackName={track.name} comments={track.comments} viewer={viewer} revalidate={revalidate} />
+      <TrackComments key={track.id} trackId={track.id} comments={track.comments} viewer={viewer} revalidate={revalidate} />
     </div>
   );
 }

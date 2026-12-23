@@ -130,7 +130,7 @@ export function ProfileSettingsCard({
 
       {error && <p id="profile-error" role="alert" className="form-foot text-danger">{error}</p>}
 
-      <div className="flex gap-2 pt-1 [&>*]:flex-1 lg:justify-end lg:[&>*]:flex-none">
+      <div className="form-buttons">
         <button type="button" onClick={() => setEditing(false)} disabled={saving} className="btn btn-outline">
           Cancel
         </button>

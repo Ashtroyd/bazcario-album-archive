@@ -4,12 +4,14 @@ import { useRef, useState, useTransition } from "react";
 import { addAlbumToList, searchAlbumsForList, type AlbumPick } from "@/app/actions/lists";
 import { CoverImage } from "@/components/CoverImage";
 import { SearchField } from "@/components/ui/SearchField";
+import { lostConnection } from "@/lib/lostConnection";
+import { cn } from "@/lib/utils";
 
 /** Search the archive and add an album to the end of a list. */
 export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; existingAlbumIds: string[] }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AlbumPick[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestId = useRef(0);
@@ -23,22 +25,24 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
     }
     timer.current = setTimeout(async () => {
       const id = ++requestId.current;
-      const found = await searchAlbumsForList(value);
-      if (id === requestId.current) setResults(found);
+      const found = await searchAlbumsForList(value).catch(lostConnection("Couldn’t search."));
+      if (id !== requestId.current) return;
+      setResults(Array.isArray(found) ? found : []);
+      setMessage(Array.isArray(found) ? null : { text: found.error, bad: true });
     }, 250);
   }
 
   function add(album: AlbumPick) {
     setMessage(null);
     startTransition(async () => {
-      const result = await addAlbumToList(listId, album.id);
+      const result = await addAlbumToList(listId, album.id).catch(lostConnection("That album wasn’t added."));
       if (!result.ok) {
-        setMessage(result.error);
+        setMessage({ text: result.error, bad: true });
         return;
       }
       setQuery("");
       setResults([]);
-      setMessage(`Added ${album.title}`);
+      setMessage({ text: `Added ${album.title}` });
     });
   }
 
@@ -78,8 +82,8 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
           })}
         </ul>
       ) : null}
-      <p role="status" aria-live="polite" className="mt-2 px-4 text-sm text-muted empty:hidden">
-        {pending ? "Adding…" : message ?? ""}
+      <p role="status" aria-live="polite" className={cn("mt-2 px-4 text-sm empty:hidden", message?.bad && !pending ? "text-danger" : "text-muted")}>
+        {pending ? "Adding…" : (message?.text ?? "")}
       </p>
     </div>
   );

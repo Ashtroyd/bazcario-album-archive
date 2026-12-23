@@ -2,6 +2,9 @@ import type { CoverColors } from "./types";
 import { contrast } from "./coverColors";
 import { chromaHue } from "./coverTint";
 
+/** The strongest greys words sit on: a grey fill (`--ivory`) on the page in light, on a group in dark. */
+export const FILL = { light: "#e3e3e9", dark: "#323236" };
+
 /**
  * The colours an album page takes from its cover. Only hue and strength come from the artwork;
  * the lightness is worked out here, so words always reach 4.5:1 and bars 3:1.
@@ -85,13 +88,13 @@ export function albumColors(colors: Partial<CoverColors> | null | undefined): { 
   const bars = first ?? main;
   const fill = bright(main) ? brightFill(main) : readable(main, "#ffffff", "darker");
   const on = bright(main) ? "#000000" : "#ffffff";
-  const darkInk = readable(main, "#2c2c2e", "lighter");
+  const darkInk = readable(main, FILL.dark, "lighter");
   // Two shades of one hue don't stand apart, so the best track is then black or white.
   const apart = Math.abs(((bars.hue - main.hue + 540) % 360) - 180) >= 40;
   return {
     light: {
       fill, on,
-      ink: readable(main, "#e9e9ee", "darker"),
+      ink: readable(main, FILL.light, "darker"),
       bar: readable(bars, "#f2f2f7", "darker", bright(bars) ? 3 : 3.6),
       best: !apart ? "#000000" : bright(main) ? readable(main, "#f2f2f7", "darker", 3) : fill,
     },

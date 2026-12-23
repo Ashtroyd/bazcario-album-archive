@@ -2,6 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { createAlbum, lookupCover } from "@/app/actions/albums";
+import { ActionForm } from "@/components/ui/ActionForm";
+import { lostConnection } from "@/lib/lostConnection";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
 import { IconPlus, IconX } from "@/components/icons";
 import { SearchField } from "@/components/ui/SearchField";
@@ -113,14 +115,15 @@ export function AddAlbumForm() {
   function fetchCover() {
     setFetchMsg(null);
     startFetch(async () => {
-      const url = await lookupCover(title, artist);
-      if (url) setCover(url);
+      const url = await lookupCover(title, artist).catch(lostConnection("Couldn’t look for a cover."));
+      if (url && typeof url === "object") setFetchMsg(url.error);
+      else if (url) setCover(url);
       else setFetchMsg("No cover found. Try choosing a picture.");
     });
   }
 
   return (
-    <form action={createAlbum} className="space-y-5">
+    <ActionForm action={createAlbum} problem="The album wasn’t created." className="space-y-5">
       {/* Apple Music search */}
       <div className="relative">
         <SearchField
@@ -257,6 +260,6 @@ export function AddAlbumForm() {
           Create Album
         </button>
       </div>
-    </form>
+    </ActionForm>
   );
 }

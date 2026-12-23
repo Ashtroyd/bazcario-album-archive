@@ -1,6 +1,7 @@
 "use client";
 
 import { setFavoriteTrack } from "@/app/actions/profile";
+import { ActionForm } from "@/components/ui/ActionForm";
 
 type T = { id: string; name: string; album: string | null };
 
@@ -23,7 +24,7 @@ export function FavoriteTrackPicker({
   }
 
   return (
-    <form action={setFavoriteTrack}>
+    <ActionForm action={setFavoriteTrack} problem="Your favourite track wasn’t saved." className="[&>.form-foot]:mt-0 [&>.form-foot]:pb-3">
       <label className="form-row py-1.5">
         <span className="form-label max-w-1/2">
           Favourite Track
@@ -47,6 +48,6 @@ export function FavoriteTrackPicker({
           ))}
         </select>
       </label>
-    </form>
+    </ActionForm>
   );
 }

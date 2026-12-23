@@ -28,6 +28,7 @@ export function RatingMetaForm({
   const [feedback, setFeedback] = useState<FieldFeedback>({});
   const queueRef = useRef(Promise.resolve());
   const latestTargetRef = useRef(JSON.stringify(values));
+  const statusRef = useRef<HTMLSpanElement>(null);
   const requestIdsRef = useRef<Partial<Record<Field, number>>>({});
 
   function enqueueSave(field: Field, next: Snapshot, force = false) {
@@ -133,11 +134,15 @@ export function RatingMetaForm({
           />
         </div>
         <p className="form-foot flex flex-wrap items-center gap-x-2">
-          <span role="status" className={failed ? "text-danger" : undefined}>
+          <span ref={statusRef} role="status" tabIndex={-1} className={failed ? "text-danger outline-none" : "outline-none"}>
             {saving ? "Saving…" : failed ? (failed[1].message ?? "Not saved.") : states.length ? "Saved" : "Changes save automatically."}
           </span>
           {failed && !saving ? (
-            <button type="button" onClick={() => enqueueSave(failed[0], values, true)} className="min-h-11 cursor-pointer font-semibold text-danger underline underline-offset-2 dense:min-h-6">
+            <button type="button" onClick={() => {
+                enqueueSave(failed[0], values, true);
+                // This button goes while it saves.
+                statusRef.current?.focus({ preventScroll: true });
+              }} className="min-h-11 cursor-pointer font-semibold text-danger underline underline-offset-2 dense:min-h-6">
               Try Again
             </button>
           ) : null}

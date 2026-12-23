@@ -9,6 +9,7 @@ import {
 import { CoverImage } from "@/components/CoverImage";
 import { SearchField } from "@/components/ui/SearchField";
 import type { SongWithMyRating } from "@/lib/types";
+import { lostConnection } from "@/lib/lostConnection";
 import {
   fromRating,
   fromSearch,
@@ -53,7 +54,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
     if (!song.songId) return { ok: false as const, error: "This song could not be removed." };
 
     const index = visibleSongs.findIndex((item) => item.songId === song.songId);
-    const result = await deleteSongRating(song.songId);
+    const result = await deleteSongRating(song.songId).catch(lostConnection("This song wasn’t removed."));
     if (!result.ok) return result;
 
     setHiddenSongIds((current) => new Set(current).add(song.songId!));
@@ -72,7 +73,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
       rating: removed.song.rating!,
       replayValue: removed.song.replayValue,
       notes: removed.song.notes,
-    });
+    }).catch(lostConnection("This song wasn’t brought back."));
     setRestoring(false);
 
     if (!result.ok) {

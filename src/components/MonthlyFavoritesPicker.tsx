@@ -11,6 +11,7 @@ import { CoverImage } from "@/components/CoverImage";
 import { IconEllipsis, IconPlus } from "@/components/icons";
 import { PopupMenu } from "@/components/ui/PopupMenu";
 import { SearchField } from "@/components/ui/SearchField";
+import { lostConnection } from "@/lib/lostConnection";
 import type { MonthlyFavorite } from "@/lib/monthlyFavorites";
 
 type Suggestion = {
@@ -20,6 +21,8 @@ type Suggestion = {
   album: string | null;
   coverUrl: string | null;
 };
+
+type Search = { query: string; results: Suggestion[] };
 
 const SLOTS = [1, 2, 3, 4, 5];
 
@@ -62,6 +65,9 @@ export function MonthlyFavoritesPicker({
   const [, startTransition] = useTransition();
   const byPosition = new Map(optimisticPicks.map((p) => [p.position, p]));
   const [status, setStatus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  /** A search whose song wasn't added, to open again as it was. */
+  const [again, setAgain] = useState<(Search & { position: number; key: number }) | null>(null);
   const root = useRef<HTMLDivElement>(null);
   /** The slot whose button takes the focus once the change has drawn. */
   const focusSlot = useRef<number | null>(null);
@@ -74,14 +80,22 @@ export function MonthlyFavoritesPicker({
     (row?.matches("button") ? (row as HTMLElement) : row?.querySelector<HTMLElement>("button"))?.focus();
   }, [optimisticPicks]);
 
+  function fail(message: string) {
+    setStatus("");
+    setError(message);
+  }
+
   function move(pick: MonthlyFavorite, dir: 1 | -1) {
     const target = pick.position + dir;
     if (target < 1 || target > 5) return;
     const other = byPosition.get(target);
     focusSlot.current = target;
+    setError(null);
     setStatus(`${pick.title}: moved to number ${target}`);
 
     startTransition(async () => {
+      const problem = lostConnection(`${pick.title} wasn’t moved.`);
+      let failed;
       if (other) {
         applyOptimistic({ type: "swap", a: pick.position, b: target });
         const fd = new FormData();
@@ -94,31 +108,38 @@ export function MonthlyFavoritesPicker({
         fd.set("artist", pick.artist);
         fd.set("cover_url", pick.cover_url ?? "");
         fd.set("external_id", pick.external_id ?? "");
-        await swapMonthlyFavoritePosition(fd);
+        failed = await swapMonthlyFavoritePosition(fd).catch(problem);
       } else {
         applyOptimistic({ type: "relocate", id: pick.id, target });
         const fd = new FormData();
         fd.set("id", pick.id);
         fd.set("month", month);
         fd.set("target", String(target));
-        await moveMonthlyFavorite(fd);
+        failed = await moveMonthlyFavorite(fd).catch(problem);
       }
+      if (failed) fail(failed.error);
     });
   }
 
   function remove(pick: MonthlyFavorite) {
     focusSlot.current = pick.position;
+    setError(null);
     setStatus(`${pick.title}: removed`);
     startTransition(async () => {
       applyOptimistic({ type: "remove", id: pick.id });
       const fd = new FormData();
       fd.set("id", pick.id);
       fd.set("month", month);
-      await removeMonthlyFavorite(fd);
+      const failed = await removeMonthlyFavorite(fd).catch(lostConnection(`${pick.title} wasn’t removed.`));
+      if (failed) fail(failed.error);
     });
   }
 
-  function add(position: number, s: Suggestion) {
+  function add(position: number, s: Suggestion, search: Search) {
+    focusSlot.current = position;
+    setAgain(null);
+    setError(null);
+    setStatus(`${s.title}: added at number ${position}`);
     startTransition(async () => {
       applyOptimistic({
         type: "add",
@@ -141,7 +162,10 @@ export function MonthlyFavoritesPicker({
       fd.set("artist", s.artist);
       fd.set("cover_url", s.coverUrl ?? "");
       fd.set("external_id", String(s.id));
-      await setMonthlyFavorite(fd);
+      const failed = await setMonthlyFavorite(fd).catch(lostConnection(`${s.title} wasn’t added.`));
+      if (!failed) return;
+      setAgain({ ...search, position, key: Date.now() });
+      fail(failed.error);
     });
   }
 
@@ -160,13 +184,16 @@ export function MonthlyFavoritesPicker({
             />
           ) : (
             <EmptySlot
-              key={pos}
+              // A new key opens the search afresh, with what was typed.
+              key={again?.position === pos ? again.key : pos}
               position={pos}
-              onPick={(s) => add(pos, s)}
+              start={again?.position === pos ? again : null}
+              onPick={(s, search) => add(pos, s, search)}
             />
           );
         })}
       </div>
+      {error ? <p role="alert" className="form-foot text-danger">{error}</p> : null}
       <p role="status" className="sr-only">{status}</p>
     </>
   );
@@ -202,7 +229,6 @@ function FilledSlot({
         name={pick.title}
         button={<IconEllipsis size={22} />}
         className="grid size-11 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory aria-expanded:bg-ivory"
-        menuClassName="w-max min-w-52 max-w-[calc(100vw-2*var(--gutter))]"
       >
         <button type="button" disabled={pick.position === 1} onClick={onMoveUp} className="menu-item">Move Up</button>
         <button type="button" disabled={pick.position === 5} onClick={onMoveDown} className="menu-item">Move Down</button>
@@ -214,14 +240,19 @@ function FilledSlot({
 
 function EmptySlot({
   position,
+  start,
   onPick,
 }: {
   position: number;
-  onPick: (s: Suggestion) => void;
+  /** A search to open with. */
+  start: Search | null;
+  onPick: (s: Suggestion, search: Search) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Suggestion[]>([]);
+  const [open, setOpen] = useState(start != null);
+  /** Closed with Escape, so the button that opened it takes the focus back. */
+  const [escaped, setEscaped] = useState(false);
+  const [query, setQuery] = useState(start?.query ?? "");
+  const [results, setResults] = useState<Suggestion[]>(start?.results ?? []);
   const [searching, setSearching] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -247,7 +278,7 @@ function EmptySlot({
   }
 
   function pick(s: Suggestion) {
-    onPick(s);
+    onPick(s, { query, results });
     setOpen(false);
     setQuery("");
     setResults([]);
@@ -257,7 +288,11 @@ function EmptySlot({
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        autoFocus={escaped}
+        onClick={() => {
+          setEscaped(false);
+          setOpen(true);
+        }}
         className="list-row text-accent-ink"
       >
         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
@@ -285,7 +320,11 @@ function EmptySlot({
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           placeholder="Search for a song"
           aria-label={`Search for song ${position}`}
-          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            setEscaped(true);
+            setOpen(false);
+          }}
         />
         {searching && (
           <span className="shrink-0 animate-pulse text-xs text-muted">

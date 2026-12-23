@@ -235,7 +235,7 @@ export function SendSheet({ open, album, onClose, onToast, returnFocus }: {
                           aria-label={`Take back from ${friend.name}`}
                           aria-disabled={busy != null}
                           onClick={() => takeBack(friend)}
-                          className="btn btn-ghost -mr-3 shrink-0 px-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                          className="btn btn-ghost -mr-3 shrink-0 px-3 hover:bg-surface aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                         >
                           Take Back
                         </button>

@@ -7,6 +7,7 @@ import {
   setShareListening,
 } from "@/app/actions/profile";
 import type { ExtensionAccessToken } from "@/lib/types";
+import { lostConnection } from "@/lib/lostConnection";
 
 function shortDate(value: string): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -34,21 +35,25 @@ export function SpotifyExtensionCard({
   function generate() {
     setError(null);
     startTransition(async () => {
-      const result = await createExtensionToken();
+      const result = await createExtensionToken().catch(lostConnection("The token wasn’t created."));
       if (!result.ok) setError(result.error);
       else setToken(result.token);
     });
   }
 
   function revoke(id: string) {
-    startTransition(async () => revokeExtensionToken(id));
+    setError(null);
+    startTransition(async () => {
+      const failed = await revokeExtensionToken(id).catch(lostConnection("This wasn’t disconnected."));
+      if (failed) setError(failed.error);
+    });
   }
 
   function share(next: boolean) {
     setError(null);
     startTransition(async () => {
       setSharing(next);
-      const result = await setShareListening(next);
+      const result = await setShareListening(next).catch(lostConnection("Your change was not saved."));
       if (!result.ok) setError(result.error);
     });
   }

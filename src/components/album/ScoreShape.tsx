@@ -33,7 +33,7 @@ export function ScoreShape({ tracks, current, onPick, className }: {
                 className={cn(
                   "min-w-0 flex-1 transition-[height,opacity] duration-200 motion-reduce:transition-none",
                   tracks.length > 16 ? "rounded-[3px]" : "rounded-[4px]",
-                  strong ? "bg-(--c-best)" : score == null ? "bg-line-strong" : "bg-current",
+                  strong ? "bg-(--c-best)" : score == null ? "bg-(--stub)" : "bg-current",
                   active != null && i !== active && "opacity-40",
                 )}
                 style={{ height: score == null ? 4 : `max(4px, ${score * 10}%)` }}

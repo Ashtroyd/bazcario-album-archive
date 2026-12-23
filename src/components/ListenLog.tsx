@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { deleteListen, logListen } from "@/app/actions/listens";
 import { IconTrash } from "@/components/icons";
 import { ScoreSparkline } from "@/components/ScoreSparkline";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { scoreHistory } from "@/lib/diary";
+import { lostConnection } from "@/lib/lostConnection";
 import { cn, formatDate } from "@/lib/utils";
 
 export type ListenRow = {
@@ -29,13 +30,15 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
   const [note, setNote] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const log = useRef<HTMLButtonElement>(null);
   const history = scoreHistory(listens);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setMessage(null);
     startTransition(async () => {
-      const result = await logListen({ albumId, listenedOn: date, relisten, note: note || null });
+      const result = await logListen({ albumId, listenedOn: date, relisten, note: note || null }).catch(lostConnection("Your listen wasn’t logged."));
       if (!result.ok) {
         setMessage(result.error);
         return;
@@ -47,9 +50,12 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
   }
 
   function remove(id: string) {
+    if (pending) return;
     setMessage(null);
     startTransition(async () => {
-      const result = await deleteListen(id);
+      const result = await deleteListen(id).catch(lostConnection("That listen wasn’t removed."));
+      // Its row is about to go, and the button with it.
+      if (result.ok) log.current?.focus({ preventScroll: true });
       setMessage(result.ok ? "Removed" : result.error);
     });
   }
@@ -83,7 +89,8 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
               className="form-area"
             />
           </div>
-          <button type="submit" disabled={pending} className="form-action">
+          {/* Not `disabled`, which would drop the focus. */}
+          <button ref={log} type="submit" aria-disabled={pending} className="form-action">
             {pending ? "Saving…" : "Log a Listen"}
           </button>
         </div>
@@ -115,10 +122,10 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
               <button
                 type="button"
                 onClick={() => remove(listen.id)}
-                disabled={pending}
+                aria-disabled={pending}
                 aria-label={`Remove listen on ${formatDate(listen.listened_on)}`}
                 title="Remove"
-                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-ivory hover:text-danger disabled:opacity-50"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-ivory hover:text-danger aria-disabled:opacity-50"
               >
                 <IconTrash size={18} />
               </button>

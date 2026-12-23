@@ -33,7 +33,7 @@ export function ListeningQueueControl({ albumId, initialStatus, rated = false, p
     </div>
   );
   const choice = (value: QueueStatus) => (
-    <button type="button" aria-pressed={status === value} disabled={pending} onClick={() => save(status === value ? null : value)} className={cn("btn btn-outline", status === value && "text-accent-ink")}>
+    <button type="button" aria-pressed={status === value} disabled={pending} onClick={() => save(status === value ? null : value)} className={cn("btn btn-outline", status === value && "text-accent-ink hover:bg-ivory")}>
       {status === value ? <IconCheck size={16} /> : null}
       {QUEUE_LABELS[value]}
     </button>

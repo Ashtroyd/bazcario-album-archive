@@ -7,6 +7,7 @@ import { albumScore } from "@/components/AlbumScore";
 import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import type { FriendInsight } from "@/lib/friends-hub";
+import { lostConnection } from "@/lib/lostConnection";
 
 export type ProfileLite = {
   id: string;
@@ -54,7 +55,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
     startTransition(async () => {
       const formData = new FormData();
       formData.set("id", row.id);
-      const result = await acceptFriend(formData);
+      const result = await acceptFriend(formData).catch(lostConnection("The request was not accepted."));
       if (!result.ok && mountedRef.current) {
         setVisibleRows((current) => current.map((item) => item.id === row.id ? row : item));
         setError(result.error);
@@ -66,7 +67,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
     startTransition(async () => {
       const formData = new FormData();
       formData.set("id", row.id);
-      const result = await removeFriend(formData);
+      const result = await removeFriend(formData).catch(lostConnection("The friendship was not removed."));
       if (!result.ok && mountedRef.current) {
         setVisibleRows((current) => current.some((item) => item.id === row.id) ? current : [...current, row]);
         setError(result.error);

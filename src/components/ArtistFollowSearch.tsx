@@ -8,6 +8,7 @@ import {
 } from "@/app/actions/artists";
 import { Avatar } from "@/components/Avatar";
 import { SearchField } from "@/components/ui/SearchField";
+import { lostConnection } from "@/lib/lostConnection";
 
 const regionNames = typeof Intl.DisplayNames !== "undefined" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 
@@ -30,23 +31,30 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
   const [pending, startSearch] = useTransition();
   const [followed, setFollowed] = useState<Set<string>>(new Set(followedIds));
   const [, startFollow] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function doSearch(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
     startSearch(async () => {
-      const r = await searchArtistsAction(q);
+      const r = await searchArtistsAction(q).catch(lostConnection("Couldn’t search."));
+      if (!Array.isArray(r)) return setError(r.error);
       setResults(r);
       setSearched(true);
     });
   }
 
   function follow(a: ArtistSearchResult) {
+    setError(null);
     setFollowed((prev) => new Set(prev).add(a.id));
     startFollow(async () => {
       const fd = new FormData();
       fd.set("apple_artist_id", a.id);
       fd.set("name", a.name);
-      await followArtist(fd);
+      const failed = await followArtist(fd).catch(lostConnection(`You’re not following ${a.name} yet.`));
+      if (!failed) return;
+      setFollowed((prev) => new Set([...prev].filter((id) => id !== a.id)));
+      setError(failed.error);
     });
   }
 
@@ -64,6 +72,8 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
       <p role="status" className="px-4 text-sm text-muted empty:hidden">
         {pending ? "Searching…" : searched && results.length === 0 ? "No artists found." : null}
       </p>
+
+      {error ? <p role="alert" className="px-4 text-sm text-danger">{error}</p> : null}
 
       {results.length > 0 && (
         <ul className="list-group [--row-inset:4.25rem]">

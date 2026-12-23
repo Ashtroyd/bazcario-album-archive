@@ -80,7 +80,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
   }, [open, openKey]);
 
   const value = draft.score ?? entry.rating;
-  // A save that fails, or Clear, switches Save Score off while it has the focus.
+  // Clear switches Save Score off while it has the focus.
   useEffect(() => {
     const at = document.activeElement;
     if (open && value == null && (at === document.body || at === main.current)) slider.current?.focus({ preventScroll: true });

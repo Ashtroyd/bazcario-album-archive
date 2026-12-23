@@ -13,11 +13,11 @@ export function ReplayBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 text-xs whitespace-nowrap text-muted",
+        "inline-flex items-center gap-1 text-xs text-muted",
         className,
       )}
     >
-      <IconReplay size={13} />
+      <IconReplay size={13} className="shrink-0" />
       {value} replay
     </span>
   );

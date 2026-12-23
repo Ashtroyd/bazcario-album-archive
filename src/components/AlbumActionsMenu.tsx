@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import { deleteAlbum, updateAlbumCover } from "@/app/actions/albums";
 import { SendSheet } from "@/components/album/SendSheet";
@@ -11,6 +11,8 @@ import {
   IconImage,
   IconTrash,
 } from "@/components/icons";
+import { PopupMenu } from "@/components/ui/PopupMenu";
+import { lostConnection } from "@/lib/lostConnection";
 
 /**
  * Quiet "⋯" menu for album actions (Send / Share card / Change cover / Delete),
@@ -25,33 +27,13 @@ export function AlbumActionsMenu({
   title: string;
   isOwner: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   /** Null until the send sheet is first opened: see SendSheet. */
   const [sending, setSending] = useState<boolean | null>(null);
   const [toast, setToast] = useState<{ text: string } | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const coverFormRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
+  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!toast) return;
@@ -60,7 +42,6 @@ export function AlbumActionsMenu({
   }, [toast]);
 
   async function shareCard() {
-    setOpen(false);
     setBusy(true);
     try {
       const res = await fetch(`/album/${albumId}/card`);
@@ -88,74 +69,55 @@ export function AlbumActionsMenu({
     }
   }
 
+  function changeCover(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Emptied, so the same picture can be chosen again.
+    e.target.value = "";
+    if (!file) return;
+    const data = new FormData();
+    data.set("album_id", albumId);
+    data.set("cover_file", file);
+    startTransition(async () => {
+      const failed = await updateAlbumCover(data).catch(lostConnection("The cover wasn’t changed."));
+      if (failed) setToast({ text: failed.error });
+    });
+  }
+
+  function remove() {
+    if (!confirm("Delete this album for everyone? This cannot be undone.")) return;
+    const data = new FormData();
+    data.set("id", albumId);
+    startTransition(async () => {
+      const failed = await deleteAlbum(data).then(() => null, lostConnection("The album wasn’t deleted."));
+      if (failed) setToast({ text: failed.error });
+    });
+  }
+
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        ref={buttonRef}
-        aria-label="Album actions"
-        aria-expanded={open}
-        className="btn-round"
-      >
-        <IconEllipsis size={22} />
-      </button>
-
-      {open && (
-        <div className="menu animate-account-menu-in absolute right-0 z-30 mt-2 w-56">
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              setSending(true);
-            }}
-            className="menu-item"
-          >
-            <IconSend size={20} />
-            Send to a Friend
-          </button>
-          <button type="button" onClick={shareCard} disabled={busy} className="menu-item">
-            <IconShare size={20} />
-            {busy ? "Preparing…" : "Share Card"}
-          </button>
-
-          {isOwner && (
-            <>
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="menu-item"
-              >
-                <IconImage size={20} />
-                Change Cover
-              </button>
-              <div className="menu-line" />
-              <form
-                action={deleteAlbum}
-                onSubmit={(e) => {
-                  if (
-                    !confirm(
-                      "Delete this album for everyone? This cannot be undone.",
-                    )
-                  ) {
-                    e.preventDefault();
-                  }
-                  setOpen(false);
-                }}
-              >
-                <input type="hidden" name="id" value={albumId} />
-                <button
-                  type="submit"
-                  className="menu-item text-danger"
-                >
-                  <IconTrash size={20} />
-                  Delete Album
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-      )}
+    <>
+      <PopupMenu label="Album actions" name="Album actions" button={<IconEllipsis size={22} />} className="btn-round" triggerRef={buttonRef}>
+        <button type="button" onClick={() => setSending(true)} className="menu-item">
+          <IconSend size={20} className="shrink-0" />
+          Send to a Friend
+        </button>
+        <button type="button" onClick={shareCard} disabled={busy} className="menu-item">
+          <IconShare size={20} className="shrink-0" />
+          {busy ? "Preparing…" : "Share Card"}
+        </button>
+        {isOwner ? (
+          <>
+            <button type="button" onClick={() => fileRef.current?.click()} className="menu-item">
+              <IconImage size={20} className="shrink-0" />
+              Change Cover
+            </button>
+            <div className="menu-line" />
+            <button type="button" onClick={remove} disabled={pending} className="menu-item text-danger">
+              <IconTrash size={20} className="shrink-0" />
+              Delete Album
+            </button>
+          </>
+        ) : null}
+      </PopupMenu>
 
       {sending != null ? (
         <SendSheet
@@ -177,22 +139,7 @@ export function AlbumActionsMenu({
         document.body,
       ) : null}
 
-      {/* Hidden cover-upload form, triggered from the menu. */}
-      {isOwner && (
-        <form ref={coverFormRef} action={updateAlbumCover} className="hidden">
-          <input type="hidden" name="album_id" value={albumId} />
-          <input
-            ref={fileRef}
-            type="file"
-            name="cover_file"
-            accept="image/*"
-            onChange={() => {
-              setOpen(false);
-              coverFormRef.current?.requestSubmit();
-            }}
-          />
-        </form>
-      )}
-    </div>
+      {isOwner ? <input ref={fileRef} type="file" accept="image/*" aria-label="Choose a cover" className="hidden" onChange={changeCover} /> : null}
+    </>
   );
 }

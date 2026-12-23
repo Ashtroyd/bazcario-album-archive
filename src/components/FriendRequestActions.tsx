@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { acceptFriend, removeFriend } from "@/app/actions/friends";
+import { lostConnection } from "@/lib/lostConnection";
 
 export function FriendRequestActions({ requestId }: { requestId: string }) {
   const router = useRouter();
@@ -20,7 +21,7 @@ export function FriendRequestActions({ requestId }: { requestId: string }) {
     startTransition(async () => {
       const formData = new FormData();
       formData.set("id", requestId);
-      const result = await acceptFriend(formData);
+      const result = await acceptFriend(formData).catch(lostConnection("The request was not accepted."));
       if (!mountedRef.current) return;
       if (!result.ok) {
         setState("ready");
@@ -39,7 +40,7 @@ export function FriendRequestActions({ requestId }: { requestId: string }) {
       void (async () => {
         const formData = new FormData();
         formData.set("id", requestId);
-        const result = await removeFriend(formData);
+        const result = await removeFriend(formData).catch(lostConnection("The request was not declined."));
         if (!mountedRef.current) return;
         if (!result.ok) {
           setState("ready");

@@ -5,6 +5,7 @@ import { createList } from "@/app/actions/lists";
 import { CoverImage } from "@/components/CoverImage";
 import { IconChevronDown, IconPlus } from "@/components/icons";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
+import { ActionForm } from "@/components/ui/ActionForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn, timeAgo } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
@@ -81,7 +82,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
           <h2 className="flex-1">New List</h2>
           <IconChevronDown size={18} className="shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <form action={createList} className="space-y-5 pt-5">
+        <ActionForm action={createList} problem="The list wasn’t created." className="space-y-5 pt-5">
           {lists.length === 0 && !error ? <p className="px-4 text-sm text-muted">Make your first list here, then add albums to it.</p> : null}
           <div className="list-group">
             <label className="form-row" data-text>
@@ -102,7 +103,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
           <div className="flex lg:justify-end">
             <button type="submit" className="btn btn-lg btn-primary w-full lg:w-auto">Create List</button>
           </div>
-        </form>
+        </ActionForm>
       </details>
     </div>
   );

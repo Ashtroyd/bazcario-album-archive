@@ -39,8 +39,8 @@ export default async function MonthlyRecapPage({ searchParams }: { searchParams:
         back={{ href: "/profile", label: "Profile" }}
         actions={<Link href="/recap/year" className="btn btn-outline whitespace-nowrap">Year in Music</Link>}
       />
-      <form className="flex max-w-sm items-center gap-2">
-        <label className="form-row min-w-0 flex-1 rounded-card bg-surface">
+      <form className="flex max-w-sm flex-wrap items-center gap-2">
+        <label className="form-row min-w-0 flex-[1_1_14rem] rounded-card bg-surface">
           <span className="form-label">Month</span>
           <input id="recap-month" type="month" name="month" min="2000-01" max={currentRecapMonth()} defaultValue={month} className="form-date" />
         </label>

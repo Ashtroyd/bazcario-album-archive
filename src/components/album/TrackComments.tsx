@@ -4,13 +4,11 @@ import type { Viewer } from "./types";
 /** The comment thread for a single track. */
 export function TrackComments({
   trackId,
-  trackName,
   comments,
   viewer,
   revalidate,
 }: {
   trackId: string;
-  trackName: string;
   comments: CommentRow[];
   viewer: Viewer;
   revalidate: string;
@@ -25,7 +23,6 @@ export function TrackComments({
         revalidate={revalidate}
         me={viewer}
         groupClassName="bg-ivory"
-        placeholder={`Comment on “${trackName}”`}
       />
     </div>
   );

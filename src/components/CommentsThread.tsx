@@ -5,6 +5,7 @@ import { addComment, deleteComment } from "@/app/actions/comments";
 import { Avatar } from "@/components/Avatar";
 import { IconTrash } from "@/components/icons";
 import { cn, formatDate } from "@/lib/utils";
+import { lostConnection } from "@/lib/lostConnection";
 import type { CommentTarget } from "@/lib/types";
 
 export type CommentRow = {
@@ -53,12 +54,14 @@ export function CommentsThread({
   const [comments, applyOptimistic] = useOptimistic(initialComments, reducer);
   const [, startTransition] = useTransition();
   const [body, setBody] = useState(() => unsent.get(targetId) ?? "");
+  const [error, setError] = useState<string | null>(null);
 
   function submit() {
     const words = body.trim();
     if (!words) return;
     unsent.delete(targetId);
     setBody("");
+    setError(null);
 
     startTransition(async () => {
       applyOptimistic({
@@ -76,17 +79,26 @@ export function CommentsThread({
       fd.set("target_id", targetId);
       fd.set("body", words);
       fd.set("revalidate", revalidate);
-      await addComment(fd);
+      const failed = await addComment(fd).catch(lostConnection("Your comment wasn’t posted."));
+      if (!failed) return;
+      // Back in the field, before anything typed since.
+      const since = unsent.get(targetId);
+      const kept = since ? `${words} ${since}` : words;
+      unsent.set(targetId, kept);
+      setBody(kept);
+      setError(failed.error);
     });
   }
 
   function remove(id: string) {
+    setError(null);
     startTransition(async () => {
       applyOptimistic({ type: "remove", id });
       const fd = new FormData();
       fd.set("id", id);
       fd.set("revalidate", revalidate);
-      await deleteComment(fd);
+      const failed = await deleteComment(fd).catch(lostConnection("Your comment wasn’t deleted."));
+      if (failed) setError(failed.error);
     });
   }
 
@@ -117,7 +129,7 @@ export function CommentsThread({
           </li>
         ))}
         <li>
-          <form action={submit} className="form-row flex-nowrap pr-1" data-text>
+          <form action={submit} className="form-row pr-1" data-text>
             <input
               name="body"
               required
@@ -132,12 +144,13 @@ export function CommentsThread({
               autoComplete="off"
               className="form-value"
             />
-            <button type="submit" aria-disabled={!body.trim()} className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-semibold text-accent-ink aria-disabled:text-muted dense:min-h-9">
+            <button type="submit" aria-disabled={!body.trim()} className="ml-auto min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-semibold text-accent-ink aria-disabled:text-muted dense:min-h-9">
               Post
             </button>
           </form>
         </li>
       </ul>
+      {error ? <p role="alert" className="form-foot text-danger">{error}</p> : null}
       {comments.length === 0 ? <p className="form-foot">No comments yet. Start the thread.</p> : null}
     </div>
   );

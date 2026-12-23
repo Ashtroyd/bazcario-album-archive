@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { albumColors } from "./albumColors";
+import { albumColors, FILL } from "./albumColors";
 import { contrast } from "./coverColors";
 
 /** #rrggbb from hue (degrees), saturation and lightness (0 to 1). */
@@ -12,9 +12,19 @@ function hsl(h: number, s: number, l: number) {
   return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 
+/** `--ivory` in globals.css laid over a solid grey. */
+function fillOn(ground: string, alpha: number) {
+  const over = [120, 120, 128].map((v, i) => Math.round(v * alpha + parseInt(ground.slice(1 + 2 * i, 3 + 2 * i), 16) * (1 - alpha)));
+  return `#${over.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
 /** The greys these colours sit on: page, group, and a grey fill on either. */
-const LIGHT = ["#f2f2f7", "#ffffff", "#e9e9ee"];
-const DARK = ["#000000", "#1c1c1e", "#2c2c2e"];
+const LIGHT = ["#f2f2f7", "#ffffff", fillOn("#ffffff", 0.12), fillOn("#f2f2f7", 0.12)];
+const DARK = ["#000000", "#1c1c1e", fillOn("#000000", 0.24), fillOn("#1c1c1e", 0.24)];
+
+test("the grey that words are worked out for is the strongest one they sit on", () => {
+  assert.equal(FILL.light, LIGHT[3]);
+  assert.equal(FILL.dark, DARK[3]);
+});
 
 test("any two cover colours give readable words and visible bars in both themes", () => {
   const covers: string[] = [];

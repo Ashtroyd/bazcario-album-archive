@@ -8,15 +8,17 @@ const same = (a: TrackEntry, b: TrackEntry) => a.rating === b.rating && a.replay
 
 /**
  * Your scores for one album. Changes show at once and save in the background,
- * one at a time per track so a slow save can't overwrite a newer one. If a save
- * fails, that track goes back to the last value the server confirmed. `save` answers
- * true once the server has the change, so nothing is called saved before that.
+ * one at a time per track so a slow save can't overwrite a newer one. If a save fails,
+ * the track keeps what you entered and the message offers to try again; the next save that
+ * works sends it too. `save` answers true once the server has the change, so nothing is
+ * called saved before that. A null notice means nothing is waiting any more.
  */
-export function useTrackScores(albumId: string, tracks: SheetTrack[], onNotice: (notice: SaveNotice) => void) {
+export function useTrackScores(albumId: string, tracks: SheetTrack[], onNotice: (notice: SaveNotice | null) => void) {
   const [entries, setEntries] = useState<Record<string, TrackEntry>>(() => Object.fromEntries(tracks.map((t) => [t.id, t.mine])));
   const [saving, setSaving] = useState(0);
   const latest = useRef(entries);
-  const confirmed = useRef(entries);
+  /** Tracks whose latest change the server doesn't have, by id, with their names. */
+  const unsaved = useRef(new Map<string, string>());
   const queues = useRef<Record<string, Promise<boolean>>>({});
   const requests = useRef<Record<string, number>>({});
   const mounted = useRef(true);
@@ -34,11 +36,12 @@ export function useTrackScores(albumId: string, tracks: SheetTrack[], onNotice: 
   }, []);
 
   const save = useCallback(
-    (track: { id: string; name: string }, change: Partial<TrackEntry>): Promise<boolean> => {
+    function send(track: { id: string; name: string }, change: Partial<TrackEntry>): Promise<boolean> {
       const { id, name } = track;
       const before = latest.current[id];
       const next = { ...before, ...change };
-      if (same(before, next)) return Promise.resolve(false);
+      if (same(before, next) && !unsaved.current.has(id)) return Promise.resolve(false);
+      unsaved.current.delete(id);
       show(id, next);
       const request = (requests.current[id] = (requests.current[id] ?? 0) + 1);
       setSaving((n) => n + 1);
@@ -54,12 +57,16 @@ export function useTrackScores(albumId: string, tracks: SheetTrack[], onNotice: 
           ok: false as const,
           error: "Your change was not saved. Check your connection and try again.",
         }));
-        if (result.ok) confirmed.current = { ...confirmed.current, [id]: next };
         if (!mounted.current) return false;
         setSaving((n) => n - 1);
-        if (!result.ok && request === requests.current[id]) {
-          show(id, confirmed.current[id]);
-          onNotice({ kind: "error", trackName: name, message: result.error });
+        const resend = () => [...unsaved.current].forEach(([other, title]) => send({ id: other, name: title }, {}));
+        if (result.ok) {
+          resend();
+          onNotice(null);
+        } else if (request === requests.current[id]) {
+          unsaved.current.set(id, name);
+          const count = unsaved.current.size;
+          onNotice({ kind: "error", trackName: count > 1 ? `${count} tracks` : name, message: result.error, retry: resend });
         }
         // False too when a newer change is on its way.
         return result.ok && request === requests.current[id];

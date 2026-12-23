@@ -58,7 +58,7 @@ export function PasswordSettingsCard() {
       </div>
       {error && <p id="password-error" role="alert" className="form-foot text-danger">{error}</p>}
       <p id="password-help" className="form-foot">Use at least 12 characters.</p>
-      <div className="mt-4 flex gap-2 pt-1 [&>*]:flex-1 lg:justify-end lg:[&>*]:flex-none">
+      <div className="mt-4 form-buttons">
         <button type="button" disabled={saving} className="btn btn-outline" onClick={() => setEditing(false)}>Cancel</button>
         <button type="submit" disabled={saving} className="btn btn-primary">{saving ? "Saving…" : "Update Password"}</button>
       </div>
