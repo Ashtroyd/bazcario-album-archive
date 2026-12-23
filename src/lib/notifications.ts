@@ -6,6 +6,8 @@ import {
   relevantComments,
   type RawComment,
 } from "@/lib/notification-rules";
+import type { SentItem } from "@/lib/album-sends";
+import { countNewSends, loadSentToMe } from "@/lib/album-sends-data";
 import { getFriendProfiles } from "@/lib/ghost";
 
 export type NotifItem = {
@@ -194,19 +196,20 @@ export async function getUnreadCount(supabase: any, me: string): Promise<number>
   if (!lastSeen) return reqCount ?? 0;
 
   const { relevant, myScores } = await myAlbumContext(supabase, me);
-  const [comments, ratings, reactions] = await Promise.all([
+  const [comments, ratings, reactions, sends] = await Promise.all([
     recentRelevantComments(supabase, me, relevant, lastSeen),
     recentFriendRatings(supabase, me, myScores, lastSeen),
     countNewReactions(supabase, me, lastSeen),
+    countNewSends(supabase, me, lastSeen),
   ]);
-  return (reqCount ?? 0) + comments.length + ratings.length + reactions;
+  return (reqCount ?? 0) + comments.length + ratings.length + reactions + sends;
 }
 
 /** Full notification data for the Activity → Notifications tab. */
 export async function getNotifications(
   supabase: any,
   me: string,
-): Promise<{ requests: FriendRequestItem[]; items: NotifItem[] }> {
+): Promise<{ requests: FriendRequestItem[]; sent: SentItem[]; items: NotifItem[] }> {
   const lastSeen = await myLastSeen(supabase, me);
   const seenTs = lastSeen ? new Date(lastSeen).getTime() : 0;
 
@@ -229,10 +232,11 @@ export async function getNotifications(
   }));
 
   const { relevant, myScores } = await myAlbumContext(supabase, me);
-  const [comments, ratings, reactions] = await Promise.all([
+  const [comments, ratings, reactions, sent] = await Promise.all([
     recentRelevantComments(supabase, me, relevant, null),
     recentFriendRatings(supabase, me, myScores, null),
     recentReactions(supabase, me, null),
+    loadSentToMe(supabase, me, seenTs),
   ]);
 
   // Album details for comment items (ratings already join their album).
@@ -322,5 +326,5 @@ export async function getNotifications(
   }
 
   items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-  return { requests, items: items.slice(0, 30) };
+  return { requests, sent, items: items.slice(0, 30) };
 }

@@ -53,4 +53,10 @@ add("public.album_lists", "id,user_id,title,description,ranked", [q(id(4, 0)), q
 [0, 8, 10, 1].forEach((a, i) => add("public.album_list_items", "list_id,album_id,position,note", [q(id(4, 0)), q(album(a)), i + 1, q(i ? null : "Still nothing close.")]));
 out.push(`update public.profiles set share_listening=true, favorite_track_id=${q(track(0, 5))};`);
 add("public.now_playing", "user_id,spotify_track_id,spotify_album_id,track_name,artist_name,album_name,cover_url,playing_until", [q(user(1)), q("0".repeat(22)), q("0".repeat(22)), q("Undertow"), q("Coda Bloom"), q("Ultramarine"), q(`${base}/storage/v1/object/public/covers/10.svg`), "now() + interval '1 day'"]);
+// Sent to the first person: not started (the same album from two friends), queued
+// (with a long note), being scored and finished. Then one they sent.
+const longNote = "Start with Mile Marker and let it run. The lighthouse song sounds like a joke for two minutes, then it isn't. Play it on a long drive, not at your desk, then tell me about the ending.";
+[[2, 0, 7, "For a quiet evening.", 0.2], [1, 0, 11, longNote, 0.5], [3, 0, 2, null, 1], [4, 0, 0, "You'll like side B.", 3], [5, 0, 12, null, 6], [3, 0, 7, null, 8], [0, 1, 3, "Made me think of you.", 2]].forEach(([from, to, a, note, days], i) =>
+  add("public.album_sends", "id,sender_id,recipient_id,album_id,note,created_at", [q(id(5, i)), q(user(from)), q(user(to)), q(album(a)), q(note), ago(days)]));
+out.push(`update public.profiles set last_seen_notifications=${ago(0.75)} where id=${q(user(0))};`);
 console.log(out.join("\n"));

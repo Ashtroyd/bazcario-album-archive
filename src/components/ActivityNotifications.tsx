@@ -4,28 +4,27 @@ import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import { FriendRequestActions } from "@/components/FriendRequestActions";
 import { IconBell, IconComment, IconStar } from "@/components/icons";
+import { SentAlbums } from "@/components/SentAlbums";
 import { getNotifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { timeAgo } from "@/lib/utils";
 
 export async function ActivityNotifications({ userId }: { userId: string }) {
   const supabase = await createClient();
-  const { requests, items } = await getNotifications(supabase, userId);
+  const { requests, sent, items } = await getNotifications(supabase, userId);
 
   await supabase
     .from("profiles")
     .update({ last_seen_notifications: new Date().toISOString() })
     .eq("id", userId);
 
-  if (requests.length === 0 && items.length === 0) {
-    return (
-      <div className="card flex flex-col items-center gap-1 py-10 text-center">
-        <IconBell size={34} className="mb-2 text-accent" />
-        <h2 className="section-title">All Caught Up</h2>
-        <p className="max-w-sm text-sm text-muted">Friend requests, comments, reactions and scores to compare will show here.</p>
-      </div>
-    );
-  }
+  const caughtUp = (
+    <div className="card flex flex-col items-center gap-1 py-10 text-center">
+      <IconBell size={34} className="mb-2 text-accent" />
+      <h2 className="section-title">All Caught Up</h2>
+      <p className="max-w-sm text-sm text-balance text-muted">Friend requests, albums sent to you, comments, reactions and scores to compare will show here.</p>
+    </div>
+  );
 
   return (
     <div className="space-y-8">
@@ -46,6 +45,12 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
           </ul>
         </section>
       ) : null}
+
+      {/* Always here, so Undo survives dismissing the last one. */}
+      <SentAlbums
+        items={sent.map((item) => ({ ...item, ago: timeAgo(item.at) }))}
+        empty={requests.length === 0 && items.length === 0 ? caughtUp : null}
+      />
 
       {items.length > 0 ? (
         <section>
