@@ -8,11 +8,13 @@ export function TourStarter() {
   useEffect(() => {
     try {
       if (localStorage.getItem("archive:tourSeen")) return;
-      localStorage.setItem("archive:tourSeen", "true");
     } catch {
       return;
     }
-    const t = setTimeout(() => startTour(), 800);
+    const t = setTimeout(() => {
+      localStorage.setItem("archive:tourSeen", "true");
+      startTour();
+    }, 800);
     return () => clearTimeout(t);
   }, []);
 

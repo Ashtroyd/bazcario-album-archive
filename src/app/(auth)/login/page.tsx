@@ -20,20 +20,20 @@ export default async function LoginPage({
 
   return (
     <div className="card w-full max-w-sm">
-      <h2 className="mb-4 section-title">Sign in</h2>
+      <h2 className="mb-4 section-title">Sign In</h2>
 
       {sp.message && (
-        <p className="mb-3 border border-sage/40 bg-sage-soft px-3 py-2 text-sm text-sage-ink">
+        <p role="status" data-tone="good" className="mb-3 notice">
           {sp.message}
         </p>
       )}
       {sp.error && (
-        <p className="mb-3 border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
+        <p role="alert" data-tone="bad" className="mb-3 notice">
           {sp.error}
         </p>
       )}
 
-      <form action={login} className="space-y-3">
+      <form action={login} className="space-y-4">
         <input type="hidden" name="redirect" value={next} />
         <div>
           <label className="label" htmlFor="email">
@@ -67,19 +67,19 @@ export default async function LoginPage({
         <div className="text-right">
           <Link
             href="/forgot-password"
-            className="inline-flex min-h-6 items-center text-xs font-medium text-accent-ink hover:underline"
+            className="-my-2 inline-flex min-h-11 items-center px-4 text-sm text-accent-ink hover:underline"
           >
             Forgot password?
           </Link>
         </div>
-        <button type="submit" className="btn btn-primary w-full">
-          Sign in
+        <button type="submit" className="btn btn-lg btn-primary mt-2 w-full">
+          Sign In
         </button>
       </form>
 
       <p className="mt-4 text-center text-sm text-muted">
         No account?{" "}
-        <Link href={withNext("/signup", next)} className="font-medium text-accent-ink underline underline-offset-2 hover:text-ink">
+        <Link href={withNext("/signup", next)} className="-my-3 inline-flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
           Sign up
         </Link>
       </p>

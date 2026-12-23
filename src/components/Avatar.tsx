@@ -17,6 +17,16 @@ function isOwnAvatarUrl(url: string): boolean {
   }
 }
 
+/** Colours for people without a photo; white reads on all of them. */
+const PEOPLE = ["#b5442a", "#2f6fa8", "#8a5a2b", "#8a4c9e", "#3c7a57", "#6e5aa8"];
+
+/** From the first name, so "Priya" and "Priya Nair" match. */
+function personColor(name?: string | null): string {
+  let sum = 0;
+  for (const letter of name?.trim().split(/\s+/)[0] ?? "") sum = (sum * 31 + letter.charCodeAt(0)) % 9973;
+  return PEOPLE[sum % PEOPLE.length];
+}
+
 export function Avatar({
   url,
   name,
@@ -36,7 +46,7 @@ export function Avatar({
           width={size}
           height={size}
           style={style}
-          className="rounded-full object-cover"
+          className="shrink-0 rounded-full object-cover"
         />
       );
     }
@@ -45,16 +55,16 @@ export function Avatar({
         src={url}
         alt={name ?? "avatar"}
         style={style}
-        className="rounded-full object-cover"
+        className="shrink-0 rounded-full object-cover"
       />
     );
   }
   return (
     <div
-      style={style}
-      className="flex items-center justify-center rounded-full bg-accent-strong font-medium text-white"
+      style={{ ...style, background: personColor(name) }}
+      className="flex shrink-0 items-center justify-center rounded-full font-semibold tracking-normal text-white"
     >
-      <span style={{ fontSize: size * 0.4 }}>{initials(name)}</span>
+      <span style={{ fontSize: size * 0.38 }}>{initials(name)}</span>
     </div>
   );
 }

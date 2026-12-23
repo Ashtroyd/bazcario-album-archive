@@ -16,16 +16,16 @@ export default async function SignupPage({
   return (
     <div className="card w-full max-w-sm">
       <h2 className="mb-4 section-title">
-        Create your account
+        Create Your Account
       </h2>
 
       {sp.error && (
-        <p className="mb-3 border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
+        <p role="alert" data-tone="bad" className="mb-3 notice">
           {sp.error}
         </p>
       )}
 
-      <form action={signup} className="space-y-3">
+      <form action={signup} className="space-y-4">
         <input type="hidden" name="redirect" value={next} />
         <div>
           <label className="label" htmlFor="display_name">
@@ -69,14 +69,14 @@ export default async function SignupPage({
             placeholder="At least 6 characters"
           />
         </div>
-        <button type="submit" className="btn btn-primary w-full">
-          Sign up
+        <button type="submit" className="btn btn-lg btn-primary mt-2 w-full">
+          Sign Up
         </button>
       </form>
 
       <p className="mt-4 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href={withNext("/login", next)} className="font-medium text-accent-ink underline underline-offset-2 hover:text-ink">
+        <Link href={withNext("/login", next)} className="-my-3 inline-flex min-h-11 items-center font-semibold text-accent-ink hover:underline">
           Sign in
         </Link>
       </p>

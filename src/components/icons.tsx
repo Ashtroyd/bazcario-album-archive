@@ -14,11 +14,10 @@ function svgProps(size = 24) {
   };
 }
 
-export function IconHome({ className, size }: IconProps) {
+export function IconHome({ className, size, filled }: IconProps & { filled?: boolean }) {
   return (
-    <svg {...svgProps(size)} className={className}>
-      <path d="M3 10.5 12 3l9 7.5" />
-      <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+    <svg {...svgProps(size)} fill={filled ? "currentColor" : "none"} className={className}>
+      <path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5" />
     </svg>
   );
 }
@@ -40,22 +39,20 @@ export function IconPlus({ className, size }: IconProps) {
   );
 }
 
-export function IconUsers({ className, size }: IconProps) {
+export function IconUsers({ className, size, filled }: IconProps & { filled?: boolean }) {
   return (
-    <svg {...svgProps(size)} className={className}>
-      <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 5 18.5V20" />
-      <circle cx="10.5" cy="8" r="3.5" />
-      <path d="M18.5 20v-1.5a3.5 3.5 0 0 0-2.5-3.35" />
-      <path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8" />
+    <svg {...svgProps(size)} fill={filled ? "currentColor" : "none"} className={className}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c0-3.8 2.9-6 6.5-6s6.5 2.2 6.5 6" />
+      <path fill="none" d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.8 3.5 2.7 3.5 5.4" />
     </svg>
   );
 }
 
-export function IconBell({ className, size }: IconProps) {
+export function IconBell({ className, size, filled }: IconProps & { filled?: boolean }) {
   return (
-    <svg {...svgProps(size)} className={className}>
-      <path d="M18 8a6 6 0 0 0-12 0c0 7-2.5 8.5-2.5 8.5h17S18 15 18 8Z" />
-      <path d="M10.5 20a2 2 0 0 0 3 0" />
+    <svg {...svgProps(size)} fill={filled ? "currentColor" : "none"} className={className}>
+      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4" />
     </svg>
   );
 }
@@ -114,9 +111,7 @@ export function IconUserPlus({ className, size }: IconProps) {
 export function IconEllipsis({ className, size }: IconProps) {
   return (
     <svg {...svgProps(size)} className={className}>
-      <circle cx="5" cy="12" r="1" fill="currentColor" />
-      <circle cx="12" cy="12" r="1" fill="currentColor" />
-      <circle cx="19" cy="12" r="1" fill="currentColor" />
+      <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth="3" />
     </svg>
   );
 }
@@ -196,8 +191,8 @@ export function IconX({ className, size }: IconProps) {
 export function IconSearch({ className, size }: IconProps) {
   return (
     <svg {...svgProps(size)} className={className}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-4-4" />
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
     </svg>
   );
 }
@@ -215,7 +210,10 @@ export function IconSliders({ className, size }: IconProps) {
 export function IconGrid({ className, size }: IconProps) {
   return (
     <svg {...svgProps(size)} className={className}>
-      <path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" />
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
     </svg>
   );
 }
@@ -231,7 +229,101 @@ export function IconCovers({ className, size }: IconProps) {
 export function IconList({ className, size }: IconProps) {
   return (
     <svg {...svgProps(size)} className={className}>
-      <path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" />
+      <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </svg>
+  );
+}
+
+export function IconLibrary({ className, size, filled }: IconProps & { filled?: boolean }) {
+  return (
+    <svg {...svgProps(size)} fill={filled ? "currentColor" : "none"} className={className}>
+      <rect x="4" y="8" width="16" height="12" rx="2.5" />
+      <path d="M6 5h12M8 2.5h8" />
+    </svg>
+  );
+}
+
+export function IconFilter({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M4 7h16M7 12h10M10 17h4" />
+    </svg>
+  );
+}
+
+export function IconChevronLeft({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="m14.5 5-7 7 7 7" />
+    </svg>
+  );
+}
+
+export function IconChevronRight({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="m9 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+export function IconMusic({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M9 18V6l10-2v12" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="16.5" cy="16" r="2.5" />
+    </svg>
+  );
+}
+
+export function IconQueue({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M4 6h16M4 12h10M4 18h10M18 13v6M15 16h6" />
+    </svg>
+  );
+}
+
+export function IconCalendar({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <rect x="4" y="5" width="16" height="15" rx="3" />
+      <path d="M4 10h16M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+export function IconChart({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M5 20v-7M12 20V5M19 20v-11" strokeWidth="3" />
+    </svg>
+  );
+}
+
+export function IconPie({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M20.5 14A8.8 8.8 0 1 1 10 3.5V14z" />
+      <path d="M14 3.4A8.8 8.8 0 0 1 20.6 10H14z" />
+    </svg>
+  );
+}
+
+export function IconReplay({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 1.8" />
+    </svg>
+  );
+}
+
+export function IconLock({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
     </svg>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/PageHeader";
+
 export default function Error({
   error,
   reset,
@@ -8,14 +10,16 @@ export default function Error({
   reset: () => void;
 }) {
   return (
-    <div className="card mx-auto max-w-md text-center">
-      <h2 className="section-title">Something went wrong</h2>
-      <p className="mt-1 text-sm text-muted">
-        {error.message || "An unexpected error occurred."}
-      </p>
-      <button onClick={reset} className="btn btn-primary mt-4">
-        Try again
-      </button>
+    <div className="space-y-5">
+      <PageHeader title="Something Went Wrong" />
+      <div className="card max-w-md space-y-4">
+        <p className="text-body">
+          {error.message || "An unexpected error occurred."}
+        </p>
+        <button type="button" onClick={reset} className="btn btn-lg btn-primary w-full">
+          Try Again
+        </button>
+      </div>
     </div>
   );
 }

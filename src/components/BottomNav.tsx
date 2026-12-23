@@ -4,54 +4,28 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { UnreadBadge } from "@/components/UnreadBadge";
+import { IconBell, IconHome, IconLibrary, IconPlus, IconUsers } from "@/components/icons";
+import { navSection } from "@/components/nav-section";
 import { cn } from "@/lib/utils";
-import {
-  IconHome,
-  IconDisc,
-  IconUsers,
-  IconBell,
-  IconPlus,
-} from "@/components/icons";
 
 const ITEMS = [
-  { href: "/", label: "Home", Icon: IconHome, section: "home", tour: undefined, action: false },
-  { href: "/albums", label: "Library", Icon: IconDisc, section: "library", tour: "library-nav", action: false },
-  { href: "/album/new", label: "Add", Icon: IconPlus, section: "add", tour: "add-album", action: true },
-  { href: "/friends", label: "Friends", Icon: IconUsers, section: "friends", tour: "friends-nav", action: false },
-  { href: "/activity", label: "Activity", Icon: IconBell, section: "activity", tour: "activity-nav", action: false },
+  { href: "/", label: "Home", Icon: IconHome, section: "home", tour: undefined },
+  { href: "/albums", label: "Library", Icon: IconLibrary, section: "library", tour: "library-nav" },
+  { href: "/friends", label: "Friends", Icon: IconUsers, section: "friends", tour: "friends-nav" },
+  { href: "/activity", label: "Activity", Icon: IconBell, section: "activity", tour: "activity-nav" },
 ] as const;
-
-type Section = (typeof ITEMS)[number]["section"];
 
 type Rect = { left: number; width: number };
 
 /**
- * Mobile-only floating glass capsule tab bar. Supports iOS-style
- * press-and-hold-and-drag: touch down anywhere on the bar and a glass
- * pill tracks your finger, snapping between tabs, and lifts to navigate
- * wherever it lands — a normal tap still navigates instantly.
+ * The floating glass tab bar, below 1024px, with Add as its own round button.
+ * Press and slide: a pill tracks your finger between tabs, and lifting opens the
+ * one it's on. A normal tap opens at once.
  */
 export function BottomNav({ unread }: { unread: Promise<number> }) {
   const pathname = usePathname();
   const router = useRouter();
-  const isActive = (section: Section) => {
-    if (section === "home") return pathname === "/";
-    if (section === "add") return pathname === "/album/new";
-    if (section === "library") {
-      return (
-        pathname.startsWith("/albums") ||
-        pathname.startsWith("/songs") ||
-        pathname.startsWith("/queue") ||
-        (pathname.startsWith("/album/") && pathname !== "/album/new")
-      );
-    }
-    if (section === "friends") return pathname.startsWith("/friends");
-    return (
-      pathname.startsWith("/activity") ||
-      pathname.startsWith("/announcements") ||
-      pathname.startsWith("/notifications")
-    );
-  };
+  const section = navSection(pathname);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
@@ -59,6 +33,8 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
   // Mirrors dragHref synchronously so endDrag reads the live value even
   // when pointerup lands in the same batch as the last pointermove.
   const dragHrefRef = useRef<string | null>(null);
+  // Lifting a finger also sends a click; without this it would open the tab twice.
+  const liftedAt = useRef(-1000);
 
   const [dragHref, setDragHref] = useState<string | null>(null);
   const [dragRect, setDragRect] = useState<Rect | null>(null);
@@ -90,7 +66,7 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
   }
 
   function handlePointerDown(e: React.PointerEvent<HTMLAnchorElement>, href: string) {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     draggingRef.current = true;
     dragHrefRef.current = href;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -112,14 +88,17 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
   function go(href: string) {
     // The query counts too: tapping Library clears its sort and filters.
     if (href !== window.location.pathname + window.location.search) router.push(href);
+    // Tapping the tab you're on goes back to the top.
+    else window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
-  function endDrag() {
+  function endDrag(open: boolean, at: number) {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     const landed = dragHrefRef.current;
     dragHrefRef.current = null;
-    if (landed) go(landed);
+    liftedAt.current = at;
+    if (open && landed) go(landed);
     setDragVisible(false);
     // Let the fade-out transition finish before dropping the pill's
     // position, otherwise it snaps back to its last spot mid-fade.
@@ -129,57 +108,69 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
     }, 150);
   }
 
-  return (
-    <nav
-      className="fixed inset-x-3 z-30 sm:hidden"
-      style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
-    >
-      <div
-        ref={containerRef}
-        className="relative mx-auto flex max-w-sm touch-none items-stretch justify-around border border-line/70 bg-surface/75 px-1.5 py-1.5 shadow-[0_10px_30px_rgba(38,37,33,0.22)] backdrop-blur-xl backdrop-saturate-150"
-        onPointerMove={handlePointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-      >
-        {dragRect && (
-          <div
-            className="pointer-events-none absolute inset-y-1.5 bg-ivory/85 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_2px_10px_rgba(0,0,0,0.18)] backdrop-blur-md transition-[left,width,opacity] duration-200 ease-out"
-            style={{
-              left: dragRect.left,
-              width: dragRect.width,
-              opacity: dragVisible ? 1 : 0,
-            }}
-          />
-        )}
+  const lit = dragHref ?? ITEMS.find((item) => item.section === section)?.href;
 
-        {ITEMS.map(({ href, label, Icon, section, tour, action }) => (
-          <Link
-            key={href}
-            ref={(el) => {
-              if (el) itemRefs.current.set(href, el);
-            }}
-            href={href}
-            aria-label={label}
-            data-tour={tour}
-            onPointerDown={(e) => handlePointerDown(e, href)}
-            onClick={(e) => {
-              e.preventDefault();
-              go(href);
-            }}
-            className={cn(
-              "relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] transition-colors",
-              action && "mx-0.5 -my-0.5 bg-accent-strong text-white shadow-[0_5px_16px_rgba(0,0,0,0.22)]",
-              (dragHref ?? (isActive(section) ? href : null)) === href
-                ? action ? "text-white" : "text-accent"
-                : action ? "text-white" : "text-muted",
-            )}
+  return (
+    <div
+      className="pointer-events-none fixed inset-x-0 z-30 px-(--gutter) lg:hidden"
+      style={{ bottom: "var(--tabbar-bottom)" }}
+    >
+      <div className="mx-auto flex max-w-md items-center gap-2.5">
+        <nav aria-label="Main" className="glass pointer-events-auto min-w-0 flex-1 rounded-full p-1">
+          <div
+            ref={containerRef}
+            className="relative flex h-[3.375rem] touch-none items-stretch"
+            onPointerMove={handlePointerMove}
+            onPointerUp={(e) => endDrag(true, e.timeStamp)}
+            onPointerCancel={(e) => endDrag(false, e.timeStamp)}
           >
-            <Icon size={22} />
-            {label}
-            {section === "activity" ? <UnreadBadge unread={unread} className="top-0.5 right-[22%] ring-surface" /> : null}
-          </Link>
-        ))}
+            {dragRect && (
+              <div
+                className="pointer-events-none absolute inset-y-0 rounded-full bg-ivory transition-[left,width,opacity] duration-200 ease-out motion-reduce:transition-none"
+                style={{ left: dragRect.left, width: dragRect.width, opacity: dragVisible ? 1 : 0 }}
+              />
+            )}
+            {ITEMS.map(({ href, label, Icon, section: own, tour }) => (
+              <Link
+                key={href}
+                ref={(el) => {
+                  if (el) itemRefs.current.set(href, el);
+                }}
+                href={href}
+                draggable={false}
+                data-tour={tour}
+                aria-current={own === section ? "page" : undefined}
+                onPointerDown={(e) => handlePointerDown(e, href)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  if (e.timeStamp - liftedAt.current > 500) go(href);
+                }}
+                className={cn(
+                  "relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] leading-[1.2] font-semibold text-ink transition-colors select-none [-webkit-touch-callout:none]",
+                  lit === href && !dragRect && "bg-ivory",
+                )}
+              >
+                <span className="relative">
+                  <Icon size={24} filled={lit === href} className={lit === href ? "text-accent" : undefined} />
+                  {own === "activity" ? <UnreadBadge unread={unread} className="-top-1 left-3" /> : null}
+                </span>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+        <Link
+          href="/album/new"
+          data-tour="add-album"
+          aria-label="Add album"
+          aria-current={pathname === "/album/new" ? "page" : undefined}
+          className="pointer-events-auto grid size-[3.875rem] shrink-0 place-items-center rounded-full bg-accent-strong text-on-accent transition active:scale-[0.96]"
+          style={{ boxShadow: "var(--shadow-float)" }}
+        >
+          <IconPlus size={27} />
+        </Link>
       </div>
-    </nav>
+    </div>
   );
 }

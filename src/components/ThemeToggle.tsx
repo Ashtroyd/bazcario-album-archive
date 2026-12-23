@@ -51,14 +51,14 @@ export function ThemeToggle({
       <button
         type="button"
         onClick={toggle}
-        className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-body transition-colors hover:bg-ivory hover:text-ink"
+        className="menu-item"
       >
         {isDark ? (
-          <IconSun className="h-4 w-4 text-muted" />
+          <IconSun className="size-5 text-muted dense:size-[18px]" />
         ) : (
-          <IconMoon className="h-4 w-4 text-muted" />
+          <IconMoon className="size-5 text-muted dense:size-[18px]" />
         )}
-        {isDark ? "Light mode" : "Dark mode"}
+        {isDark ? "Light Mode" : "Dark Mode"}
       </button>
     );
   }
@@ -69,7 +69,7 @@ export function ThemeToggle({
       onClick={toggle}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
       aria-label="Toggle dark mode"
-      className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-ivory hover:text-ink"
+      className="btn-round"
     >
       <span className="transition-transform duration-200 ease-out">
         {isDark ? (

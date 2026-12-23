@@ -1,20 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
-
-const text = Hanken_Grotesk({
-  variable: "--font-text",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-/** Headings and scores. The width axis lets long titles narrow instead of shrinking. */
-const display = Archivo({
-  variable: "--font-display-face",
-  subsets: ["latin"],
-  axes: ["wdth"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -36,9 +21,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // Lets the page reach under the notch and home bar; without it every
+  // env(safe-area-inset-*) in globals.css is 0.
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#111111" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -56,7 +44,7 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${text.variable} ${display.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

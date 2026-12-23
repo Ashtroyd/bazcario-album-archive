@@ -27,13 +27,15 @@ export function CoverImage({
 }: {
   url?: string | null;
   alt: string;
+  /** Corners follow `sizes`: 8px for thumbnails, 14px for the rest. Any rounded-* class here replaces that. */
   className?: string;
   priority?: boolean;
   /** Rendered width hint so the optimizer serves a right-sized file. */
   sizes?: string;
 }) {
+  const corners = className?.includes("rounded") ? "" : sizes === COVER_SIZES.thumb ? "rounded-thumb" : "rounded-cover";
   if (url) {
-    const classes = cn("bg-ivory object-cover", className);
+    const classes = cn(corners, "bg-ivory object-cover", className);
     // Only hosts listed in next.config `images.remotePatterns` can be
     // optimized; anything else (e.g. a legacy URL) falls back to a plain img.
     if (normalizeTrustedCoverUrl(url)) {
@@ -65,7 +67,8 @@ export function CoverImage({
   return (
     <div
       className={cn(
-        "flex items-center justify-center bg-ivory font-serif text-3xl text-line-strong",
+        corners,
+        "flex items-center justify-center bg-ivory text-3xl text-muted",
         className,
       )}
       aria-label={alt}
