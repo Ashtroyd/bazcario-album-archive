@@ -187,7 +187,7 @@ function FilledSlot({
           disabled={pick.position === 1}
           onClick={onMoveUp}
           aria-label={`Move ${pick.title} up`}
-          className="grid h-11 w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
+          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
         >
           <IconChevronUp size={16} />
         </button>
@@ -196,7 +196,7 @@ function FilledSlot({
           disabled={pick.position === 5}
           onClick={onMoveDown}
           aria-label={`Move ${pick.title} down`}
-          className="grid h-11 w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
+          className="grid h-11 w-11 dense:w-8 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-ink disabled:cursor-default disabled:opacity-25"
         >
           <IconChevronDown size={16} />
         </button>
@@ -204,7 +204,7 @@ function FilledSlot({
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${pick.title}`}
-        className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-danger"
+        className="grid h-11 w-11 dense:w-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-ivory hover:text-danger"
       >
         <IconTrash size={16} />
       </button>

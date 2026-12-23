@@ -125,7 +125,8 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
     if (e.ctrlKey || e.metaKey || e.altKey || target.matches("input:not([type=range]), textarea")) return;
     const onSlider = target === slider.current;
     if (e.key === "Enter") {
-      if (e.repeat || target === main.current || (!onSlider && target.closest("button") && draft.typed === "")) return;
+      // On a button, Enter presses it.
+      if (e.repeat || target.closest("button, a")) return;
       e.preventDefault();
       if (dirty) {
         savedAt.current = e.timeStamp;
@@ -229,7 +230,7 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
           aria-label={`Score for ${track.name}`}
           aria-valuetext={value == null ? "Not scored" : `${trackScore(value)} out of 10`}
           {...press.handlers}
-          onChange={(e) => !press.isScrolling() && update({ score: Math.round(Number(e.target.value) * 10) / 10, typed: "" })}
+          onChange={(e) => !press.ignores() && update({ score: Math.round(Number(e.target.value) * 10) / 10, typed: "" })}
           onPointerUp={(e) => {
             const ended = press.release(e);
             if (!ended) return;

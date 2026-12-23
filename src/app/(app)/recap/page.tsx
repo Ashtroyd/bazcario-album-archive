@@ -37,7 +37,7 @@ export default async function MonthlyRecapPage({ searchParams }: { searchParams:
         title={recapLabel(month)}
         subtitle={month === currentRecapMonth() ? "Your month in music so far" : "Your month in music"}
         back={{ href: "/profile", label: "Profile" }}
-        actions={<Link href="/recap/year" className="btn btn-outline">Year in Music</Link>}
+        actions={<Link href="/recap/year" className="btn btn-outline whitespace-nowrap">Year in Music</Link>}
       />
       <form className="flex max-w-sm items-end gap-2">
         <div className="min-w-0 flex-1">

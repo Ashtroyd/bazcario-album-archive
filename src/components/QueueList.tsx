@@ -18,6 +18,8 @@ export function QueueList({ stage, albums, empty }: { stage: QueueStatus; albums
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const root = useRef<HTMLDivElement>(null);
+  /** The album Undo is putting back, until its row is there to take the focus. */
+  const undoing = useRef<string | null>(null);
   const other = stage === "want" ? "listening" : "want";
 
   useEffect(() => {
@@ -26,20 +28,35 @@ export function QueueList({ stage, albums, empty }: { stage: QueueStatus; albums
     return () => window.clearTimeout(timer);
   }, [done]);
 
+  const rowButtons = () => [...root.current!.querySelectorAll<HTMLElement>("li button[aria-expanded]")];
+
+  // The Undo button goes when it's done, so keyboard focus moves to the row it brought back.
+  useEffect(() => {
+    const at = albums.findIndex((album) => album.id === undoing.current);
+    if (at < 0) return;
+    undoing.current = null;
+    const now = document.activeElement;
+    if (now === document.body || now?.closest(".rating-save-toast")) rowButtons()[at]?.focus();
+  }, [albums]);
+
   function save(album: HubAlbum, next: QueueStatus | null, after: Done | null) {
     setError(null);
+    undoing.current = after ? null : album.id;
     startTransition(async () => {
       if (after) leave(album.id);
       // The action refreshes this page, so the lists and their counts follow.
       const result = await setListeningQueue(album.id, next).catch(() => ({ ok: false as const, error: "Your queue wasn’t updated. Try again." }));
       if (result.ok) setDone(after);
-      else setError(result.error);
+      else {
+        undoing.current = null;
+        setError(result.error);
+      }
     });
   }
 
   function change(album: HubAlbum, next: QueueStatus | null) {
     // The row is about to go, so keyboard focus moves to its neighbour's menu.
-    const buttons = [...root.current!.querySelectorAll<HTMLElement>("li button[aria-expanded]")];
+    const buttons = rowButtons();
     const at = shown.findIndex((item) => item.id === album.id);
     (buttons[at + 1] ?? buttons[at - 1] ?? root.current!).focus({ preventScroll: true });
     save(album, next, { album, from: stage, text: next ? `Moved to ${QUEUE_LABELS[next]}` : "Removed from your queue" });

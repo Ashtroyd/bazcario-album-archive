@@ -71,7 +71,7 @@ export function ScoreDial({ id, label, score, onScore }: {
         aria-valuetext={score == null ? "Not scored" : trackScore(score)}
         value={score ?? 5}
         {...press.handlers}
-        onChange={(e) => !press.isScrolling() && onScore(Number(e.target.value), false)}
+        onChange={(e) => !press.ignores() && onScore(Number(e.target.value), false)}
         onPointerUp={(e) => {
           const ended = press.release(e);
           if (!ended) return;
