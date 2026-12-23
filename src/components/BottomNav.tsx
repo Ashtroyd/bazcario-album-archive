@@ -22,7 +22,7 @@ type Rect = { left: number; width: number };
  * Press and slide: a pill tracks your finger between tabs, and lifting opens the
  * one it's on. A normal tap opens at once.
  */
-export function BottomNav({ unread }: { unread: Promise<number> }) {
+export function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const section = navSection(pathname);
@@ -153,7 +153,7 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
               >
                 <span className="relative">
                   <Icon size={24} filled={lit === href} className={lit === href ? "text-accent" : undefined} />
-                  {own === "activity" ? <UnreadBadge unread={unread} className="-top-1 left-3" /> : null}
+                  {own === "activity" ? <UnreadBadge className="-top-1 left-3" /> : null}
                 </span>
                 {label}
               </Link>

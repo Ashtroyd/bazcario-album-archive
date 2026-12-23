@@ -4,31 +4,34 @@ import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import { FriendRequestActions } from "@/components/FriendRequestActions";
 import { IconBell, IconComment, IconStar } from "@/components/icons";
+import { NewDot } from "@/components/NewDot";
+import { SentAlbums } from "@/components/SentAlbums";
+import { UnreadSeen } from "@/components/UnreadBadge";
 import { getNotifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { timeAgo } from "@/lib/utils";
 
 export async function ActivityNotifications({ userId }: { userId: string }) {
   const supabase = await createClient();
-  const { requests, items } = await getNotifications(supabase, userId);
+  const { requests, sent, items } = await getNotifications(supabase, userId);
 
-  await supabase
+  const seenAt = new Date();
+  const { error: notMarked } = await supabase
     .from("profiles")
-    .update({ last_seen_notifications: new Date().toISOString() })
+    .update({ last_seen_notifications: seenAt.toISOString() })
     .eq("id", userId);
 
-  if (requests.length === 0 && items.length === 0) {
-    return (
-      <div className="card flex flex-col items-center gap-1 py-10 text-center">
-        <IconBell size={34} className="mb-2 text-accent" />
-        <h2 className="section-title">All Caught Up</h2>
-        <p className="max-w-sm text-sm text-muted">Friend requests, comments, reactions and scores to compare will show here.</p>
-      </div>
-    );
-  }
+  const caughtUp = (
+    <div className="card flex flex-col items-center gap-1 py-10 text-center">
+      <IconBell size={34} className="mb-2 text-accent" />
+      <h2 className="section-title">All Caught Up</h2>
+      <p className="max-w-sm text-sm text-balance text-muted">Friend requests, albums sent to you, comments, reactions and scores to compare will show here.</p>
+    </div>
+  );
 
   return (
     <div className="space-y-8">
+      {notMarked ? null : <UnreadSeen left={requests.length} at={seenAt.getTime()} />}
       {requests.length > 0 ? (
         <section>
           <h2 className="mb-3 section-title">Friend Requests</h2>
@@ -47,6 +50,12 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
         </section>
       ) : null}
 
+      {/* Always here, so Undo survives dismissing the last one. */}
+      <SentAlbums
+        items={sent.map((item) => ({ ...item, ago: timeAgo(item.at) }))}
+        empty={requests.length === 0 && items.length === 0 ? caughtUp : null}
+      />
+
       {items.length > 0 ? (
         <section>
           <h2 className="mb-3 section-title">Recent</h2>
@@ -63,7 +72,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
                     className="list-row"
                   >
                     <span className="relative shrink-0">
-                      {notification.unread ? <span className="absolute top-1/2 -left-3 size-2 -translate-y-1/2 rounded-full bg-accent"><span className="sr-only">New.</span></span> : null}
+                      <NewDot unread={notification.unread} />
                       <Avatar url={notification.actor.avatar} name={notification.actor.name} size={44} />
                       <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-surface text-body">
                         {notification.kind === "reaction" ? (

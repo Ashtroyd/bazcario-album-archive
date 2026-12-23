@@ -65,6 +65,9 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
   straight away. Replacing the link stops the old one working.
 - **Friends** — send/accept/decline requests, search by name or email, view a
   friend's profile and scores (gated by RLS).
+- **Send to a friend** — send an album to one or more friends, with an optional
+  note, from the ⋯ menu on its page. It shows under **Sent to You** in their
+  Activity → Updates, where only they see it. You can take it back at any time.
 - **Compare** — you vs. a friend, track-by-track, with the biggest rating gaps
   highlighted.
 - **Comments** — per album and per track (open "Comment" under any track).

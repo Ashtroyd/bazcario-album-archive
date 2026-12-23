@@ -575,6 +575,36 @@ body {
     }
   }
 
+  /* Pick any number from a list: <input type="checkbox" class="tick">. */
+  .tick {
+    @apply relative size-6 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-muted transition-colors duration-[180ms] checked:border-accent-strong checked:bg-accent-strong disabled:opacity-50 motion-reduce:transition-none;
+  }
+  .tick::after {
+    content: "";
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    width: 0.4375rem;
+    height: 0.75rem;
+    border: solid var(--on-accent);
+    border-width: 0 2.25px 2.25px 0;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+    transition: opacity 0.18s ease;
+  }
+  .tick:checked::after {
+    opacity: 1;
+  }
+  /* Lists draw rings inside, which would vanish on a filled tick. */
+  .tick.tick:focus-visible {
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tick::after {
+      transition: none;
+    }
+  }
+
   /* A score slider: <input type="range" class="slider" style={{ "--fill": "72%" }}>. */
   .slider {
     @apply block h-11 w-full cursor-pointer appearance-none bg-transparent;
@@ -1363,6 +1393,34 @@ html:has(.score-dialog[open]) {
   .score-dialog::backdrop,
   .score-sheet {
     transition: none;
+  }
+}
+/* Sending an album: the note and Send stay in view under the list of friends. */
+.send-sheet {
+  --sheet-end: 1.375rem;
+  padding-bottom: var(--sheet-end);
+  scroll-padding-bottom: 14rem;
+}
+.send-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-end));
+  z-index: 1;
+  margin: 0 calc(-1 * var(--sheet-side)) calc(-1 * var(--sheet-end));
+  padding: 0.75rem var(--sheet-side) var(--sheet-end);
+  border-top: 0.5px solid var(--line);
+  background: var(--surface);
+}
+@media (min-width: 64rem) {
+  .send-sheet {
+    --sheet-end: 1.5rem;
+  }
+}
+@media (height < 30rem) {
+  .send-sheet {
+    scroll-padding-bottom: 1rem;
+  }
+  .send-foot {
+    position: static;
   }
 }
 /* ---- end of scoring sheet ---- */

@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { deleteAlbum, updateAlbumCover } from "@/app/actions/albums";
+import { SendSheet } from "@/components/album/SendSheet";
 import {
   IconEllipsis,
+  IconSend,
   IconShare,
   IconImage,
   IconTrash,
 } from "@/components/icons";
 
 /**
- * Quiet "⋯" menu for album actions (Share card / Change cover / Delete),
+ * Quiet "⋯" menu for album actions (Send / Share card / Change cover / Delete),
  * keeping destructive actions out of the hero per platform conventions.
  */
 export function AlbumActionsMenu({
@@ -24,6 +27,9 @@ export function AlbumActionsMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Null until the send sheet is first opened: see SendSheet. */
+  const [sending, setSending] = useState<boolean | null>(null);
+  const [toast, setToast] = useState<{ text: string } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -46,6 +52,12 @@ export function AlbumActionsMenu({
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   async function shareCard() {
     setOpen(false);
@@ -91,6 +103,17 @@ export function AlbumActionsMenu({
 
       {open && (
         <div className="menu animate-account-menu-in absolute right-0 z-30 mt-2 w-56">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setSending(true);
+            }}
+            className="menu-item"
+          >
+            <IconSend size={20} />
+            Send to a Friend
+          </button>
           <button type="button" onClick={shareCard} disabled={busy} className="menu-item">
             <IconShare size={20} />
             {busy ? "Preparing…" : "Share Card"}
@@ -133,6 +156,26 @@ export function AlbumActionsMenu({
           )}
         </div>
       )}
+
+      {sending != null ? (
+        <SendSheet
+          open={sending}
+          album={{ id: albumId, title }}
+          onClose={() => setSending(false)}
+          onToast={(text) => setToast({ text })}
+          returnFocus={buttonRef}
+        />
+      ) : null}
+      <p role="status" className="sr-only">{toast?.text}</p>
+      {toast ? createPortal(
+        <div
+          aria-hidden="true"
+          className="rating-save-toast fixed right-4 left-4 z-50 flex min-h-[3.75rem] items-center bg-ink px-4 py-2 text-paper shadow-(--shadow-lifted) sm:right-6 sm:left-auto sm:w-96"
+        >
+          <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{toast.text}</span>
+        </div>,
+        document.body,
+      ) : null}
 
       {/* Hidden cover-upload form, triggered from the menu. */}
       {isOwner && (
