@@ -4,7 +4,9 @@ import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import { FriendRequestActions } from "@/components/FriendRequestActions";
 import { IconBell, IconComment, IconStar } from "@/components/icons";
+import { NewDot } from "@/components/NewDot";
 import { SentAlbums } from "@/components/SentAlbums";
+import { UnreadSeen } from "@/components/UnreadBadge";
 import { getNotifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { timeAgo } from "@/lib/utils";
@@ -13,9 +15,10 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
   const supabase = await createClient();
   const { requests, sent, items } = await getNotifications(supabase, userId);
 
-  await supabase
+  const seenAt = new Date();
+  const { error: notMarked } = await supabase
     .from("profiles")
-    .update({ last_seen_notifications: new Date().toISOString() })
+    .update({ last_seen_notifications: seenAt.toISOString() })
     .eq("id", userId);
 
   const caughtUp = (
@@ -28,6 +31,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-8">
+      {notMarked ? null : <UnreadSeen left={requests.length} at={seenAt.getTime()} />}
       {requests.length > 0 ? (
         <section>
           <h2 className="mb-3 section-title">Friend Requests</h2>
@@ -68,7 +72,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
                     className="list-row"
                   >
                     <span className="relative shrink-0">
-                      {notification.unread ? <span className="absolute top-1/2 -left-3 size-2 -translate-y-1/2 rounded-full bg-accent"><span className="sr-only">New.</span></span> : null}
+                      <NewDot unread={notification.unread} />
                       <Avatar url={notification.actor.avatar} name={notification.actor.name} size={44} />
                       <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-surface text-body">
                         {notification.kind === "reaction" ? (
