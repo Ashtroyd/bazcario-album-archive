@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { login } from "@/app/actions/auth";
+import { safePath, withNext } from "@/lib/safe-path";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -15,7 +16,7 @@ export default async function LoginPage({
   }>;
 }) {
   const sp = await searchParams;
-  const next = sp.redirect ?? "/";
+  const next = safePath(sp.redirect);
 
   return (
     <div className="card w-full max-w-sm">
@@ -78,7 +79,7 @@ export default async function LoginPage({
 
       <p className="mt-4 text-center text-sm text-muted">
         No account?{" "}
-        <Link href="/signup" className="font-medium text-accent-ink underline underline-offset-2 hover:text-ink">
+        <Link href={withNext("/signup", next)} className="font-medium text-accent-ink underline underline-offset-2 hover:text-ink">
           Sign up
         </Link>
       </p>

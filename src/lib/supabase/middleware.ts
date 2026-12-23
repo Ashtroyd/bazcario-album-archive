@@ -7,6 +7,8 @@ const PUBLIC_PATHS = [
   "/auth",
   "/forgot-password",
   "/reset-password",
+  // Friend invites greet people who have no account yet.
+  "/invite",
   "/manifest.webmanifest",
   // Spicetify authenticates with a restricted bearer token in each handler,
   // not the browser's Supabase cookie.

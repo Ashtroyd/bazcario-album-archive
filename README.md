@@ -60,6 +60,9 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
 - **Listening queue** — private Want to listen / Listening lists, with Save for
   later on friends’ discoveries. Rated is derived from real track scores;
   removing a queued album never removes ratings or notes. Find it in Library → Queue.
+- **Invite link** — Friends → Invite link makes one reusable link per person.
+  Whoever opens it (signing up first if needed) and agrees becomes a friend
+  straight away. Replacing the link stops the old one working.
 - **Friends** — send/accept/decline requests, search by name or email, view a
   friend's profile and scores (gated by RLS).
 - **Compare** — you vs. a friend, track-by-track, with the biggest rating gaps
