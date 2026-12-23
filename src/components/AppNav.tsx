@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountMenu } from "@/components/AccountMenu";
+import { UnreadBadge } from "@/components/UnreadBadge";
 import { IconHeadphones } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
@@ -35,10 +36,10 @@ function sectionIsActive(section: Section, pathname: string) {
 
 export function AppNav({
   profile,
-  unreadCount,
+  unread,
 }: {
   profile: { display_name: string | null; avatar_url: string | null };
-  unreadCount: number;
+  unread: Promise<number>;
 }) {
   const pathname = usePathname();
 
@@ -70,14 +71,7 @@ export function AppNav({
               )}
             >
               {link.label}
-              {link.section === "activity" && unreadCount > 0 ? (
-                <span
-                  aria-label={`${unreadCount} unread`}
-                  className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-strong px-1 text-[9px] font-bold text-white ring-2 ring-paper"
-                >
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </span>
-              ) : null}
+              {link.section === "activity" ? <UnreadBadge unread={unread} className="-top-1 -right-1 ring-paper" /> : null}
             </Link>
           ))}
         </nav>

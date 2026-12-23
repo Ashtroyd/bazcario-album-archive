@@ -9,7 +9,9 @@ export const COVER_SIZES = {
   /** Library / dashboard grids: 2 columns on phones, 3–4 on wider screens. */
   grid: "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px",
   /** Hero covers such as the album page header. */
-  hero: "(max-width: 640px) 176px, 224px",
+  hero: "(max-width: 899px) 208px, 384px",
+  /** The same header while an album is still being scored. */
+  compact: "(max-width: 639px) 128px, 208px",
 } as const;
 
 export function CoverImage({

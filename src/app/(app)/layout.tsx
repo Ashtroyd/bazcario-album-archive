@@ -3,30 +3,21 @@ import { AppNav } from "@/components/AppNav";
 import { BottomNav } from "@/components/BottomNav";
 import { FeatureTour } from "@/components/FeatureTour";
 import { TourStarter } from "@/components/TourStarter";
+import { getMyProfile, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getUnreadCount } from "@/lib/notifications";
-import type { Profile } from "@/lib/types";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const user = await requireUser();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: profileData } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!profileData) redirect("/login");
-  const profile = profileData as Profile;
-
-  const unreadCount = await getUnreadCount(supabase, user.id);
+  // Not awaited: the page shows first and the badge follows.
+  const unread = getUnreadCount(supabase, user.id).catch(() => 0);
+  const profile = await getMyProfile();
+  if (!profile) redirect("/login");
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -41,12 +32,12 @@ export default async function AppLayout({
           display_name: profile.display_name,
           avatar_url: profile.avatar_url,
         }}
-        unreadCount={unreadCount}
+        unread={unread}
       />
       <main id="main-content" className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom))] sm:pb-6">
         {children}
       </main>
-      <BottomNav unreadCount={unreadCount} />
+      <BottomNav unread={unread} />
       <TourStarter />
       <FeatureTour />
     </div>

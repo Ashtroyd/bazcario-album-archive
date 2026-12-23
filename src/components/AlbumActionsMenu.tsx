@@ -74,7 +74,7 @@ export function AlbumActionsMenu({
   }
 
   const itemCls =
-    "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-body transition hover:bg-ivory hover:text-ink";
+    "flex w-full items-center gap-2.5 min-h-11 px-3 py-2 text-left text-sm text-body transition hover:bg-ivory hover:text-ink";
 
   return (
     <div ref={rootRef} className="relative">
@@ -83,7 +83,7 @@ export function AlbumActionsMenu({
         onClick={() => setOpen((o) => !o)}
         aria-label="Album actions"
         aria-expanded={open}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 backdrop-blur transition hover:bg-white/20"
+        className="flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-ivory"
       >
         <IconEllipsis size={20} />
       </button>
@@ -122,7 +122,7 @@ export function AlbumActionsMenu({
                 <input type="hidden" name="id" value={albumId} />
                 <button
                   type="submit"
-                  className={`${itemCls} text-accent hover:bg-accent-soft hover:text-accent`}
+                  className={`${itemCls} text-danger hover:text-danger`}
                 >
                   <IconTrash size={16} />
                   Delete album

@@ -23,7 +23,7 @@ function Status({
   if (!state) return null;
 
   return (
-    <span className={`inline-flex items-center gap-2 text-xs ${state.status === "error" ? "text-accent" : "text-muted"}`}>
+    <span className={`inline-flex items-center gap-2 text-xs ${state.status === "error" ? "text-danger" : "text-muted"}`}>
       <span role="status" aria-live="polite">{state.status === "saving"
         ? "Saving…"
         : state.status === "saved"
