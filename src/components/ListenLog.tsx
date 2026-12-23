@@ -88,7 +88,7 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
           <button type="submit" disabled={pending} className="btn btn-primary">
             {pending ? "Saving…" : "Log listen"}
           </button>
-          <span role="status" aria-live="polite" className={`text-xs ${message && message !== "Logged" && message !== "Removed" ? "text-accent" : "text-muted"}`}>
+          <span role="status" aria-live="polite" className={`text-xs ${message && message !== "Logged" && message !== "Removed" ? "text-danger" : "text-muted"}`}>
             {message ?? "Your current score is saved with each listen."}
           </span>
         </div>

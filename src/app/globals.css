@@ -2,56 +2,102 @@
 
 :root {
   color-scheme: light;
-  /* Warm, Claude-inspired palette (light) */
-  --paper: #faf9f5;
-  --ivory: #f0eee6;
+  /* Neutral greys, so the only strong colour on a page is its covers. */
+  --paper: oklch(0.985 0 0);
+  --ivory: oklch(0.95 0 0);
   --surface: #ffffff;
-  --ink: #262521;
-  --body: #403d36;
-  --muted: #6e6a5f;
-  --line: #e8e5db;
-  --line-strong: #d8d4c7;
+  --ink: oklch(0.2 0 0);
+  --body: oklch(0.34 0 0);
+  --muted: oklch(0.48 0 0);
+  --line: oklch(0.91 0 0);
+  --line-strong: oklch(0.83 0 0);
   --accent: #c96442;
   --accent-hover: #ae5234;
   --accent-soft: #f6e9e2;
   --star: #cf8a3b;
   --star-ink: #936024;
   /* Darker text versions of the mark colours: pass 4.5:1 on paper/surface/ivory. */
-  --sage-ink: #5b7252;
+  --sage-ink: #56704c;
   --accent-ink: #ac5031;
   /* Filled-button background: white text on it passes 4.5:1. */
   --accent-strong: #ac5031;
   --accent-strong-hover: #9a4529;
   --sage: #66805c;
   --sage-soft: #e9eee3;
-  --shadow-soft: 0 1px 2px rgba(38, 37, 33, 0.05), 0 8px 24px rgba(38, 37, 33, 0.045);
-  --shadow-lifted: 0 2px 3px rgba(38, 37, 33, 0.06), 0 14px 36px rgba(38, 37, 33, 0.08);
+  /* Errors and deleting. Stays red when a cover tints the page. */
+  --danger: oklch(0.5 0.18 27);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.045);
+  --shadow-lifted: 0 2px 3px rgba(0, 0, 0, 0.06), 0 14px 36px rgba(0, 0, 0, 0.08);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* Warm charcoal dark palette */
-  --paper: #1b1a18;
-  --ivory: #2a2824;
-  --surface: #242220;
-  --ink: #f4f2ec;
-  --body: #cec9bf;
-  --muted: #948e82;
-  --line: #34322d;
-  --line-strong: #46423a;
+  --paper: oklch(0.17 0 0);
+  --ivory: oklch(0.26 0 0);
+  --surface: oklch(0.215 0 0);
+  --ink: oklch(0.96 0 0);
+  --body: oklch(0.85 0 0);
+  --muted: oklch(0.7 0 0);
+  --line: oklch(0.3 0 0);
+  --line-strong: oklch(0.4 0 0);
   --accent: #d5795a;
   --accent-hover: #e58d6c;
   --accent-soft: #3a2a22;
   --star: #dc9e52;
   --star-ink: #dc9e52;
   --sage-ink: #8fa883;
-  --accent-ink: #d5795a;
+  --accent-ink: #dd8465;
   --accent-strong: #b4542f;
   --accent-strong-hover: #a84c2c;
   --sage: #8fa883;
   --sage-soft: #2b3427;
+  --danger: oklch(0.76 0.13 25);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.18), 0 10px 28px rgba(0, 0, 0, 0.12);
   --shadow-lifted: 0 2px 3px rgba(0, 0, 0, 0.24), 0 18px 42px rgba(0, 0, 0, 0.2);
+}
+
+/*
+ * Album pages take their colour from the cover. The page sets only --hue and
+ * --tint (0 for a grey cover, up to 1); lightness is fixed here per theme, which
+ * is what keeps text readable on any artwork. Overriding the tokens on <body>
+ * tints the navigation and every existing component too.
+ */
+body:has(.sleeve) {
+  --paper: oklch(0.95 calc(0.03 * var(--tint)) var(--hue));
+  --ivory: oklch(0.905 calc(0.055 * var(--tint)) var(--hue));
+  --surface: oklch(0.985 calc(0.01 * var(--tint)) var(--hue));
+  --ink: oklch(0.25 calc(0.02 * var(--tint)) var(--hue));
+  --body: oklch(0.33 calc(0.025 * var(--tint)) var(--hue));
+  --muted: oklch(0.43 calc(0.03 * var(--tint)) var(--hue));
+  --line: oklch(0.86 calc(0.03 * var(--tint)) var(--hue));
+  --line-strong: oklch(0.72 calc(0.04 * var(--tint)) var(--hue));
+  --accent: oklch(0.58 calc(0.14 * var(--tint)) var(--hue));
+  --accent-hover: oklch(0.42 calc(0.12 * var(--tint)) var(--hue));
+  --accent-soft: oklch(0.905 calc(0.055 * var(--tint)) var(--hue));
+  --accent-ink: oklch(0.42 calc(0.12 * var(--tint)) var(--hue));
+  --accent-strong: oklch(0.46 calc(0.14 * var(--tint)) var(--hue));
+  --accent-strong-hover: oklch(0.4 calc(0.13 * var(--tint)) var(--hue));
+  --sage-ink: #475f3e;
+  --star-ink: #7a4d17;
+}
+
+:root[data-theme="dark"] body:has(.sleeve) {
+  --paper: oklch(0.22 calc(0.04 * var(--tint)) var(--hue));
+  --ivory: oklch(0.29 calc(0.055 * var(--tint)) var(--hue));
+  --surface: oklch(0.26 calc(0.045 * var(--tint)) var(--hue));
+  --ink: oklch(0.96 calc(0.01 * var(--tint)) var(--hue));
+  --body: oklch(0.88 calc(0.02 * var(--tint)) var(--hue));
+  --muted: oklch(0.77 calc(0.03 * var(--tint)) var(--hue));
+  --line: oklch(0.34 calc(0.045 * var(--tint)) var(--hue));
+  --line-strong: oklch(0.48 calc(0.05 * var(--tint)) var(--hue));
+  --accent: oklch(0.66 calc(0.13 * var(--tint)) var(--hue));
+  --accent-hover: oklch(0.88 calc(0.09 * var(--tint)) var(--hue));
+  --accent-soft: oklch(0.29 calc(0.055 * var(--tint)) var(--hue));
+  --accent-ink: oklch(0.83 calc(0.1 * var(--tint)) var(--hue));
+  --accent-strong: oklch(0.5 calc(0.13 * var(--tint)) var(--hue));
+  --accent-strong-hover: oklch(0.45 calc(0.12 * var(--tint)) var(--hue));
+  --sage-ink: #a3bb98;
+  --star-ink: #dfa65f;
 }
 
 @theme inline {
@@ -72,14 +118,16 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-strong: var(--accent-strong);
   --color-accent-strong-hover: var(--accent-strong-hover);
+  --color-danger: var(--danger);
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);
   /* Words use the darker versions (4.5:1); bars, borders and marks keep the brighter ones. */
   --text-color-accent: var(--accent-ink);
   --text-color-sage: var(--sage-ink);
   --text-color-star: var(--star-ink);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  /* Headings and scores. The class name `font-serif` is historical. */
+  --font-serif: var(--font-display-face), "Arial Narrow", Arial, sans-serif;
 }
 
 html {
@@ -103,7 +151,7 @@ body {
   overflow-x: clip;
   background: var(--paper);
   color: var(--body);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   transition:
     background-color 0.3s ease,
@@ -172,6 +220,96 @@ body {
   }
   .chip {
     @apply inline-flex items-center rounded-full bg-ivory px-2.5 py-1 text-xs font-medium text-body;
+  }
+}
+
+/* The album page: sections sit straight on the tinted page, without cards. */
+@layer components {
+  .sleeve .card {
+    @apply rounded-none bg-transparent p-0;
+    box-shadow: none;
+  }
+  .sleeve .input {
+    @apply rounded-lg border-line-strong bg-surface;
+  }
+  .sleeve h2 {
+    @apply font-serif text-xl font-bold text-ink;
+  }
+  /* Long titles get narrower letters before they get smaller ones. */
+  .sleeve-title {
+    --size: clamp(2.625rem, 12.5vw, 6rem);
+    font-size: calc(var(--size) * var(--scale, 1));
+    font-stretch: 92%;
+  }
+  .sleeve-title[data-length="medium"] {
+    --size: clamp(2.125rem, 10vw, 4.75rem);
+    font-stretch: 80%;
+  }
+  .sleeve-title[data-length="long"] {
+    --size: clamp(1.75rem, 7vw, 3.25rem);
+    font-stretch: 75%;
+  }
+
+  /* Cover in the middle; the two scores mirror each other either side of it. */
+  .sleeve-top {
+    display: grid;
+    justify-items: center;
+    column-gap: 1rem;
+    grid-template: "cover" "title" "mine" / minmax(0, 1fr);
+  }
+  .sleeve-top[data-pair] {
+    grid-template: "cover cover" "title title" "mine theirs" / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  @media (min-width: 900px) {
+    .sleeve-top[data-pair] {
+      column-gap: 2rem;
+      align-items: center;
+      grid-template: "mine cover theirs" "title title title" / minmax(0, 1fr) 24rem minmax(0, 1fr);
+    }
+  }
+
+  /* One track per line. Friends get a column each from 768px. */
+  .album-row {
+    display: grid;
+    align-items: center;
+    column-gap: 0.75rem;
+    grid-template-columns: 1.375rem minmax(0, 1fr) clamp(3.5rem, 22vw, 5.5rem) 2.75rem;
+  }
+  [data-friends="0"] .album-row {
+    grid-template-columns: 1.375rem minmax(0, 1fr) 2.75rem;
+  }
+  [data-friends="0"] .album-strip {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .album-row,
+    [data-friends="0"] .album-row {
+      column-gap: 0;
+      grid-template-columns: var(--columns);
+    }
+  }
+}
+
+/* A finished album: your score lands, then your friends'. */
+@keyframes score-land {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.score-land {
+  animation: score-land 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.score-land-late {
+  animation-delay: 0.45s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-land {
+    animation: none;
   }
 }
 

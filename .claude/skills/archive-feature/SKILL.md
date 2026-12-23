@@ -25,7 +25,7 @@ bite:
 | JSON / file endpoint | `src/app/api/<name>/route.ts` | Check the user yourself and return 401. |
 | Pure logic | `src/lib/<thing>.ts` + `<thing>.test.ts` | Keep Supabase out so it's testable (see `stats.ts`, `export.ts`, `notification-rules.ts`). |
 | Data loading helper | `src/lib/<thing>-data.ts` | Takes a `SupabaseClient`; tests use a fake query builder (see `listening-queue-data.test.ts`). |
-| Component | `src/components/`; group a big one's parts in a subfolder (`track-rating/`, `song-ratings/`, `compare/`) | Aim for files under ~350 lines. |
+| Component | `src/components/`; group a big one's parts in a subfolder (`album/`, `song-ratings/`, `compare/`) | Aim for files under ~350 lines. |
 
 ## Page checklist
 

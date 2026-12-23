@@ -250,7 +250,7 @@ src/
       friends/  friends/[id]/  profile/  announcements/
     auth/callback/route.ts     # OAuth / email-confirm callback
     actions/                   # server actions (albums, ratings, friends, comments, artists, ...)
-  components/                  # UI (AlbumCard, TrackRatingTable, Comments, ...)
+  components/                  # UI (AlbumCard, album/AlbumSheet, Comments, ...)
 supabase/migrations/            # 0001_init.sql, ..., 0007_artist_follows_spotify.sql
 scripts/import.ts              # one-time spreadsheet importer
 scripts/checkArtistReleases.ts # scheduled job (see GitHub Actions above)

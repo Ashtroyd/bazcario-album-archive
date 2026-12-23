@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { UnreadBadge } from "@/components/UnreadBadge";
 import { cn } from "@/lib/utils";
 import {
   IconHome,
@@ -30,7 +31,7 @@ type Rect = { left: number; width: number };
  * pill tracks your finger, snapping between tabs, and lifts to navigate
  * wherever it lands — a normal tap still navigates instantly.
  */
-export function BottomNav({ unreadCount }: { unreadCount: number }) {
+export function BottomNav({ unread }: { unread: Promise<number> }) {
   const pathname = usePathname();
   const router = useRouter();
   const isActive = (section: Section) => {
@@ -162,7 +163,7 @@ export function BottomNav({ unreadCount }: { unreadCount: number }) {
             }}
             className={cn(
               "relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] transition-colors",
-              action && "mx-0.5 -my-0.5 bg-accent-strong text-white shadow-[0_5px_16px_rgba(201,100,66,0.28)]",
+              action && "mx-0.5 -my-0.5 bg-accent-strong text-white shadow-[0_5px_16px_rgba(0,0,0,0.22)]",
               (dragHref ?? (isActive(section) ? href : null)) === href
                 ? action ? "text-white" : "text-accent"
                 : action ? "text-white" : "text-muted",
@@ -170,11 +171,7 @@ export function BottomNav({ unreadCount }: { unreadCount: number }) {
           >
             <Icon size={22} />
             {label}
-            {section === "activity" && unreadCount > 0 && (
-              <span className="absolute top-0.5 right-[22%] flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent-strong px-1 text-[9px] font-bold text-white ring-2 ring-surface">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            )}
+            {section === "activity" ? <UnreadBadge unread={unread} className="top-0.5 right-[22%] ring-surface" /> : null}
           </Link>
         ))}
       </div>
