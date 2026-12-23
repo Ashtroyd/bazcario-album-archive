@@ -109,12 +109,17 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
     }
   }
 
+  function go(href: string) {
+    // The query counts too: tapping Library clears its sort and filters.
+    if (href !== window.location.pathname + window.location.search) router.push(href);
+  }
+
   function endDrag() {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     const landed = dragHrefRef.current;
     dragHrefRef.current = null;
-    if (landed && landed !== pathname) router.push(landed);
+    if (landed) go(landed);
     setDragVisible(false);
     // Let the fade-out transition finish before dropping the pill's
     // position, otherwise it snaps back to its last spot mid-fade.
@@ -159,7 +164,7 @@ export function BottomNav({ unread }: { unread: Promise<number> }) {
             onPointerDown={(e) => handlePointerDown(e, href)}
             onClick={(e) => {
               e.preventDefault();
-              if (href !== pathname) router.push(href);
+              go(href);
             }}
             className={cn(
               "relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] transition-colors",

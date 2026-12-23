@@ -52,7 +52,11 @@ case "${1:-up}" in
     echo $! > "$work/postgrest.pid"
     for _ in $(seq 40); do curl -sf -o /dev/null http://127.0.0.1:54321/rest/v1/ && break; sleep 0.25; done
     echo "Ready. Sign in as sam@example.test with any password." ;;
-  reset) load; echo "Sample data reloaded." ;;
+  reset)
+    load
+    # PostgREST read the table list while the database was half loaded.
+    kill -USR1 "$(cat "$work/postgrest.pid")"; sleep 1
+    echo "Sample data reloaded." ;;
   down)
     stop
     pg_dropcluster --stop "$pg" "$name"

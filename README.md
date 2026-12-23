@@ -53,8 +53,10 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
   and split on most) and suggests their top-scored albums you haven't rated.
 - **Group compare** — `/album/[id]/group`: you and up to 8 friends side by
   side, per track, with the most divisive and most agreed-on tracks.
-- **Library** — grid with search (title/artist) and filter/sort by genre, year,
-  and your score.
+- **Library** — your albums, your friends' or everything, with a bar per track.
+  Covers with scores, covers only or a list (remembered per browser). Search and
+  sorting (recent, highest, most argued over, colour, year, A to Z) happen in the
+  browser and stay in the address.
 - **Listening queue** — private Want to listen / Listening lists, with Save for
   later on friends’ discoveries. Rated is derived from real track scores;
   removing a queued album never removes ratings or notes. Find it in Library → Queue.

@@ -211,3 +211,27 @@ export function IconSliders({ className, size }: IconProps) {
     </svg>
   );
 }
+
+export function IconGrid({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" />
+    </svg>
+  );
+}
+
+export function IconCovers({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className} fill="currentColor" stroke="none">
+      <path d="M3 3h5.4v5.4H3zM9.3 3h5.4v5.4H9.3zM15.6 3H21v5.4h-5.4zM3 9.3h5.4v5.4H3zM9.3 9.3h5.4v5.4H9.3zM15.6 9.3H21v5.4h-5.4zM3 15.6h5.4V21H3zM9.3 15.6h5.4V21H9.3zM15.6 15.6H21V21h-5.4z" />
+    </svg>
+  );
+}
+
+export function IconList({ className, size }: IconProps) {
+  return (
+    <svg {...svgProps(size)} className={className}>
+      <path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" />
+    </svg>
+  );
+}

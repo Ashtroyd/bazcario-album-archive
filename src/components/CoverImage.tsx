@@ -8,6 +8,10 @@ export const COVER_SIZES = {
   thumb: "96px",
   /** Library / dashboard grids: 2 columns on phones, 3–4 on wider screens. */
   grid: "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px",
+  /** Library covers with scores: 2 across on phones, 5 on computers. */
+  tile: "(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 208px",
+  /** Library covers only: 3 across on phones, 8 on computers. */
+  wall: "(max-width: 639px) 32vw, (max-width: 1023px) 19vw, 140px",
   /** Hero covers such as the album page header. */
   hero: "(max-width: 899px) 208px, 384px",
   /** The same header while an album is still being scored. */
