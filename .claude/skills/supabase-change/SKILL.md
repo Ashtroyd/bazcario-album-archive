@@ -24,15 +24,19 @@ Use the Supabase MCP tools (`mcp__Supabase__*`; load with ToolSearch).
      rows that friends may see; `user_id = auth.uid()` for private ones.
    - write: `with check (user_id = auth.uid())`.
    - Add an index on every foreign key and on `user_id`.
-4. **Apply** with `mcp__Supabase__apply_migration` (name without the
+4. **Prove it locally, then ask.** Run it on the private copy
+   (`previewing-full-pages`), including deleting a person who has data in the
+   tables you touched. Then tell the owner in plain words what will change and
+   get their go-ahead. Every live change needs one.
+5. **Apply** with `mcp__Supabase__apply_migration` (name without the
    timestamp). Confirm with `list_migrations`.
-5. **Check** `get_advisors` (performance) for missing indexes. The owner
+6. **Check** `get_advisors` (performance) for missing indexes. The owner
    uses the app only with friends and has said security advisor warnings are
    not a priority — mention new ones, don't block on them.
-6. **Optional RLS test**: copy the rollback-only pattern in
+7. **Optional RLS test**: copy the rollback-only pattern in
    `supabase/tests/*.sql` (`begin; … set local role authenticated; … rollback;`)
    and run it via `execute_sql`.
-7. Update TypeScript types in `src/lib/types.ts` by hand (there is no codegen
+8. Update TypeScript types in `src/lib/types.ts` by hand (there is no codegen
    in this repo) and any README feature notes.
 
 ## Don'ts
