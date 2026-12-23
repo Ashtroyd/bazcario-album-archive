@@ -141,7 +141,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
       <section className="space-y-2">
         <h2 className="section-title">Your circle <span className="font-sans text-sm font-normal text-muted">· {accepted.length}</span></h2>
         {accepted.length === 0 ? (
-          <p className="text-sm text-muted">No friends yet. Search below to add some.</p>
+          <p className="text-sm text-muted">No friends yet. Search for someone or send an invite link below.</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {accepted.map((row) => {

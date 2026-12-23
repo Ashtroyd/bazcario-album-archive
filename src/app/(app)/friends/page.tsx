@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { AddFriendSearch } from "@/components/AddFriendSearch";
 import { FriendsLists, type FriendshipRow } from "@/components/FriendsLists";
+import { InviteLinkCard } from "@/components/InviteLinkCard";
 import { FriendsHub } from "@/components/FriendsHub";
 import { buildFriendsHub } from "@/lib/friends-hub";
 import { loadHubRatings } from "@/lib/friends-hub-data";
+import { requestOrigin } from "@/lib/request-origin";
 import { loadListeningQueue } from "@/lib/listening-queue-data";
 import { redirect } from "next/navigation";
 
@@ -18,6 +20,7 @@ export default async function FriendsPage() {
   if (!user) redirect("/login");
 
   const queuePromise = loadListeningQueue(supabase, user.id).catch(() => []);
+  const invitePromise = supabase.from("friend_invites").select("token").eq("user_id", user.id).maybeSingle();
   const { data, error } = await supabase
     .from("friendships")
     .select(
@@ -46,6 +49,7 @@ export default async function FriendsPage() {
   }
 
   const savedQueue = Object.fromEntries((await queuePromise).map((row) => [row.album_id, row.status]));
+  const { data: invite } = await invitePromise;
   return (
     <div className="space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -56,7 +60,10 @@ export default async function FriendsPage() {
       <div id="your-friends" className="scroll-mt-24 space-y-4">
         {error ? <p role="status" className="text-sm text-accent">Your friends couldn&apos;t load. Reload to try again.</p> : <FriendsLists rows={rows} meId={user.id} insights={hub.insights} />}
       </div>
-      <section id="find-friends" className="scroll-mt-24"><AddFriendSearch /></section>
+      <section id="find-friends" className="grid scroll-mt-24 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <InviteLinkCard initialToken={(invite?.token as string | undefined) ?? null} origin={await requestOrigin()} />
+        <AddFriendSearch />
+      </section>
     </div>
   );
 }
