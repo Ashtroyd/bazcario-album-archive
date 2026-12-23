@@ -33,6 +33,15 @@ means over budget:
 node .claude/skills/checking-performance-budget/scripts/bundle-size.mjs --update
 ```
 
+## Waiting on the database
+
+Script size is rarely why a page here is slow; database calls made one after
+another are. After changing a page's queries, run `previewing-full-pages` with
+`--measure` before and after:
+
+- calls "in a row" must not grow; run independent queries with `Promise.all`;
+- anything awaited in `src/app/(app)/layout.tsx` delays every page.
+
 ## Field numbers
 
 Lab sizes are a proxy. Real-user targets (Core Web Vitals, 75th percentile):

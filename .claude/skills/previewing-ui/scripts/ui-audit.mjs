@@ -7,6 +7,14 @@ import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+const pastEdge = `(() => {
+  // The body clips sideways overflow, so scrollWidth never grows. Look for
+  // content past the right edge that no scrolling box contains.
+  const inBox = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (!/visible|clip/.test(getComputedStyle(p).overflowX)) return true; return false; };
+  let past = document.documentElement.scrollWidth - innerWidth;
+  for (const el of document.querySelectorAll("main *")) { const r = el.getBoundingClientRect(); if (r.width > 1 && r.right - innerWidth > Math.max(1, past) && !inBox(el)) past = Math.round(r.right - innerWidth); }
+  return Math.max(0, past);
+})()`;
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => {
     if (a.startsWith("--")) acc.push([a.slice(2), all[i + 1] && !all[i + 1].startsWith("--") ? all[i + 1] : "true"]);
@@ -70,7 +78,7 @@ for (const scheme of schemes) for (const width of widths) {
       await page.waitForTimeout(300);
       entry.file = join(out, `${slug(route)}-${width}${scheme === "dark" ? "-dark" : ""}.png`);
       await page.screenshot({ path: entry.file, fullPage: true });
-      entry.overflowPx = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      entry.overflowPx = await page.evaluate(pastEdge);
       // Targets under 24px fail WCAG 2.2 (2.5.8); on phones we also count those under 44px (house rule).
       const targets = await page.evaluate(() => {
         const out = [];
@@ -110,7 +118,7 @@ writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
 for (const e of report) {
   console.log(`\n${e.route} @ ${e.width}px ${e.scheme}${e.file ? ` → ${e.file}` : ""}`);
   if (e.error) { console.log(`  ❌ load failed: ${e.error}`); continue; }
-  console.log(`  ${e.overflowPx > 0 ? `❌ scrolls sideways by ${e.overflowPx}px` : "✅ no sideways scroll"}`);
+  console.log(`  ${e.overflowPx > 0 ? `❌ content runs ${e.overflowPx}px past the right edge` : "✅ nothing past the right edge"}`);
   if (e.smallTargets.length) console.log(`  ❌ tap targets under 24px (WCAG 2.5.8): ${e.smallTargets.join("; ")}`);
   if (e.under44) console.log(`  ⚠️ ${e.under44} tap targets under 44px on this phone width (check the main actions)`);
   if (e.axe === null) console.log("  ⚠️ axe not installed — run: npm i -D @axe-core/playwright");

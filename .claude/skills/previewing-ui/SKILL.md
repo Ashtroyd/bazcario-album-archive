@@ -5,9 +5,11 @@ description: Renders archive UI in a headless browser and checks it — full-pag
 
 # Previewing archive UI
 
-Every page behind sign-in needs a real Supabase session, which this container
-doesn't have. So render the components you changed on a throwaway public page
-with sample data, then audit that page.
+For components in isolation. To see finished signed-in pages with a sample
+library, or to time them, use `previewing-full-pages`.
+
+Pages behind sign-in need a Supabase session, so render the components you
+changed on a throwaway public page with sample data, then audit that page.
 
 ## 1. Make a scratch page
 

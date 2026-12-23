@@ -17,7 +17,8 @@ Don't restate them; check against them.
 1. List the changed UI files (`git diff --name-only main -- src`).
 2. Read each one and walk the rules below. Note every miss.
 3. Preview it (`previewing-ui` skill) and check the screenshots against the
-   same rules — some only show visually (overflow, hierarchy, truncation).
+   same rules — some only show visually (overflow, hierarchy, truncation). For a
+   whole page, use `previewing-full-pages`; it has a realistic library.
 4. Report findings as `path:line — rule — fix`, most serious first, then fix
    them. "No findings" is fine when true; say which rules you checked.
 
@@ -40,12 +41,25 @@ Don't restate them; check against them.
 - Radii nest: a child's radius ≤ its parent's.
 
 **Layout**
-- Works at 320, 390 and 1280 px: no sideways scroll, nothing clipped.
+- Works at 320, 390 and 1280 px: no sideways scroll, nothing clipped. The body
+  clips overflow, so a cut-off page does **not** scroll; use the preview scripts,
+  not `scrollWidth`. The usual cause is a grid column without `min-w-0`.
+- The page's main content starts on the first phone screen. No explainer cards,
+  status cards or repeated facts above it.
+- Repeated rows (tracks, albums) are one line each, with controls opening on tap.
 - Flex/grid children holding user text get `min-w-0` plus `truncate` or
   `line-clamp-*`. Test with a 120-character album title.
 - Scores, counts and ranks use `tabular-nums` so columns don't jitter.
 - Covers have fixed dimensions (`<CoverImage>` with `sizes`) — no layout shift.
 - Sticky headers/bars never hide the focused element (`scroll-padding`/`scroll-mt-*`).
+
+**Covers and score data**
+- Text over a cover colour reaches 4.5:1 at its **lightest** point in both themes.
+  Never fade a hero to transparent behind text: white text then sits on the page.
+- Nothing is laid over cover art in new designs; put scores beside or below it.
+- Part-rated albums say so wherever they appear, and don't rank against finished
+  ones in charts, stats, recaps or "best of" lists.
+- A friend's score is not shown above the input for a track you haven't scored.
 
 **Interaction and accessibility**
 - Tap targets ≥ 24 px everywhere, ≥ 44 px for frequent phone actions (score
