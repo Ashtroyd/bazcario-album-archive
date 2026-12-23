@@ -19,8 +19,13 @@ alter default privileges in schema public grant all on sequences to anon, authen
 
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean);
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
-create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, owner_id text, unique (bucket_id, name));
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated, service_role;
+grant all on storage.objects to anon, authenticated, service_role;
+-- The folders in a path, without the file name.
+create function storage.foldername(name text) returns text[] language sql immutable as
+  $$ select (string_to_array(name, '/'))[1:cardinality(string_to_array(name, '/')) - 1] $$;
 
 -- Scheduled jobs do nothing here.
 create schema cron;
