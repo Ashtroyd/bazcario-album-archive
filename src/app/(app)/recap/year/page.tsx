@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
+import { TrackBars } from "@/components/library/TrackBars";
 import { RecapShareCard } from "@/components/RecapShareCard";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { requireUser } from "@/lib/auth";
+import { normalizeTrustedCoverUrl } from "@/lib/coverUrl";
 import { recapLabel } from "@/lib/recap-month";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatScore } from "@/lib/utils";
@@ -19,6 +22,7 @@ import {
   ratingAge,
   scoredAlbums,
   streaks,
+  TOP_ALBUMS,
   topGenre,
 } from "@/lib/yearRecap";
 import { UnfinishedNote } from "@/components/UnfinishedNote";
@@ -61,7 +65,8 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
   const weeks = heatmapWeeks(counts, data.range.start, data.range.end);
   const { activeDays, longest } = streaks(counts);
   const split = biggestDisagreement(albums, data.friendRows, data.people);
-  const top = albums.slice(0, 5);
+  const { bars } = data;
+  const top = albums.slice(0, TOP_ALBUMS);
   const heatSummary = `${activeDays} active ${activeDays === 1 ? "day" : "days"} ${isAll ? "in the last 52 weeks" : `in ${scope.year}`}, longest streak ${longest} ${longest === 1 ? "day" : "days"}.`;
 
   const facts: { label: string; value: string; detail: string }[] = [];
@@ -89,6 +94,32 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
             <UnfinishedNote count={data.unfinished.filter((r) => inScope(r.updated_at, scope)).length} className="mt-4" />
           </section>
 
+          <section>
+            <h2 className="mb-3 section-title">{isAll ? "Your highest scores ever" : "Top albums of the year"}</h2>
+            {top.length ? (
+              <ol className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-5">
+                {top.map((a, i) => (
+                  <li key={a.album_id} className={cn(i === 0 && "col-span-2 sm:col-span-1")}>
+                    <Link href={`/album/${a.album_id}`} className="group block">
+                      <CoverImage
+                        sizes={i === 0 ? "(max-width: 639px) 92vw, 208px" : COVER_SIZES.tile}
+                        url={a.album.cover_image_url}
+                        alt=""
+                        className="aspect-square w-full outline outline-1 -outline-offset-1 outline-ink/10"
+                      />
+                      <h3 className="mt-2 truncate album-name text-sm decoration-2 underline-offset-4 group-hover:underline" title={a.album.title}>{i + 1}. {a.album.title}</h3>
+                      <p className="truncate text-xs text-muted">{a.album.artist}</p>
+                      <ScoreBadge tier score={a.score} className="mt-0.5 text-sm" />
+                    </Link>
+                    {bars.has(a.album_id) ? <TrackBars album={bars.get(a.album_id)!} className="pt-2" /> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-muted">Score every track on an album to see it here.</p>
+            )}
+          </section>
+
           {facts.length > 0 ? (
             <section aria-label="Highlights" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {facts.map((f) => (
@@ -100,29 +131,6 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
               ))}
             </section>
           ) : null}
-
-          <section>
-            <h2 className="mb-3 section-title">{isAll ? "Your highest scores ever" : "Top albums of the year"}</h2>
-            {top.length ? (
-              <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                {top.map((a, i) => (
-                  <li key={a.album_id} className={cn(i === 0 && "col-span-2 sm:col-span-1")}>
-                    <Link href={`/album/${a.album_id}`} className="block">
-                      <div className="relative">
-                        <CoverImage sizes={COVER_SIZES.grid} url={a.album.cover_image_url} alt={`${a.album.title} cover`} className="aspect-square w-full" />
-                        <span className="absolute top-1.5 left-1.5 flex h-6 min-w-6 items-center justify-center bg-surface/90 px-1.5 text-xs font-semibold text-ink">{i + 1}</span>
-                      </div>
-                      <h3 className="mt-2 truncate album-name text-sm">{a.album.title}</h3>
-                      <p className="truncate text-xs text-muted">{a.album.artist}</p>
-                      <ScoreBadge tier score={a.score} className="mt-0.5 text-sm" />
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-sm text-muted">Score every track on an album to see it here.</p>
-            )}
-          </section>
 
           <section className="surface-panel space-y-3 p-5">
             <div>
@@ -161,6 +169,13 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
         </div>
         <RecapShareCard
           variant="album"
+          covers={top.length ? {
+            title: scopeLabel,
+            kicker: isAll ? "ALL-TIME RECAP" : "YEAR IN MUSIC",
+            summary: `${albums.length} ${albums.length === 1 ? "album" : "albums"} on record · ${formatScore(average)}/10 average`,
+            note: [kindest ? `Kindest month: ${recapLabel(kindest.month).split(" ")[0]}` : null, genre ? `Most rated: ${genre.genre}` : null].filter(Boolean).join(" · "),
+            albums: top.map((a) => ({ title: a.album.title, artist: a.album.artist, score: formatScore(a.score), cover: cardCover(a.album.cover_image_url), bars: bars.get(a.album_id) ?? null })),
+          } : undefined}
           data={{
             month: scopeLabel,
             title: isAll ? "All time" : String(scope.kind === "year" ? scope.year : ""),
@@ -169,13 +184,18 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
             count: albums.length,
             countLabel: albums.length === 1 ? "album on record" : "albums on record",
             detail: [average != null ? `${formatScore(average)}/10 average` : null, age != null ? `rating age ${age}` : null].filter(Boolean).join(" · ") || "No scored albums yet",
-            highlights: top.slice(0, 3).map((a) => ({ title: a.album.title, detail: `${a.album.artist} · ${formatScore(a.score)}/10` })),
+            highlights: top.map((a) => ({ title: a.album.title, detail: `${a.album.artist} · ${formatScore(a.score)}/10` })),
             extra: [kindest ? `Kindest month: ${recapLabel(kindest.month).split(" ")[0]}` : null, genre ? `Most rated: ${genre.genre}` : null].filter((x): x is string => x != null),
           }}
         />
       </div>
     </div>
   );
+}
+
+/** Served from our own address where possible: a browser won't save a picture drawn from someone else's. */
+function cardCover(url: string | null): string | null {
+  return url && normalizeTrustedCoverUrl(url) ? getImageProps({ src: url, alt: "", width: 640, height: 640 }).props.src : url;
 }
 
 function Header({ heading, years, active }: { heading: string; years: number[]; active: string }) {
