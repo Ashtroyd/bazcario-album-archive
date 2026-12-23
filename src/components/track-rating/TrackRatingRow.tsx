@@ -268,7 +268,7 @@ export function TrackRatingRow({
           className={cn(
             "min-h-11 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40",
             num != null && num % 1 >= 0.5
-              ? "bg-accent text-white"
+              ? "bg-accent-strong text-white"
               : "bg-ivory text-body active:bg-line",
           )}
         >
@@ -379,7 +379,7 @@ export function TrackRatingRow({
                     }}
                     className={cn(
                       "min-h-11 px-2.5 py-1 text-xs transition-colors sm:min-h-9",
-                      replay === rv ? "bg-accent text-white" : "text-body hover:bg-ivory",
+                      replay === rv ? "bg-accent-strong text-white" : "text-body hover:bg-ivory",
                     )}
                   >
                     {SHORT_REPLAY[rv]}

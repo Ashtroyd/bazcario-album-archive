@@ -8,6 +8,7 @@ import { PasswordSettingsCard } from "@/components/PasswordSettingsCard";
 import { SpotifyExtensionCard } from "@/components/SpotifyExtensionCard";
 import { MonthlyFavoritesMonthSection } from "@/components/MonthlyFavoritesMonthSection";
 import { StatBars } from "@/components/StatBars";
+import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
 import { formatScore } from "@/lib/utils";
 import type { ExtensionAccessToken } from "@/lib/types";
 
@@ -20,15 +21,20 @@ export default async function ProfilePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: ratingsData } = await supabase
-    .from("ratings")
-    .select("overall_rating, albums(id, title, genre)")
-    .eq("user_id", user!.id);
+  const [{ data: ratingsData }, trackScoreRows] = await Promise.all([
+    supabase
+      .from("ratings")
+      .select("overall_rating, album:albums(id, title, genre, tracks(count))")
+      .eq("user_id", user!.id),
+    loadTrackScores(supabase, user!.id),
+  ]);
   const rated = (ratingsData ?? []) as unknown as {
     overall_rating: number | null;
-    albums: { id: string; title: string; genre: string | null } | null;
+    album: ({ id: string; title: string; genre: string | null } & TrackTotal) | null;
   }[];
-  const ratedAlbums = rated.filter((r) => r.albums);
+  const ratedAlbums = rated.filter((r) => r.album);
+  // The average and top album only use albums with every track scored.
+  const { finished } = splitFinished(rated, scoredPerAlbum(trackScoreRows));
 
   const { data: trData } = await supabase
     .from("track_ratings")
@@ -53,7 +59,7 @@ export default async function ProfilePage() {
   const extensionTokens = (extensionTokenData ?? []) as ExtensionAccessToken[];
 
   // ---- Aggregate stats ----
-  const overalls = ratedAlbums
+  const overalls = finished
     .map((r) => r.overall_rating)
     .filter((n): n is number => n != null)
     .map(Number);
@@ -62,15 +68,15 @@ export default async function ProfilePage() {
     : null;
 
   let topAlbum: { title: string; score: number } | null = null;
-  for (const r of ratedAlbums) {
+  for (const r of finished) {
     const s = r.overall_rating != null ? Number(r.overall_rating) : null;
     if (s != null && (!topAlbum || s > topAlbum.score))
-      topAlbum = { title: r.albums!.title, score: s };
+      topAlbum = { title: r.album!.title, score: s };
   }
 
   const genreCount: Record<string, number> = {};
   for (const r of ratedAlbums) {
-    const g = r.albums!.genre;
+    const g = r.album!.genre;
     if (g) genreCount[g] = (genreCount[g] || 0) + 1;
   }
   const topGenres = Object.entries(genreCount)

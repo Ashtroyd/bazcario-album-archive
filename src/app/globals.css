@@ -74,6 +74,10 @@
   --color-accent-strong-hover: var(--accent-strong-hover);
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);
+  /* Words use the darker versions (4.5:1); bars, borders and marks keep the brighter ones. */
+  --text-color-accent: var(--accent-ink);
+  --text-color-sage: var(--sage-ink);
+  --text-color-star: var(--star-ink);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
 }

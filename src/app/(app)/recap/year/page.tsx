@@ -13,6 +13,7 @@ import {
   biggestDisagreement,
   dailyCounts,
   heatmapWeeks,
+  inScope,
   kindestHarshest,
   parseRecapScope,
   ratingAge,
@@ -20,6 +21,7 @@ import {
   streaks,
   topGenre,
 } from "@/lib/yearRecap";
+import { UnfinishedNote } from "@/components/UnfinishedNote";
 
 export const metadata: Metadata = { title: "Year in music" };
 
@@ -72,8 +74,8 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-7">
       <Header heading={heading} years={data.years} active={scopeLabel} />
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-7">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-7">
           <section className="surface-panel p-5 sm:p-6">
             <h2 className="font-serif text-2xl font-semibold text-ink">
               {albums.length ? `${albums.length} ${albums.length === 1 ? "album" : "albums"} on record.` : isAll ? "Your archive starts here." : "A quiet year so far."}
@@ -84,6 +86,7 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
               <Stat label="Listens logged" value={data.listenCount.toLocaleString("en-GB")} />
               <Stat label="Active days" value={activeDays.toLocaleString("en-GB")} />
             </dl>
+            <UnfinishedNote count={data.unfinished.filter((r) => inScope(r.updated_at, scope)).length} className="mt-4" />
           </section>
 
           {facts.length > 0 ? (
@@ -117,7 +120,7 @@ export default async function YearRecapPage({ searchParams }: { searchParams: Pr
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-muted">Score an album to see it here.</p>
+              <p className="text-sm text-muted">Score every track on an album to see it here.</p>
             )}
           </section>
 

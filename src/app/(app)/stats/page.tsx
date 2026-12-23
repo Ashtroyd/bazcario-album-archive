@@ -10,51 +10,46 @@ import {
   type StatsAlbumRow,
 } from "@/lib/stats";
 import { formatScore } from "@/lib/utils";
+import { UnfinishedNote } from "@/components/UnfinishedNote";
+import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
 
 export const metadata: Metadata = { title: "Stats" };
 
 type RatingRow = {
   overall_rating: number | string | null;
-  albums: {
+  album: ({
     id: string;
     title: string;
     artist: string;
     genre: string | null;
     release_year: number | null;
-  } | null;
-};
-
-type TrackRatingRow = {
-  rating: number | string;
-  replay_value: string | null;
+  } & TrackTotal) | null;
 };
 
 export default async function StatsPage() {
   const user = await requireUser();
   const supabase = await createClient();
 
-  const [{ data: ratingsData }, { data: trackData }] = await Promise.all([
+  const [{ data: ratingsData }, trackScores] = await Promise.all([
     supabase
       .from("ratings")
-      .select("overall_rating, albums(id, title, artist, genre, release_year)")
+      .select("overall_rating, album:albums(id, title, artist, genre, release_year, tracks(count))")
       .eq("user_id", user.id),
-    supabase
-      .from("track_ratings")
-      .select("rating, replay_value")
-      .eq("user_id", user.id),
+    loadTrackScores(supabase, user.id),
   ]);
 
-  const albums: StatsAlbumRow[] = ((ratingsData ?? []) as unknown as RatingRow[])
-    .filter((r) => r.albums)
+  // Averages and rankings only use albums with every track scored.
+  const { finished, unfinished } = splitFinished((ratingsData ?? []) as unknown as RatingRow[], scoredPerAlbum(trackScores));
+  const albums: StatsAlbumRow[] = finished
     .map((r) => ({
-      albumId: r.albums!.id,
-      title: r.albums!.title,
-      artist: r.albums!.artist,
-      genre: r.albums!.genre,
-      releaseYear: r.albums!.release_year,
+      albumId: r.album!.id,
+      title: r.album!.title,
+      artist: r.album!.artist,
+      genre: r.album!.genre,
+      releaseYear: r.album!.release_year,
       overall: r.overall_rating == null ? null : Number(r.overall_rating),
     }));
-  const tracks = ((trackData ?? []) as TrackRatingRow[]).map((t) => ({
+  const tracks = trackScores.map((t) => ({
     rating: Number(t.rating),
     replayValue: t.replay_value,
   }));
@@ -62,7 +57,7 @@ export default async function StatsPage() {
   const stats = computeRatingStats(albums, tracks);
 
   const headline = [
-    { label: "Albums scored", value: String(stats.scoredAlbumCount) },
+    { label: "Albums finished", value: String(stats.scoredAlbumCount) },
     { label: "Tracks rated", value: String(stats.trackCount) },
     { label: "Avg album", value: formatScore(stats.albumAverage) },
     { label: "Median track", value: formatScore(stats.trackMedian) },
@@ -96,9 +91,11 @@ export default async function StatsPage() {
         ))}
       </div>
 
+      <UnfinishedNote count={unfinished.filter((r) => r.overall_rating != null).length} />
+
       {stats.scoredAlbumCount === 0 ? (
         <div className="card text-center text-sm text-muted">
-          Rate a few album tracks and your stats will appear here.{" "}
+          Score every track on an album and your stats will appear here.{" "}
           <Link href="/albums?scope=all" className="text-accent hover:underline">
             Browse albums →
           </Link>

@@ -32,13 +32,11 @@ export function PersonHeader({
   avatarUrl,
   avatarName,
   overall,
-  accent,
 }: {
   name: string;
   avatarUrl?: string | null;
   avatarName?: string | null;
   overall: number | null;
-  accent: string;
 }) {
   return (
     <div className="card flex items-center gap-3 py-3">
@@ -46,10 +44,7 @@ export function PersonHeader({
       <div className="min-w-0">
         <div className="truncate text-sm font-medium text-ink">{name}</div>
         {overall != null ? (
-          <div
-            className="text-2xl font-bold tabular-nums"
-            style={{ color: accent }}
-          >
+          <div className="text-2xl font-bold text-ink tabular-nums">
             {formatScore(overall)}
           </div>
         ) : (

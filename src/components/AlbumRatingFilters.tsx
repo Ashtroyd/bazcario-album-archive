@@ -41,7 +41,7 @@ export function AlbumRatingFilters({
               className={cn(
                 "flex min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition duration-200 motion-reduce:transform-none sm:justify-center",
                 selected
-                  ? "bg-accent text-white shadow-[0_3px_10px_rgba(193,88,55,0.22)]"
+                  ? "bg-accent-strong text-white shadow-[0_3px_10px_rgba(193,88,55,0.22)]"
                   : "text-muted hover:-translate-y-px hover:bg-surface hover:text-ink",
               )}
             >

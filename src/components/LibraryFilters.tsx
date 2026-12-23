@@ -193,7 +193,7 @@ export function LibraryFilters({
             <IconSliders size={17} />
             <span className="hidden sm:inline">Filters</span>
             {activeFilterCount > 0 ? (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] text-white tabular-nums">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-strong px-1.5 text-[11px] text-white tabular-nums">
                 {activeFilterCount}
               </span>
             ) : null}

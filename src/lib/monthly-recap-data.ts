@@ -1,20 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { recapBounds } from "./recap-month";
 import { buildMonthlyRecap, type RecapRating, type RecapPick } from "./monthly-recap";
+import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "./finished";
 import type { HubPerson } from "./friends-hub";
 import { loadHubRatings } from "./friends-hub-data";
 
 export async function loadMonthlyRecap(client: SupabaseClient, ownerId: string, month: string) {
   const {start,end}=recapBounds(month);
-  const rows: RecapRating[]=[];
+  type Row=RecapRating&{album:(NonNullable<RecapRating["album"]>&TrackTotal)|null};
+  const rows: Row[]=[];
   const scoresPromise=(async()=>{
     for(let offset=0;;offset+=1000){
       const {data,error}=await client.from("ratings")
-        .select("user_id,album_id,overall_rating,updated_at,album:albums(id,title,artist,cover_image_url),favorite_track:tracks!ratings_favorite_track_id_fkey(id,name)")
+        .select("user_id,album_id,overall_rating,updated_at,album:albums(id,title,artist,cover_image_url,tracks(count)),favorite_track:tracks!ratings_favorite_track_id_fkey(id,name)")
         .eq("user_id",ownerId).not("overall_rating","is",null).gte("updated_at",start).lt("updated_at",end)
         .order("id").range(offset,offset+999).abortSignal(AbortSignal.timeout(8000));
       if(error)throw error;
-      rows.push(...(data??[]) as unknown as RecapRating[]);
+      rows.push(...(data??[]) as unknown as Row[]);
       if(!data||data.length<1000)return rows;
     }
   })();
@@ -33,9 +35,10 @@ export async function loadMonthlyRecap(client: SupabaseClient, ownerId: string, 
       if(!data||data.length<1000)return people;
     }
   })().catch(()=>null);
-  const [scores,pickResult,people]=await Promise.all([scoresPromise,picksPromise,peoplePromise]);
+  const [allScores,trackScores,pickResult,people]=await Promise.all([scoresPromise,loadTrackScores(client,ownerId),picksPromise,peoplePromise]);
   if(pickResult.error)throw pickResult.error;
+  const {finished:scores,unfinished}=splitFinished(allScores,scoredPerAlbum(trackScores));
   let insightsUnavailable=people===null;
   const theirs=people?await loadHubRatings(client,people.map(p=>p.id),scores.map(row=>row.album_id)).catch(()=>{insightsUnavailable=true;return [];}):[];
-  return {recap:buildMonthlyRecap(ownerId,month,scores,(pickResult.data??[]) as RecapPick[],people??[],theirs),insightsUnavailable};
+  return {recap:buildMonthlyRecap(ownerId,month,scores,(pickResult.data??[]) as RecapPick[],people??[],theirs),unfinished:unfinished.length,insightsUnavailable};
 }

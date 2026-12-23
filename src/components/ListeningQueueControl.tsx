@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { setListeningQueue } from "@/app/actions/listening-queue";
 import { QUEUE_LABELS, type QueueStatus } from "@/lib/listening-queue";
 
-export function ListeningQueueControl({ albumId, initialStatus, rated = false, compact = false }: { albumId: string; initialStatus: QueueStatus | null; rated?: boolean; compact?: boolean }) {
+export function ListeningQueueControl({ albumId, initialStatus, rated = false, progress, compact = false }: { albumId: string; initialStatus: QueueStatus | null; rated?: boolean; progress?: { complete: boolean; label: string }; compact?: boolean }) {
   const [status, setStatus] = useState(initialStatus);
   const [previous, setPrevious] = useState(initialStatus);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +22,7 @@ export function ListeningQueueControl({ albumId, initialStatus, rated = false, c
       } catch { setError("Your queue wasn’t updated. Check your connection and try again."); }
     });
   }
+  if (rated && progress && !progress.complete) return <p className="text-xs text-muted">Still scoring · {progress.label}</p>;
   if (rated) return <p className="text-xs text-sage">Rated · your score is saved</p>;
   if (compact) return <div><button type="button" disabled={pending || status !== null} onClick={() => save("want")} className="btn btn-outline min-h-9 px-3 py-1 text-xs disabled:opacity-60">{pending ? "Saving…" : status ? `Saved · ${QUEUE_LABELS[status]}` : "Save for later"}</button>{error && <p role="status" className="mt-1 text-xs text-accent">{error}</p>}</div>;
   return <div className="space-y-2"><div className="flex flex-wrap items-center gap-2">
