@@ -157,15 +157,15 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
           {searching ? "Searching…" : "Apple Music"}
         </span>
         {results.length > 0 ? (
-          <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-line bg-surface p-1 shadow-[0_16px_36px_rgba(38,37,33,0.18)]">
+          <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto border border-line bg-surface p-1 shadow-[0_16px_36px_rgba(38,37,33,0.18)]">
             {results.map((song) => (
               <li key={song.id}>
                 <button
                   type="button"
                   onClick={() => choose(song)}
-                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-ivory focus-visible:bg-ivory"
+                  className="flex w-full items-center gap-3 px-2 py-2 text-left transition hover:bg-ivory focus-visible:bg-ivory"
                 >
-                  <CoverImage url={song.coverUrl} alt="" className="h-11 w-11 shrink-0 rounded-lg" />
+                  <CoverImage url={song.coverUrl} alt="" className="h-11 w-11 shrink-0" />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-ink">{song.title}</span>
                     <span className="block truncate text-xs text-muted">{song.artist}{song.albumTitle ? ` · ${song.albumTitle}` : ""}</span>
@@ -197,14 +197,14 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="rating-save-toast fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-50 overflow-hidden rounded-xl border border-white/10 bg-ink text-paper shadow-[0_18px_55px_rgba(38,37,33,0.3)] sm:right-6 sm:bottom-6 sm:left-auto sm:w-96"
+          className="rating-save-toast fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-50 overflow-hidden border border-white/10 bg-ink text-paper shadow-[0_18px_55px_rgba(38,37,33,0.3)] sm:right-6 sm:bottom-6 sm:left-auto sm:w-96"
         >
           <div className="flex items-center gap-3 px-4 py-3.5">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-accent/55 bg-accent/15 text-accent">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center border border-accent/55 bg-accent/15 text-accent">
               <span className="size-2 rounded-full bg-current" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold tracking-[0.14em] text-paper/60 uppercase">
+              <p className="text-xs text-paper/75">
                 {notice.kind === "removed" ? "Rating removed" : notice.kind === "restored" ? "Rating restored" : "Restore interrupted"}
               </p>
               <p className="truncate text-sm font-medium">
@@ -216,7 +216,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
                 type="button"
                 onClick={() => undoRemoval(notice.removed)}
                 disabled={restoring}
-                className="shrink-0 rounded-full border border-paper/25 px-3 py-1.5 text-xs font-semibold text-paper transition hover:border-paper/50 hover:bg-paper/10 disabled:opacity-60"
+                className="shrink-0 border border-paper/25 px-3 py-1.5 text-xs font-semibold text-paper transition hover:border-paper/50 hover:bg-paper/10 disabled:opacity-60"
               >
                 {restoring ? "Restoring…" : "Undo"}
               </button>

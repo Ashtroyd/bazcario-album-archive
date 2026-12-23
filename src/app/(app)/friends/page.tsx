@@ -49,7 +49,7 @@ export default async function FriendsPage() {
   return (
     <div className="space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="font-serif text-3xl font-bold tracking-tight text-ink">Friends</h1><p className="mt-1 text-sm text-muted">Good records. Familiar faces. A few differences of opinion.</p></div>
+        <div><h1 className="page-title">Friends</h1><p className="mt-1 text-sm text-muted">Good records. Familiar faces. A few differences of opinion.</p></div>
         <div className="flex flex-wrap gap-2"><a href="#your-friends" className="btn btn-ghost">Your circle · {people.length}</a>{rows.some((row) => row.status === "pending" && row.friend_id === user.id) && <a href="#your-friends" className="btn btn-primary">Friend requests</a>}<a href="#find-friends" className="btn btn-outline">Add a friend</a></div>
       </header>
       <FriendsHub data={hub} friendCount={people.length} unavailable={insightsUnavailable} savedQueue={savedQueue} />

@@ -105,7 +105,7 @@ export function RatingMetaForm({
     <div className="card space-y-4">
       <p className="text-sm text-muted">Changes save automatically.</p>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="min-w-0">
           <span className="label">First listen</span>
           <input

@@ -51,8 +51,12 @@ bite:
 Tailwind v4 with theme tokens from `src/app/globals.css`: colours `ink`,
 `body`, `muted`, `paper`, `surface`, `ivory`, `line`, `accent`, `sage`, `star`.
 Reusable classes: `card`, `surface-panel`, `surface-item`, `btn btn-primary`,
-`btn btn-outline`, `btn btn-ghost`, `input`, `label`, `eyebrow`. Headings use
-`font-serif`. Scores: `<ScoreBadge>`, `formatScore`, `scoreColor`. Bar charts:
+`btn btn-outline`, `btn btn-ghost`, `input`, `label`, `eyebrow`. Archivo
+(`font-serif`) is for page titles (`page-title`, plus `data-long` for more than
+one word), sections (`section-title`, `card-title`), album names (`album-name`)
+and numbers (`stat`); sentences, artists and controls use the plain font.
+Corners are square; only people, count badges and dots are `rounded-full`.
+Track bars: wrap in `<BarReadout>` so pointing or sliding shows the track. Scores: `<ScoreBadge>`, `formatScore`, `scoreColor`. Bar charts:
 `<StatBars>`. Respect `motion-reduce:` on animations and give icon-only buttons
 an `aria-label`.
 

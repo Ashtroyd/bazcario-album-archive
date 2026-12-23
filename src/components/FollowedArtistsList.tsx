@@ -30,7 +30,7 @@ export function FollowedArtistsList({ artists }: { artists: FollowedArtistRow[] 
 
   return (
     <section className="space-y-2">
-      <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+      <h2 className="card-title">
         Following ({optimisticArtists.length})
       </h2>
       {optimisticArtists.length === 0 ? (

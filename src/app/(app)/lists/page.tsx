@@ -38,16 +38,15 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Your collections</p>
-          <h1 className="font-serif text-3xl font-bold text-ink">Lists</h1>
-          <p className="mt-1 text-sm text-muted">Rank a discography, gather a mood, keep notes on why each one belongs.</p>
+          <h1 className="page-title">Lists</h1>
+          <p className="mt-2 text-sm text-muted">Rank a discography, gather a mood, keep notes on why each one belongs.</p>
         </div>
         <LibraryModeSwitch active="lists" />
       </header>
 
       <form action={createList} className="surface-panel space-y-3 p-4 sm:p-5">
-        <h2 className="font-serif text-lg font-semibold text-ink">New list</h2>
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <h2 className="card-title">New list</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <label className="block">
             <span className="label">Title</span>
             <input name="title" required maxLength={120} placeholder="e.g. aespa albums, ranked" className="input" />
@@ -71,23 +70,23 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
       </form>
 
       {error ? (
-        <p role="status" className="rounded-xl bg-accent-soft p-5 text-sm text-accent">Your lists couldn’t load. Reload to try again.</p>
+        <p role="status" className="bg-accent-soft p-5 text-sm text-accent">Your lists couldn’t load. Reload to try again.</p>
       ) : lists.length === 0 ? (
         <p className="text-sm text-muted">No lists yet. Create one above, then add albums to it.</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {lists.map((list) => {
             const covers = [...list.items].sort((a, b) => a.position - b.position).slice(0, 4);
             return (
               <li key={list.id}>
                 <Link href={`/lists/${list.id}`} className="card flex gap-4 transition-colors hover:bg-ivory">
-                  <div className="grid h-20 w-20 shrink-0 grid-cols-2 gap-0.5 overflow-hidden rounded-lg bg-ivory">
+                  <div className="grid h-20 w-20 shrink-0 grid-cols-2 gap-0.5 overflow-hidden bg-ivory">
                     {covers.map((item, i) => (
                       <CoverImage key={i} url={item.album?.cover_image_url ?? null} alt="" className="h-full w-full" />
                     ))}
                   </div>
                   <div className="min-w-0">
-                    <h2 className="truncate font-serif text-lg font-semibold text-ink">{list.title}</h2>
+                    <h2 className="truncate card-title">{list.title}</h2>
                     <p className="text-xs text-muted">
                       {list.items.length} {list.items.length === 1 ? "album" : "albums"} · {list.ranked ? "Ranked" : "Collection"} · updated{" "}
                       {timeAgo(list.updated_at)}

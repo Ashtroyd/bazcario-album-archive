@@ -57,7 +57,7 @@ export function AccountMenu({
         <div
           id="account-menu"
           aria-label="Account"
-          className="animate-account-menu-in absolute top-[calc(100%+0.65rem)] right-0 z-50 w-64 overflow-hidden rounded-2xl border border-line bg-surface p-2 shadow-[0_18px_50px_rgba(38,37,33,0.2)]"
+          className="animate-account-menu-in absolute top-[calc(100%+0.65rem)] right-0 z-50 w-64 overflow-hidden border border-line bg-surface p-2 shadow-[0_18px_50px_rgba(38,37,33,0.2)]"
         >
           <div className="border-b border-line px-3 py-2.5">
             <p className="truncate text-sm font-semibold text-ink">{name}</p>
@@ -92,7 +92,7 @@ export function AccountMenu({
           <form action={signout} className="border-t border-line pt-1.5">
             <button
               type="submit"
-              className="w-full rounded-lg px-3 py-2 text-left text-sm text-body transition-colors hover:bg-ivory hover:text-ink"
+              className="w-full px-3 py-2 text-left text-sm text-body transition-colors hover:bg-ivory hover:text-ink"
             >
               Sign out
             </button>
@@ -116,7 +116,7 @@ function MenuLink({
     <Link
       href={href}
       onClick={onSelect}
-      className="block rounded-lg px-3 py-2 text-sm text-body transition-colors hover:bg-ivory hover:text-ink"
+      className="block px-3 py-2 text-sm text-body transition-colors hover:bg-ivory hover:text-ink"
     >
       {children}
     </Link>

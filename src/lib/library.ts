@@ -11,8 +11,8 @@ export type LibraryAlbum = {
   /** How much of the hue to use: 0 for a grey cover, up to 1. */
   tint: number;
   addedAt: string;
-  /** Your score for each track in running order; null where there is none yet. */
-  scores: (number | null)[];
+  /** In running order. `friends` is their average, and stays null until you've scored the track. */
+  tracks: { id: string; name: string; score: number | null; friends: number | null }[];
   /** Your side of it. Null when you haven't started the album. */
   mine: { score: number | null; at: string } | null;
   /** The average of friends who finished it or, if nobody has, of those still scoring. */
@@ -74,8 +74,8 @@ export function parseQuery(params: { get(name: string): string | null }): Librar
   };
 }
 
-export const scoredCount = (a: LibraryAlbum) => a.scores.filter((s) => s != null).length;
-export const isFinished = (a: LibraryAlbum) => a.scores.length > 0 && scoredCount(a) === a.scores.length;
+export const scoredCount = (a: LibraryAlbum) => a.tracks.filter((t) => t.score != null).length;
+export const isFinished = (a: LibraryAlbum) => a.tracks.length > 0 && scoredCount(a) === a.tracks.length;
 
 export function inScope(a: LibraryAlbum, scope: LibraryScope): boolean {
   return scope === "all" || (scope === "mine" ? a.mine : a.friends) != null;

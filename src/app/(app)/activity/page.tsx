@@ -19,7 +19,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-ink">Activity</h1>
+          <h1 className="page-title">Activity</h1>
           <p className="text-sm text-muted">
             {active === "notifications"
               ? "Friend requests, comments, reactions, and ratings worth comparing."

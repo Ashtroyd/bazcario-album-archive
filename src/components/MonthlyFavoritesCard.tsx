@@ -12,9 +12,9 @@ export function MonthlyFavoritesCard({ picks }: { picks: MonthlyFavorite[] }) {
             <CoverImage
               url={p.cover_url}
               alt=""
-              className="aspect-square w-20 rounded-lg"
+              className="aspect-square w-20"
             />
-            <span className="absolute -top-1.5 -left-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent-strong text-[11px] font-bold text-white">
+            <span className="absolute -top-1.5 -left-1.5 flex h-5 w-5 items-center justify-center bg-accent-strong text-[11px] font-bold text-white">
               {p.position}
             </span>
           </div>

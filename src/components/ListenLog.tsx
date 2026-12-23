@@ -56,8 +56,8 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
   return (
     <div className="card space-y-4">
       <form onSubmit={submit} className="space-y-3" aria-label="Log a listen">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="block">
+        <div className="grid max-w-sm grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+          <label className="block min-w-0">
             <span className="label">Date</span>
             <input
               type="date"
@@ -65,7 +65,7 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
               max={localToday()}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="input w-auto"
+              className="input"
             />
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm text-body">

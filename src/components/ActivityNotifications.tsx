@@ -30,7 +30,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
     <div className="space-y-6">
       {requests.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+          <h2 className="card-title">
             Friend requests
           </h2>
           {requests.map((request) => (
@@ -51,7 +51,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
 
       {items.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Recent</h2>
+          <h2 className="card-title">Recent</h2>
           <ul className="space-y-2">
             {items.map((notification, index) => (
               <li key={notification.id} className="list-in" style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}>
@@ -60,7 +60,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
                     ? `/album/${notification.album.id}/compare/${notification.actor.id}`
                     : notification.album ? `/album/${notification.album.id}` : "/"}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl border p-3 shadow-[0_1px_2px_rgba(38,37,33,0.06)] transition",
+                    "flex items-center gap-3 border p-3 transition",
                     notification.unread
                       ? "border-accent/50 bg-accent-soft hover:border-accent"
                       : "border-line bg-surface hover:border-line-strong",
@@ -98,7 +98,7 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
                     <ScoreBadge score={notification.score} className="shrink-0" />
                   ) : null}
                   {notification.album?.cover ? (
-                    <CoverImage url={notification.album.cover} alt="" className="h-11 w-11 shrink-0 rounded-md" />
+                    <CoverImage url={notification.album.cover} alt="" className="h-11 w-11 shrink-0" />
                   ) : null}
                 </Link>
               </li>

@@ -104,12 +104,12 @@ export default async function GroupComparePage({
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex items-center gap-4">
-        <CoverImage url={album.cover_image_url} alt="" className="h-16 w-16 shrink-0 rounded-lg" />
+        <CoverImage url={album.cover_image_url} alt="" className="h-16 w-16 shrink-0" />
         <div className="min-w-0">
           <Link href={`/album/${id}`} className="text-xs text-muted hover:underline">
             ← {album.title}
           </Link>
-          <h1 className="font-serif text-2xl font-bold text-ink">Group compare</h1>
+          <h1 data-long className="page-title">Group compare</h1>
           <p className="truncate text-sm text-muted">
             {album.artist} · you and up to {GROUP_MAX_FRIENDS} friends who rated it
           </p>
@@ -135,7 +135,7 @@ export default async function GroupComparePage({
                 return full ? (
                   <span
                     key={c.user_id}
-                    className="flex min-h-11 items-center gap-2 rounded-full border border-line px-3 py-1 text-sm text-muted opacity-60"
+                    className="flex min-h-11 items-center gap-2 border border-line px-3 py-1 text-sm text-muted opacity-60"
                     title={`Groups hold up to ${GROUP_MAX_FRIENDS} friends`}
                   >
                     <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size={22} />
@@ -148,7 +148,7 @@ export default async function GroupComparePage({
                     scroll={false}
                     aria-pressed={on}
                     className={cn(
-                      "flex min-h-11 items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors",
+                      "flex min-h-11 items-center gap-2 border px-3 py-1 text-sm transition-colors",
                       on ? "border-accent/50 bg-accent-soft text-ink" : "border-line bg-surface text-muted hover:bg-ivory",
                     )}
                   >
@@ -161,7 +161,7 @@ export default async function GroupComparePage({
             </div>
           </section>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="surface-panel p-4">
               <p className="eyebrow">Group average</p>
               <ScoreBadge tier score={groupAverage} className="text-2xl" />

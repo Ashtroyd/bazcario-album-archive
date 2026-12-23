@@ -67,7 +67,7 @@ export default async function StatsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-ink">Stats</h1>
+          <h1 className="page-title">Stats</h1>
           <p className="text-sm text-muted">
             How you rate, worked out from every score you&apos;ve saved.
           </p>
@@ -86,7 +86,7 @@ export default async function StatsPage() {
         {headline.map((s) => (
           <div key={s.label} className="card">
             <div className="eyebrow">{s.label}</div>
-            <div className="mt-1 text-2xl font-bold text-ink">{s.value}</div>
+            <div className="mt-1 stat">{s.value}</div>
           </div>
         ))}
       </div>
@@ -102,7 +102,7 @@ export default async function StatsPage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <Panel title="Album scores">
               <StatBars data={stats.albumDistribution} />
             </Panel>
@@ -111,7 +111,7 @@ export default async function StatsPage() {
             </Panel>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <Panel title="Average by genre">
               <GroupTable rows={stats.byGenre} empty="Add genres to your albums to see this." />
             </Panel>
@@ -120,7 +120,7 @@ export default async function StatsPage() {
             </Panel>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <Panel title="Most-rated artists">
               <GroupTable rows={stats.topArtists} empty="No artists yet." />
             </Panel>
@@ -139,7 +139,7 @@ export default async function StatsPage() {
             </Panel>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <Panel title="Your highest scores">
               <AlbumList rows={stats.best} />
             </Panel>
@@ -158,7 +158,7 @@ export default async function StatsPage() {
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="card">
-      <h2 className="mb-3 text-sm font-semibold text-ink">{title}</h2>
+      <h2 className="mb-3 card-title">{title}</h2>
       {children}
     </section>
   );
@@ -198,7 +198,7 @@ function AlbumList({ rows }: { rows: StatsAlbumRow[] }) {
       {rows.map((row) => (
         <li key={row.albumId} className="flex items-center justify-between gap-3">
           <Link href={`/album/${row.albumId}`} className="min-w-0 hover:underline">
-            <span className="block truncate text-sm font-medium text-ink">{row.title}</span>
+            <span className="block truncate album-name text-sm">{row.title}</span>
             <span className="block truncate text-xs text-muted">{row.artist}</span>
           </Link>
           <ScoreBadge score={row.overall} />

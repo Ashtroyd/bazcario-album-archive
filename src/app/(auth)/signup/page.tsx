@@ -13,12 +13,12 @@ export default async function SignupPage({
 
   return (
     <div className="card w-full max-w-sm">
-      <h2 className="mb-4 font-serif text-xl font-semibold text-ink">
+      <h2 className="mb-4 section-title">
         Create your account
       </h2>
 
       {sp.error && (
-        <p className="mb-3 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
+        <p className="mb-3 border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
           {sp.error}
         </p>
       )}

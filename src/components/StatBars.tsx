@@ -23,9 +23,9 @@ export function StatBars({
           >
             {d.label}
           </span>
-          <div className="h-4 flex-1 overflow-hidden rounded bg-ivory">
+          <div className="h-4 flex-1 overflow-hidden bg-ivory">
             <div
-              className={cn("h-full rounded", colorClass)}
+              className={cn("h-full", colorClass)}
               style={{ width: `${(d.value / max) * 100}%` }}
             />
           </div>

@@ -25,7 +25,7 @@ export function ListeningQueueControl({ albumId, initialStatus, rated = false, p
   if (rated) return <p className="text-xs text-sage">Rated · your score is saved</p>;
   if (compact) return <div><button type="button" disabled={pending || status !== null} onClick={() => save("want")} className="btn btn-outline min-h-9 px-3 py-1 text-xs disabled:opacity-60">{pending ? "Saving…" : status ? `Saved · ${QUEUE_LABELS[status]}` : "Save for later"}</button>{error && <p role="status" className="mt-1 text-xs text-accent">{error}</p>}</div>;
   const choice = (value: QueueStatus) => (
-    <button type="button" aria-pressed={status === value} disabled={pending} onClick={() => save(status === value ? null : value)} className={`min-h-11 rounded-full px-4 text-sm font-semibold transition-colors ${status === value ? "bg-ivory text-ink ring-1 ring-line-strong" : "text-body hover:bg-ivory hover:text-ink"}`}>
+    <button type="button" aria-pressed={status === value} disabled={pending} onClick={() => save(status === value ? null : value)} className={`min-h-11 px-4 text-sm font-semibold transition-colors ${status === value ? "bg-ivory text-ink ring-1 ring-line-strong" : "text-body hover:bg-ivory hover:text-ink"}`}>
       {QUEUE_LABELS[value]}
     </button>
   );

@@ -168,14 +168,14 @@ function FilledSlot({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 shadow-[0_1px_2px_rgba(38,37,33,0.06)] transition">
+    <div className="flex items-center gap-3 border border-line bg-surface p-2.5 transition">
       <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
         {pick.position}
       </span>
       <CoverImage
         url={pick.cover_url}
         alt=""
-        className="h-12 w-12 shrink-0 rounded-lg"
+        className="h-12 w-12 shrink-0"
       />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium text-ink">{pick.title}</div>
@@ -187,7 +187,7 @@ function FilledSlot({
           disabled={pick.position === 1}
           onClick={onMoveUp}
           aria-label="Move up"
-          className="rounded p-0.5 text-muted transition hover:text-ink disabled:opacity-20"
+          className="p-0.5 text-muted transition hover:text-ink disabled:opacity-20"
         >
           <IconChevronUp size={16} />
         </button>
@@ -196,7 +196,7 @@ function FilledSlot({
           disabled={pick.position === 5}
           onClick={onMoveDown}
           aria-label="Move down"
-          className="rounded p-0.5 text-muted transition hover:text-ink disabled:opacity-20"
+          className="p-0.5 text-muted transition hover:text-ink disabled:opacity-20"
         >
           <IconChevronDown size={16} />
         </button>
@@ -205,7 +205,7 @@ function FilledSlot({
         type="button"
         onClick={onRemove}
         aria-label="Remove"
-        className="shrink-0 rounded p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
+        className="shrink-0 p-1.5 text-muted transition hover:bg-accent-soft hover:text-accent"
       >
         <IconTrash size={16} />
       </button>
@@ -259,12 +259,12 @@ function EmptySlot({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line-strong p-2.5 text-left text-muted transition hover:border-accent hover:text-body"
+        className="flex w-full items-center gap-3 border border-dashed border-line-strong p-2.5 text-left text-muted transition hover:border-accent hover:text-body"
       >
         <span className="w-5 shrink-0 text-center text-sm font-semibold">
           {position}
         </span>
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-line-strong">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-dashed border-line-strong">
           <IconPlus size={18} />
         </span>
         <span className="text-sm">Add a song</span>
@@ -273,7 +273,7 @@ function EmptySlot({
   }
 
   return (
-    <div className="relative rounded-xl border border-line-strong bg-surface p-2.5">
+    <div className="relative border border-line-strong bg-surface p-2.5">
       <div className="flex items-center gap-3">
         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">
           {position}
@@ -295,7 +295,7 @@ function EmptySlot({
       </div>
 
       {results.length > 0 && (
-        <ul className="mt-2 max-h-72 overflow-auto rounded-lg border border-line bg-surface">
+        <ul className="mt-2 max-h-72 overflow-auto border border-line bg-surface">
           {results.map((s) => (
             <li key={s.id}>
               <button
@@ -307,7 +307,7 @@ function EmptySlot({
                 <CoverImage
                   url={s.coverUrl}
                   alt=""
-                  className="h-10 w-10 shrink-0 rounded"
+                  className="h-10 w-10 shrink-0"
                 />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-ink">

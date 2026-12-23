@@ -142,7 +142,7 @@ export function ListEditor({
       ) : (
         <header className="space-y-2">
           <p className="eyebrow">{list.ranked ? "Ranked list" : "Collection"} · {items.length} {items.length === 1 ? "album" : "albums"}</p>
-          <h1 className="font-serif text-3xl font-bold text-ink">{list.title}</h1>
+          <h1 data-long className="page-title">{list.title}</h1>
           {list.description ? <p className="text-sm whitespace-pre-line text-body">{list.description}</p> : null}
           {isOwner ? (
             <button type="button" onClick={() => setEditing(true)} className="btn btn-outline text-xs">Edit details</button>
@@ -165,10 +165,10 @@ export function ListEditor({
                 <span className="w-7 shrink-0 pt-3 text-center font-serif text-xl font-bold text-ink tabular-nums">{index + 1}</span>
               ) : null}
               <Link href={`/album/${item.album.id}`} className="shrink-0">
-                <CoverImage url={item.album.cover_image_url} alt="" className="h-16 w-16 rounded-md" />
+                <CoverImage url={item.album.cover_image_url} alt="" className="h-16 w-16" />
               </Link>
               <div className="min-w-0 flex-1">
-                <Link href={`/album/${item.album.id}`} className="block truncate text-sm font-medium text-ink hover:text-accent">
+                <Link href={`/album/${item.album.id}`} className="album-name block truncate text-sm hover:text-accent">
                   {item.album.title}
                 </Link>
                 <p className="truncate text-xs text-muted">

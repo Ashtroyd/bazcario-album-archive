@@ -14,16 +14,16 @@ const MODES: { key: LibraryMode; href: string; label: string }[] = [
 
 export function LibraryModeSwitch({ active }: { active: LibraryMode }) {
   return (
-    <nav aria-label="Library type" className="max-w-full overflow-x-auto">
-      <div className="inline-flex rounded-full bg-ivory p-1">
+    <nav aria-label="Library type" className="w-full sm:w-auto">
+      <div className="flex bg-ivory p-1">
         {MODES.map((mode) => (
           <Link
             key={mode.key}
             href={mode.href}
             aria-current={active === mode.key ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors",
-              active === mode.key ? "bg-surface text-ink shadow-[var(--shadow-soft)]" : "text-muted hover:text-ink",
+              "flex min-h-9 flex-auto items-center justify-center px-1 text-[13px] whitespace-nowrap transition-colors max-[359px]:text-xs sm:px-3.5 sm:text-sm",
+              active === mode.key ? "bg-surface font-medium text-ink" : "text-muted hover:text-ink",
             )}
           >
             {mode.label}

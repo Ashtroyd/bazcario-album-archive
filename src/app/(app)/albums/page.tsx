@@ -16,7 +16,7 @@ export default async function LibraryPage() {
   return (
     <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-        <h1 className="font-serif text-5xl leading-[0.9] font-extrabold tracking-[-0.04em] text-ink font-stretch-125% sm:text-7xl lg:text-8xl">
+        <h1 className="page-title">
           Library
         </h1>
         <LibraryModeSwitch active="albums" />

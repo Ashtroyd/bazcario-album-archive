@@ -74,11 +74,11 @@ export function TrackLine({
         aria-controls={open ? panel : undefined}
         aria-label={label}
         onClick={onToggle}
-        className={cn("album-row h-12 w-full text-left sm:h-11", !open && "sm:hover:bg-ivory", open && "sm:pr-0")}
+        className={cn("album-row min-h-12 w-full text-left sm:min-h-11", !open && "sm:hover:bg-ivory", open && "sm:pr-0")}
       >
         <span className="text-[13px] text-muted tabular-nums">{track.order}</span>
         <span className={cn("flex min-w-0 items-baseline gap-2", shown.length === 0 && friends.length > 0 && "max-md:col-span-2")}>
-          <span className={cn("truncate text-ink", best || open ? "font-bold" : "font-medium")}>{track.name}</span>
+          <span className={cn("text-ink", open ? "py-2 leading-5 break-words" : "truncate", best || open ? "font-bold" : "font-medium")}>{track.name}</span>
           {track.comments.length || entry.notes ? (
             <span className="shrink-0 text-xs text-muted">
               {track.comments.length ? `${track.comments.length} comment${track.comments.length === 1 ? "" : "s"}` : "note"}
@@ -96,7 +96,7 @@ export function TrackLine({
               const theirs = revealed ? f.scores[track.id] : undefined;
               const far = theirs != null && entry.rating != null && Math.abs(theirs - entry.rating) >= 3;
               return (
-                <span key={f.id} className={cn("hidden h-full items-center justify-end pr-3 text-body tabular-nums md:flex", far && "bg-ivory font-bold text-ink")}>
+                <span key={f.id} className={cn("hidden self-stretch items-center justify-end pr-3 text-body tabular-nums md:flex", far && "bg-ivory font-bold text-ink")}>
                   {theirs == null ? "" : trackScore(theirs)}
                 </span>
               );
@@ -174,7 +174,7 @@ function TrackExtras({
                       type="button"
                       aria-pressed={entry.replay === value}
                       onClick={() => onDetails({ replay: entry.replay === value ? null : value })}
-                      className={cn("min-h-11 rounded-lg px-1 text-sm font-medium sm:min-h-10", entry.replay === value ? "bg-accent-strong text-white" : "bg-surface text-ink hover:bg-paper")}
+                      className={cn("min-h-11 px-1 text-sm font-medium sm:min-h-10", entry.replay === value ? "bg-accent-strong text-white" : "bg-surface text-ink hover:bg-paper")}
                     >
                       {value}
                     </button>

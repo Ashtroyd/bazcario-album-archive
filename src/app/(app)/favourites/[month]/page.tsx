@@ -44,7 +44,7 @@ export default async function FavouritesMonthPage({
       </Link>
 
       <div>
-        <h1 className="font-serif text-2xl font-bold text-ink">Favourite songs</h1>
+        <h1 data-long className="page-title">Favourite songs</h1>
         <p className="text-muted">Pick up to 5 songs for a month.</p>
       </div>
 

@@ -38,12 +38,14 @@ Don't restate them; check against them.
 - Spacing on the 4 px Tailwind scale; no `p-[13px]`-style values unless matching
   an existing one. Text sizes from the Tailwind scale or the existing
   `text-[11px]`/`text-[13px]`.
-- Radii nest: a child's radius ≤ its parent's.
+- Square corners. `rounded-full` only on people, count badges and dots.
 
 **Layout**
 - Works at 320, 390 and 1280 px: no sideways scroll, nothing clipped. The body
   clips overflow, so a cut-off page does **not** scroll; use the preview scripts,
-  not `scrollWidth`. The usual cause is a grid column without `min-w-0`.
+  not `scrollWidth`. The usual cause is a `grid` with no
+  base `grid-cols-1`, or an `fr` column without `minmax(0,…)`: one long title
+  then widens the whole page.
 - The page's main content starts on the first phone screen. No explainer cards,
   status cards or repeated facts above it.
 - Repeated rows (tracks, albums) are one line each, with controls opening on tap.

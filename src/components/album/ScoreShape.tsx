@@ -1,25 +1,39 @@
+import { BarReadout, type BarTrack } from "@/components/BarReadout";
 import { trackScore } from "@/lib/albumStory";
 import { cn } from "@/lib/utils";
 
 /** One bar per track in running order. Unscored tracks are stubs, so it also shows progress. */
-export function ScoreShape({ scores, current, className }: { scores: (number | null)[]; current: number | null; className?: string }) {
-  const own = scores.filter((s): s is number => s != null);
-  const top = own.length === scores.length && own.length > 1 ? Math.max(...own) : null;
+export function ScoreShape({ tracks, current, onPick, className }: {
+  tracks: BarTrack[];
+  current: number | null;
+  onPick: (track: BarTrack) => void;
+  className?: string;
+}) {
+  const own = tracks.flatMap((t) => (t.score == null ? [] : [t.score]));
+  const top = own.length === tracks.length && own.length > 1 ? Math.max(...own) : null;
   const label = own.length
-    ? `Your scores in order: ${scores.map((s) => (s == null ? "not scored" : trackScore(s))).join(", ")}`
+    ? `Your scores in order: ${tracks.map((t) => (t.score == null ? "not scored" : trackScore(t.score))).join(", ")}`
     : "No tracks scored yet";
   return (
-    <div role="img" aria-label={label} className={cn("flex items-end gap-[3px]", className)}>
-      {scores.map((s, i) => (
-        <span
-          key={i}
-          className={cn(
-            "min-w-0 flex-1 origin-bottom transition-[height] duration-300 motion-reduce:transition-none",
-            s == null ? (i === current ? "bg-accent-ink" : "bg-line-strong") : s === top || i === current ? "bg-accent-ink" : "bg-accent opacity-80",
-          )}
-          style={{ height: s == null ? 3 : `max(3px, ${s * 10}%)` }}
-        />
-      ))}
-    </div>
+    <BarReadout tracks={tracks} onPick={onPick} className={className}>
+      {(active) => (
+        <div role="img" aria-label={label} className="flex h-full items-end">
+          {tracks.map(({ id, score }, i) => {
+            const strong = score == null ? i === current || i === active : active == null ? score === top || i === current : i === active;
+            return (
+              <span
+                key={id}
+                className={cn(
+                  "min-w-0 flex-1 border-x-[1.5px] border-transparent bg-clip-padding transition-[height,opacity] duration-200 motion-reduce:transition-none",
+                  strong ? "bg-accent-ink" : score == null ? "bg-line-strong" : "bg-accent opacity-80",
+                  active != null && i !== active && "opacity-40",
+                )}
+                style={{ height: score == null ? 3 : `max(3px, ${score * 10}%)` }}
+              />
+            );
+          })}
+        </div>
+      )}
+    </BarReadout>
   );
 }

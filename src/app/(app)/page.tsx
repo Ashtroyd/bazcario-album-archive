@@ -130,8 +130,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="eyebrow">Your archive</p>
-        <h1 className="mt-0.5 text-balance font-serif text-2xl font-bold text-ink sm:text-3xl">
+        <h1 data-long className="page-title">
           Welcome back{profile?.display_name ? `, ${profile.display_name}` : ""}.
         </h1>
       </header>
@@ -139,12 +138,12 @@ export default async function DashboardPage() {
       <ContinueRatingHero item={continueItem} />
       <NowPlayingStrip initial={listening} />
       <Link href="/recap" className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">Your monthly recap →</Link>
-      <Link href="/queue" className="surface-panel flex items-center justify-between gap-4 p-4 sm:p-5"><div><h2 className="font-serif text-lg font-semibold text-ink">Your next listens</h2><p className="text-sm text-muted">Saved albums and the records you’re listening to.</p></div><span className="shrink-0 text-sm text-accent">Open queue →</span></Link>
+      <Link href="/queue" className="surface-panel flex items-center justify-between gap-4 p-4 sm:p-5"><div><h2 className="card-title">Your next listens</h2><p className="text-sm text-muted">Saved albums and the records you’re listening to.</p></div><span className="shrink-0 text-sm text-accent">Open queue →</span></Link>
 
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">Recently rated</h2>
+            <h2 className="section-title">Recently rated</h2>
             <p className="text-sm text-muted">Albums and songs, together in listening order.</p>
           </div>
           <Link href="/albums" className="shrink-0 text-sm text-accent hover:underline">
@@ -161,11 +160,11 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      <div className="grid gap-8 border-t border-line pt-7 lg:grid-cols-[0.9fr_1.1fr]">
+      <div className="grid grid-cols-1 gap-8 border-t border-line pt-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <section className="min-w-0 space-y-4" data-tour="monthly-favourites">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-ink">
+              <h2 className="section-title">
                 {formatMonthLabel(currentMonth)} favourites
               </h2>
               <p className="text-sm text-muted">The songs defining your month.</p>
@@ -193,7 +192,7 @@ export default async function DashboardPage() {
                   <Link
                     key={friend.userId}
                     href={`/friends/${friend.userId}/favourites/${monthParam(currentMonth)}`}
-                    className="flex items-center gap-2 rounded-full bg-surface py-1 pr-2.5 pl-1 shadow-[var(--shadow-soft)] transition-colors hover:bg-ivory"
+                    className="flex items-center gap-2 bg-surface py-1 pr-2.5 pl-1 shadow-[var(--shadow-soft)] transition-colors hover:bg-ivory"
                   >
                     <Avatar url={friend.avatar} name={friend.name} size={24} />
                     <span className="text-xs font-medium text-body">

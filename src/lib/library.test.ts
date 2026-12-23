@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { browseLibrary, parseQuery, type LibraryAlbum } from "./library";
 
+const scored = (scores: (number | null)[]) => scores.map((score, i) => ({ id: `${i}`, name: `Track ${i + 1}`, score, friends: null }));
 const album = (id: string, extra: Partial<LibraryAlbum> = {}): LibraryAlbum => ({
   id, title: id, artist: "Artist", year: 2020, genre: null, cover: null, hue: 0, tint: 0,
-  addedAt: "2026-01-01", scores: [8, 8], mine: { score: 8, at: "2026-01-01" }, friends: null, apart: null, ...extra,
+  addedAt: "2026-01-01", tracks: scored([8, 8]), mine: { score: 8, at: "2026-01-01" }, friends: null, apart: null, ...extra,
 });
 const show = (albums: LibraryAlbum[], params = "") => browseLibrary(albums, parseQuery(new URLSearchParams(params))).map((a) => a.id);
 
@@ -13,14 +14,14 @@ test("unknown choices in the address fall back to the defaults", () => {
 });
 
 test("each tab shows its own albums", () => {
-  const list = [album("a"), album("b", { mine: null, scores: [null], friends: { score: 7, who: "Jo", finished: true, at: "2026-01-01" } }), album("c", { mine: null, scores: [null] })];
+  const list = [album("a"), album("b", { mine: null, tracks: scored([null]), friends: { score: 7, who: "Jo", finished: true, at: "2026-01-01" } }), album("c", { mine: null, tracks: scored([null]) })];
   assert.deepEqual(show(list), ["a"]);
   assert.deepEqual(show(list, "scope=friends"), ["b"]);
   assert.deepEqual(show(list, "scope=all"), ["a", "b", "c"]);
 });
 
 test("an album in progress never outranks a finished one", () => {
-  const list = [album("draft", { scores: [10, null], mine: { score: 10, at: "2026-01-01" } }), album("low", { mine: { score: 5, at: "2026-01-01" } }), album("high")];
+  const list = [album("draft", { tracks: scored([10, null]), mine: { score: 10, at: "2026-01-01" } }), album("low", { mine: { score: 5, at: "2026-01-01" } }), album("high")];
   assert.deepEqual(show(list, "sort=score"), ["high", "low", "draft"]);
 });
 
@@ -37,7 +38,7 @@ test("search ignores case, accents and word order", () => {
 });
 
 test("status filters", () => {
-  const list = [album("done"), album("part", { scores: [8, null] }), album("new", { scores: [null, null], mine: null })];
+  const list = [album("done"), album("part", { tracks: scored([8, null]) }), album("new", { tracks: scored([null, null]), mine: null })];
   assert.deepEqual(show(list, "scope=all&rating=finished"), ["done"]);
   assert.deepEqual(show(list, "scope=all&rating=started"), ["part"]);
   assert.deepEqual(show(list, "scope=all&rating=unscored"), ["new"]);

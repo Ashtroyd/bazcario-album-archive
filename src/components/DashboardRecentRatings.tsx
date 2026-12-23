@@ -24,22 +24,22 @@ export function DashboardRecentRatings({ items }: { items: DashboardRecentItem[]
           className="list-in group min-w-0"
           style={{ animationDelay: `${index * 45}ms` }}
         >
-          <div className="relative overflow-hidden rounded-2xl bg-ivory shadow-[0_5px_18px_rgba(38,37,33,0.13)] transition-[transform,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_14px_30px_rgba(38,37,33,0.2)] motion-reduce:transform-none">
+          <div className="relative overflow-hidden bg-ivory">
             <CoverImage sizes={COVER_SIZES.grid}
               url={item.coverUrl}
               alt=""
               className="aspect-square w-full transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transform-none"
             />
-            <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold tracking-wide text-white uppercase backdrop-blur-md">
+            <span className="absolute top-2 left-2 bg-black/55 px-2 py-1 text-[11px] font-medium text-white capitalize backdrop-blur-md">
               {item.kind}
             </span>
             {item.score != null ? (
-              <span className="absolute right-2 bottom-2 rounded-full bg-paper/90 px-2.5 py-1 font-serif text-lg leading-none font-bold tabular-nums text-ink shadow-sm backdrop-blur-md">
+              <span className="absolute right-2 bottom-2 bg-paper/90 px-2.5 py-1 font-serif text-lg leading-none font-extrabold tabular-nums text-ink shadow-sm backdrop-blur-md">
                 {formatScore(item.score)}
               </span>
             ) : null}
           </div>
-          <p className="mt-2 truncate text-sm font-semibold text-ink">{item.title}</p>
+          <p className="mt-2 album-name truncate text-sm">{item.title}</p>
           <p className="truncate text-xs text-muted">{item.artist}</p>
         </Link>
       ))}

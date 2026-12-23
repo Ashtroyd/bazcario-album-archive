@@ -153,14 +153,14 @@ export default async function ComparePage({
     <div className="space-y-6">
       {/* Cover-tinted header card */}
       <div
-        className="overflow-hidden rounded-2xl px-4 pt-6 pb-5 shadow-[0_8px_24px_rgba(38,37,33,0.16)]"
+        className="overflow-hidden px-4 pt-6 pb-5 shadow-[0_8px_24px_rgba(38,37,33,0.16)]"
         style={{ background: heroGradient }}
       >
         <div className="mx-auto flex max-w-4xl items-center gap-4">
           <CoverImage
             url={a.cover_image_url}
             alt={a.title}
-            className="h-20 w-20 shrink-0 rounded-lg shadow-lg"
+            className="h-20 w-20 shrink-0 shadow-lg"
           />
           <div className="min-w-0">
             <Link
@@ -171,7 +171,7 @@ export default async function ComparePage({
               ← back to album
             </Link>
             <h1
-              className="truncate text-xl font-bold sm:text-2xl"
+              className="line-clamp-2 font-serif text-2xl leading-none font-extrabold tracking-[-0.02em] break-words sm:text-4xl"
               style={{ color: heroText }}
             >
               {a.title}
@@ -240,7 +240,7 @@ export default async function ComparePage({
           <>
             {/* Album details, side by side */}
             <section className="space-y-2">
-              <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+              <h2 className="card-title">
                 Album details
               </h2>
               <div className="grid grid-cols-2 gap-3">
@@ -250,7 +250,7 @@ export default async function ComparePage({
             </section>
 
             {biggest && biggest.gap! > 0 && (
-              <div className="rounded-lg border border-line bg-surface px-4 py-3 text-sm shadow-[0_1px_2px_rgba(38,37,33,0.06)]">
+              <div className="border border-line bg-surface px-4 py-3 text-sm">
                 <span className="text-muted">Biggest gap: </span>
                 <span className="font-medium text-ink">{biggest.name}</span>{" "}
                 <span className="text-muted">
@@ -263,7 +263,7 @@ export default async function ComparePage({
 
             {/* Per-track comparison */}
             <section className="space-y-2">
-              <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+              <h2 className="card-title">
                 Tracks
               </h2>
               <div className="space-y-2">
@@ -271,7 +271,7 @@ export default async function ComparePage({
                   <div
                     key={r.id}
                     className={cn(
-                      "rounded-xl border border-line p-3 shadow-[0_1px_2px_rgba(38,37,33,0.06)]",
+                      "border border-line p-3",
                       gapBg(r.gap),
                     )}
                   >
@@ -297,7 +297,7 @@ export default async function ComparePage({
 
         {/* Shared comments */}
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+          <h2 className="card-title">
             Comments
           </h2>
           <div className="card">

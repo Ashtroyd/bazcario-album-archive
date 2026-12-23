@@ -28,19 +28,19 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="card w-full max-w-sm">
-      <h2 className="mb-4 font-serif text-xl font-semibold text-ink">
+      <h2 className="mb-4 section-title">
         Reset your password
       </h2>
 
       {sent ? (
-        <p className="rounded-lg border border-sage/40 bg-sage-soft px-3 py-2 text-sm text-sage-ink">
+        <p className="border border-sage/40 bg-sage-soft px-3 py-2 text-sm text-sage-ink">
           If an account exists for <strong>{email}</strong>, a reset link is on
           its way. Check your inbox (and spam).
         </p>
       ) : (
         <form onSubmit={onSubmit} className="space-y-3">
           {error && (
-            <p className="rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
+            <p className="border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent-ink">
               {error}
             </p>
           )}

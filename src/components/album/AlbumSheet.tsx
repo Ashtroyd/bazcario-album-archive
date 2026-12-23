@@ -222,7 +222,14 @@ export function AlbumSheet({
           </p>
         ) : null}
 
-        {tracks.length > 0 ? <ScoreShape scores={scores} current={openId ? tracks.findIndex((t) => t.id === openId) : null} className={cn("mt-4 min-[900px]:mt-8", startedComplete ? "h-14 min-[900px]:h-28" : "h-12 sm:h-20")} /> : null}
+        {tracks.length > 0 ? <ScoreShape
+          tracks={tracks.map((t, i) => {
+            const revealed = showAnyway || (scores[i] != null && settling !== t.id);
+            return { id: t.id, name: t.name, score: scores[i], friends: revealed ? averageScore(friends.map((f) => f.scores[t.id] ?? null)) : null };
+          })}
+          current={openId ? tracks.findIndex((t) => t.id === openId) : null}
+          onPick={(t) => open(t.id)}
+          className={cn("mt-4 min-[900px]:mt-8", startedComplete ? "h-14 min-[900px]:h-28" : "h-12 sm:h-20")} /> : null}
 
         {startedComplete && story ? <p className="mx-auto mt-4 max-w-[44ch] text-center text-[17px] text-balance text-ink min-[900px]:text-lg">{story}</p> : null}
 
@@ -356,7 +363,7 @@ export function AlbumSheet({
               </Link>
             ) : null}
           </div>
-          <ul className="mt-2 grid sm:grid-cols-2 sm:gap-x-10">
+          <ul className="mt-2 grid grid-cols-1 sm:grid-cols-2 sm:gap-x-10">
             {friends.map((f) => (
               <li key={f.id}>
                 <Link href={`/album/${album.id}/compare/${f.id}`} className="flex min-h-12 items-center gap-3 hover:bg-ivory">

@@ -125,7 +125,7 @@ export function ActivityFeed({
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-serif text-lg font-semibold text-ink">{title}</h2>
+        <h2 className="card-title">{title}</h2>
         {viewAllHref ? (
           <Link href={viewAllHref} className="text-sm text-accent hover:underline">
             View all →
@@ -134,7 +134,7 @@ export function ActivityFeed({
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-full px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
+            className="px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
           >
             Clear
           </button>
@@ -195,7 +195,7 @@ export function ActivityFeed({
                     <CoverImage
                       url={item.album.cover}
                       alt=""
-                      className="h-11 w-11 shrink-0 rounded-md"
+                      className="h-11 w-11 shrink-0"
                     />
                   )}
                 </Link>
@@ -210,7 +210,7 @@ export function ActivityFeed({
             <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
-              className="w-full rounded-lg py-1.5 text-center text-xs font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
+              className="w-full py-1.5 text-center text-xs font-medium text-muted transition-colors hover:bg-ivory hover:text-ink"
             >
               {expanded ? "Show less" : `Show ${hiddenCount} more`}
             </button>

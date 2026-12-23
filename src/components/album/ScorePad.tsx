@@ -5,7 +5,7 @@ import { trackScore } from "@/lib/albumStory";
 import { normalizeRatingInput } from "@/lib/ratingInput";
 import { cn } from "@/lib/utils";
 
-const key = "min-h-11 rounded-lg font-serif text-lg font-bold tabular-nums transition-colors sm:min-h-10";
+const key = "min-h-11 font-serif text-lg font-bold tabular-nums transition-colors sm:min-h-10";
 const off = "bg-surface text-ink hover:bg-paper active:bg-line";
 const on = "bg-accent-strong text-white";
 
@@ -46,7 +46,7 @@ export function ScorePad({
             {n}
           </button>
         ))}
-        <button type="button" onClick={onNext} className="min-h-11 rounded-lg text-sm font-semibold text-ink hover:bg-surface sm:min-h-10">
+        <button type="button" onClick={onNext} className="min-h-11 text-sm font-semibold text-ink hover:bg-surface sm:min-h-10">
           {score == null ? "Skip" : "Next"}
         </button>
       </div>
@@ -83,7 +83,7 @@ export function ScorePad({
               e.preventDefault();
               submit();
             }}
-            className="h-10 w-20 rounded-lg border border-line-strong bg-surface px-2 text-center font-semibold text-ink tabular-nums placeholder:font-normal placeholder:text-muted"
+            className="h-10 w-20 border border-line-strong bg-surface px-2 text-center font-semibold text-ink tabular-nums placeholder:font-normal placeholder:text-muted"
           />
         </label>
         <span role={problem ? "alert" : undefined} className={problem ? "text-danger" : ""}>
