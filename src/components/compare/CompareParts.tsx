@@ -1,9 +1,10 @@
 import { Avatar } from "@/components/Avatar";
+import { CoverImage } from "@/components/CoverImage";
 import { ReplayBadge } from "@/components/ReplayBadge";
-import { ScoreBadge } from "@/components/ScoreBadge";
-import { IconHeart, IconMoon } from "@/components/icons";
 import type { ReplayValue } from "@/lib/types";
-import { formatDate, formatScore } from "@/lib/utils";
+import { albumScore } from "@/components/ScoreBadge";
+import { trackScore } from "@/lib/albumStory";
+import { cn, formatDate } from "@/lib/utils";
 
 export type Side = {
   rating: number | null;
@@ -20,103 +21,72 @@ export type RatingRow = {
   notes: string | null;
 };
 
-export function gapBg(gap: number | null): string {
-  if (gap == null) return "bg-surface";
-  if (gap >= 3) return "bg-accent-soft";
-  if (gap >= 1.5) return "bg-star/10";
-  return "bg-surface";
+/** Centred cover and title at the top of a comparison. */
+export function CompareHeading({ cover, title, album, detail }: { cover: string | null; title: string; album: string; detail: string }) {
+  return (
+    <div className="text-center">
+      <CoverImage url={cover} alt="" sizes="128px" priority className="mx-auto size-32 rounded-cover shadow-[0_12px_32px_rgb(0_0_0/0.28)]" />
+      <h1 className="page-title mt-4">{title}</h1>
+      <p className="mt-1! text-base text-balance break-words text-muted">
+        <span className="font-semibold text-ink">{album}</span>, {detail}
+      </p>
+    </div>
+  );
 }
 
-export function PersonHeader({
-  name,
-  avatarUrl,
-  avatarName,
-  overall,
-}: {
+export function PersonHeader({ name, avatarUrl, avatarName, overall }: {
   name: string;
   avatarUrl?: string | null;
   avatarName?: string | null;
   overall: number | null;
 }) {
   return (
-    <div className="card flex items-center gap-3 py-3">
-      <Avatar url={avatarUrl} name={avatarName ?? name} size={40} />
-      <div className="min-w-0">
-        <div className="truncate text-sm font-medium text-ink">{name}</div>
-        {overall != null ? (
-          <div className="text-2xl font-bold text-ink tabular-nums">
-            {formatScore(overall)}
-          </div>
-        ) : (
-          <div className="text-2xl font-bold text-muted">—</div>
-        )}
-      </div>
+    <div className="card flex flex-col items-center gap-1 text-center">
+      <Avatar url={avatarUrl} name={avatarName ?? name} size={44} />
+      <span className="mt-1 max-w-full truncate text-sm text-muted">{name}</span>
+      <span className={overall != null ? "stat" : "stat text-muted"}>{overall != null ? albumScore(overall) : "–"}</span>
     </div>
   );
 }
 
-export function DetailColumn({
-  rating,
-  trackName,
-}: {
-  rating: RatingRow | null;
-  trackName: (tid: string | null) => string | null;
-}) {
-  const fav = trackName(rating?.favorite_track_id ?? null);
-  const least = trackName(rating?.least_favorite_track_id ?? null);
-  const hasAny =
-    rating && (rating.first_listen_date || fav || least || rating.notes);
+export function DetailColumn({ rating, trackName }: { rating: RatingRow | null; trackName: (tid: string | null) => string | null }) {
+  const rows = [
+    ["First listen", rating?.first_listen_date ? formatDate(rating.first_listen_date) : null],
+    ["Favorite", trackName(rating?.favorite_track_id ?? null)],
+    ["Least favorite", trackName(rating?.least_favorite_track_id ?? null)],
+    ["Notes", rating?.notes ?? null],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
 
   return (
-    <div className="card space-y-1.5 text-sm">
-      {!hasAny ? (
-        <p className="text-muted">No details.</p>
+    <div className="card">
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">No details.</p>
       ) : (
-        <>
-          {rating?.first_listen_date && (
-            <div className="text-body">
-              <span className="text-muted">First listen: </span>
-              {formatDate(rating.first_listen_date)}
+        <dl className="space-y-2.5">
+          {rows.map(([label, text]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted">{label}</dt>
+              <dd className="text-sm break-words whitespace-pre-wrap text-ink">{text}</dd>
             </div>
-          )}
-          {fav && (
-            <div className="flex items-center gap-1.5 text-body">
-              <IconHeart size={13} className="shrink-0 text-muted" />
-              <span className="text-muted">Favourite:</span> {fav}
-            </div>
-          )}
-          {least && (
-            <div className="flex items-center gap-1.5 text-body">
-              <IconMoon size={13} className="shrink-0 text-muted" />
-              <span className="text-muted">Least favourite:</span> {least}
-            </div>
-          )}
-          {rating?.notes && (
-            <p className="break-words whitespace-pre-wrap text-muted">{rating.notes}</p>
-          )}
-        </>
+          ))}
+        </dl>
       )}
     </div>
   );
 }
 
-export function TrackSide({ side, label }: { side: Side; label: string }) {
+/** One person's half of a track row. The number gets a filled shape when you're 3 or more apart. */
+export function TrackSide({ side, label, far }: { side: Side; label: string; far: boolean }) {
   return (
     <div className="min-w-0">
-      <div className="mb-0.5 text-[10px] tracking-wide text-muted uppercase sm:hidden">
-        {label}
-      </div>
-      <div className="flex items-center gap-2">
-        <ScoreBadge score={side?.rating ?? null} />
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
+        <span className={cn("text-xl font-bold tabular-nums", side?.rating == null ? "text-muted" : "text-ink", far && "-ml-2 rounded-[0.625rem] bg-ivory px-2")}>
+          {side?.rating == null ? "–" : trackScore(side.rating)}
+        </span>
         <ReplayBadge value={side?.replay ?? null} />
-      </div>
-      {side?.notes ? (
-        <p className="mt-1 text-xs break-words whitespace-pre-wrap text-muted">
-          {side.notes}
-        </p>
-      ) : side?.rating == null ? (
-        <p className="mt-1 text-xs text-muted">not rated</p>
-      ) : null}
+      </p>
+      {side?.notes ? <p className="mt-0.5 text-sm break-words whitespace-pre-wrap text-muted">{side.notes}</p> : null}
     </div>
   );
 }

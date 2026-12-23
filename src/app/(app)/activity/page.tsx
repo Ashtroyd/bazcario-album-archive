@@ -3,6 +3,7 @@ import { ActivityFeed } from "@/components/ActivityFeed";
 import { ActivityNotifications } from "@/components/ActivityNotifications";
 import { ActivityReleases } from "@/components/ActivityReleases";
 import { ActivityTabs, type ActivityView } from "@/components/ActivityTabs";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { getFriendActivity } from "@/lib/activity";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,20 +17,9 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const { data: { user } } = await supabase.auth.getUser();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Activity</h1>
-          <p className="text-sm text-muted">
-            {active === "notifications"
-              ? "Friend requests, comments, reactions, and ratings worth comparing."
-              : active === "friends"
-                ? "What your friends are rating and listening to."
-                : "New music from the artists you follow."}
-          </p>
-        </div>
-        <ActivityTabs active={active} />
-      </div>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader title="Activity" />
+      <ActivityTabs active={active} />
 
       {active === "releases" ? (
         <ActivityReleases userId={user!.id} />
@@ -51,5 +41,5 @@ async function FriendsFeed({ userId }: { userId: string }) {
     .eq("status", "accepted");
   const friendIds = (data ?? []).map((f) => (f.user_id === userId ? f.friend_id : f.user_id)) as string[];
   const items = await getFriendActivity(supabase, userId, friendIds, 50);
-  return <ActivityFeed items={items} title="From friends" />;
+  return <ActivityFeed items={items} title="From Friends" />;
 }

@@ -38,7 +38,10 @@ Don't restate them; check against them.
 - Spacing on the 4 px Tailwind scale; no `p-[13px]`-style values unless matching
   an existing one. Text sizes from the Tailwind scale or the existing
   `text-[11px]`/`text-[13px]`.
-- Square corners. `rounded-full` only on people, count badges and dots.
+- Rounded by the scale in `designing-archive-pages`: `rounded-thumb`, `rounded-cover`, `rounded-field`,
+  `rounded-menu`, `rounded-card`, `rounded-hero`, `rounded-sheet`; capsules for buttons. No other radii.
+- Nothing readable under 11px. Text on an accent fill is `text-on-accent`, not white.
+- Glass only on floating controls (tab bar, toolbar buttons, menus), never on content.
 
 **Layout**
 - Works at 320, 390 and 1280 px: no sideways scroll, nothing clipped. The body

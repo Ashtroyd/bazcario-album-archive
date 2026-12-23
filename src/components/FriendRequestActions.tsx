@@ -65,18 +65,18 @@ export function FriendRequestActions({ requestId }: { requestId: string }) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted">
         <span role="status" aria-live="polite">Ignored</span>
-        <button type="button" onClick={undo} className="font-semibold text-body underline underline-offset-2">Undo</button>
+        <button type="button" onClick={undo} className="btn btn-ghost px-3">Undo</button>
       </div>
     );
   }
 
   return (
     <div className="ml-auto">
-      <div className="flex shrink-0 gap-2">
-        <button type="button" onClick={accept} disabled={pending} className="btn btn-primary px-3 py-1.5 text-sm">Accept</button>
-        <button type="button" onClick={ignore} disabled={pending} className="btn btn-ghost px-3 py-1.5 text-sm">Ignore</button>
+      <div className="flex shrink-0 justify-end gap-1">
+        <button type="button" onClick={ignore} disabled={pending} className="btn btn-ghost px-3">Ignore</button>
+        <button type="button" onClick={accept} disabled={pending} className="btn btn-primary">Accept</button>
       </div>
-      {error ? <p role="status" aria-live="polite" className="mt-1 text-xs text-accent">{error}</p> : null}
+      {error ? <p role="status" aria-live="polite" className="mt-1 text-xs text-danger">{error}</p> : null}
     </div>
   );
 }

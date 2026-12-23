@@ -39,18 +39,18 @@ export const SCOPES: { value: LibraryScope; label: string }[] = [
 export const STATUSES: { value: LibraryStatus; label: string }[] = [
   { value: "any", label: "Any" },
   { value: "finished", label: "Finished" },
-  { value: "started", label: "In progress" },
-  { value: "unscored", label: "Not scored by you" },
-  { value: "friends", label: "Scored by friends" },
+  { value: "started", label: "In Progress" },
+  { value: "unscored", label: "Not Scored by You" },
+  { value: "friends", label: "Scored by Friends" },
 ];
 
 export function sorts(scope: LibraryScope): { value: LibrarySort; label: string }[] {
   return [
-    { value: "recent", label: scope === "all" ? "Newest added" : "Recently scored" },
-    { value: "score", label: scope === "friends" ? "Friends’ highest" : "Highest score" },
-    { value: "split", label: "Most argued over" },
-    { value: "colour", label: "By colour" },
-    { value: "year", label: "Release year" },
+    { value: "recent", label: scope === "all" ? "Newest Added" : "Recently Scored" },
+    { value: "score", label: scope === "friends" ? "Friends’ Highest" : "Highest Score" },
+    { value: "split", label: "Most Argued Over" },
+    { value: "colour", label: "By Colour" },
+    { value: "year", label: "Release Year" },
     { value: "title", label: "A to Z" },
   ];
 }

@@ -5,23 +5,14 @@ import type { MonthlyFavorite } from "@/lib/monthlyFavorites";
 export function MonthlyFavoritesCard({ picks }: { picks: MonthlyFavorite[] }) {
   if (picks.length === 0) return null;
   return (
-    <ol className="flex gap-3 overflow-x-auto pt-2 pb-1 pl-1.5">
+    <ol className="flex gap-3.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
       {picks.map((p) => (
-        <li key={p.id} className="w-20 shrink-0 text-center">
-          <div className="relative">
-            <CoverImage
-              url={p.cover_url}
-              alt=""
-              className="aspect-square w-20"
-            />
-            <span className="absolute -top-1.5 -left-1.5 flex h-5 w-5 items-center justify-center bg-accent-strong text-[11px] font-bold text-white">
-              {p.position}
-            </span>
+        <li key={p.id} className="w-24 shrink-0">
+          <CoverImage url={p.cover_url} alt="" className="aspect-square w-24 rounded-cover" />
+          <div className="mt-1.5 truncate text-xs font-semibold text-ink" title={p.title}>
+            {p.position}. {p.title}
           </div>
-          <div className="mt-1 truncate text-xs font-medium text-ink" title={p.title}>
-            {p.title}
-          </div>
-          <div className="truncate text-[11px] text-muted" title={p.artist}>
+          <div className="truncate text-xs text-muted" title={p.artist}>
             {p.artist}
           </div>
         </li>

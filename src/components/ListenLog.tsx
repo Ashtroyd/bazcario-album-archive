@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteListen, logListen } from "@/app/actions/listens";
+import { IconTrash } from "@/components/icons";
 import { ScoreSparkline } from "@/components/ScoreSparkline";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { scoreHistory } from "@/lib/diary";
@@ -54,9 +55,9 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
   }
 
   return (
-    <div className="card space-y-4">
-      <form onSubmit={submit} className="space-y-3" aria-label="Log a listen">
-        <div className="grid max-w-sm grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+    <div className="space-y-3">
+      <form onSubmit={submit} className="card space-y-3" aria-label="Log a listen">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
           <label className="block min-w-0">
             <span className="label">Date</span>
             <input
@@ -68,13 +69,13 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
               className="input"
             />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm text-body">
-            <input type="checkbox" checked={relisten} onChange={(e) => setRelisten(e.target.checked)} />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-base text-ink dense:text-sm">
             Relisten
+            <input type="checkbox" role="switch" checked={relisten} onChange={(e) => setRelisten(e.target.checked)} className="switch" />
           </label>
         </div>
         <label className="block">
-          <span className="label">Note (optional)</span>
+          <span className="label">Note (Optional)</span>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -85,48 +86,44 @@ export function ListenLog({ albumId, listens }: { albumId: string; listens: List
           />
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={pending} className="btn btn-primary">
-            {pending ? "Saving…" : "Log listen"}
+          <button type="submit" disabled={pending} className="btn btn-outline">
+            {pending ? "Saving…" : "Log Listen"}
           </button>
-          <span role="status" aria-live="polite" className={`text-xs ${message && message !== "Logged" && message !== "Removed" ? "text-danger" : "text-muted"}`}>
+          <span role="status" aria-live="polite" className={`min-w-40 flex-1 text-xs ${message && message !== "Logged" && message !== "Removed" ? "text-danger" : "text-muted"}`}>
             {message ?? "Your current score is saved with each listen."}
           </span>
         </div>
       </form>
 
-      {history.length >= 2 ? (
-        <div className="flex items-center gap-3 border-t border-line pt-3">
-          <ScoreSparkline scores={history.map((h) => h.score)} />
-          <p className="text-xs text-muted">
-            Score across listens: <ScoreBadge score={history[0].score} /> → <ScoreBadge score={history.at(-1)!.score} />
-          </p>
-        </div>
-      ) : null}
-
       {listens.length > 0 ? (
-        <ul className="space-y-2 border-t border-line pt-3">
+        <ul className="list-group">
+          {history.length >= 2 ? (
+            <li className="flex min-h-13 items-center gap-3 px-4 py-2">
+              <ScoreSparkline scores={history.map((h) => h.score)} />
+              <p className="text-sm text-muted">
+                Score across listens: <ScoreBadge score={history[0].score} /> to <ScoreBadge score={history.at(-1)!.score} />
+              </p>
+            </li>
+          ) : null}
           {listens.map((listen) => (
-            <li key={listen.id} className="flex items-start gap-3 text-sm">
+            <li key={listen.id} className="flex min-h-13 items-center gap-3 py-1.5 pr-1.5 pl-4">
               <div className="min-w-0 flex-1">
-                <p className="text-body">
-                  <span className="font-medium text-ink">{formatDate(listen.listened_on)}</span>
-                  {listen.relisten ? <span className="ml-2 chip text-[11px]">Relisten</span> : null}
-                  {listen.score != null ? (
-                    <span className="ml-2 text-xs">
-                      <ScoreBadge score={listen.score} />
-                    </span>
-                  ) : null}
+                <p className="flex flex-wrap items-baseline gap-x-2 text-base text-ink dense:text-sm">
+                  <span className="font-medium">{formatDate(listen.listened_on)}</span>
+                  {listen.relisten ? <span className="text-xs text-muted">Relisten</span> : null}
+                  {listen.score != null ? <ScoreBadge score={listen.score} /> : null}
                 </p>
-                {listen.note ? <p className="mt-0.5 text-xs whitespace-pre-line text-muted">{listen.note}</p> : null}
+                {listen.note ? <p className="text-sm break-words whitespace-pre-line text-muted">{listen.note}</p> : null}
               </div>
               <button
                 type="button"
                 onClick={() => remove(listen.id)}
                 disabled={pending}
                 aria-label={`Remove listen on ${formatDate(listen.listened_on)}`}
-                className="btn btn-ghost min-h-9 px-2 py-1 text-xs text-muted"
+                title="Remove"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-ivory hover:text-danger disabled:opacity-50"
               >
-                Remove
+                <IconTrash size={18} />
               </button>
             </li>
           ))}

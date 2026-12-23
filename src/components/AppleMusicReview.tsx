@@ -16,12 +16,12 @@ function ArtistLink({ artist }: { artist: AppleArtist }) {
   return (
     <span className="min-w-0">
       <span className="font-medium text-ink">{artist.name}</span>
-      {artist.genre ? <span className="text-muted"> · {artist.genre}</span> : null}
+      {artist.genre ? <span className="text-muted">, {artist.genre}</span> : null}
       {artist.url ? (
         <>
           {" "}
-          <a href={artist.url} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline">
-            View on Apple Music ↗
+          <a href={artist.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-accent-ink hover:underline dense:min-h-6">
+            View on Apple Music
           </a>
         </>
       ) : null}
@@ -48,17 +48,17 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
   const use = (id: string) => run(() => confirmAppleArtist(item.followId, id));
 
   return (
-    <li className="space-y-2 border border-line bg-surface p-3 text-sm">
+    <li className="space-y-2 px-4 py-3 text-sm">
       <p>
-        <span className="font-medium">{item.name}</span>{" "}
-        <span className="text-xs text-muted">
+        <span className="text-base font-semibold text-ink">{item.name}</span>{" "}
+        <span className="block text-sm text-muted">
           {item.match === null
-            ? "· couldn't reach Apple Music, try again later"
+            ? "Couldn't reach Apple Music, try again later"
             : item.match.status === "matched"
-              ? "· found on Apple Music"
+              ? "Found on Apple Music"
               : item.match.status === "unsure"
-                ? "· several possible matches"
-                : "· not found on Apple Music"}
+                ? "Several possible matches"
+                : "Not found on Apple Music"}
         </span>
       </p>
 
@@ -72,7 +72,7 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
         <fieldset className="space-y-1">
           <legend className="sr-only">Choose the right artist for {item.name}</legend>
           {candidates.map((c) => (
-            <label key={c.id} className="flex min-h-11 items-center gap-2 px-2 hover:bg-ivory sm:min-h-9">
+            <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-field px-2 hover:bg-ivory">
               <input
                 type="radio"
                 name={`apple-${item.followId}`}
@@ -88,17 +88,17 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
 
       <div className="flex flex-wrap items-center gap-2">
         {item.match?.status === "matched" && candidates[0] ? (
-          <button type="button" disabled={pending} onClick={() => use(candidates[0].id)} className="btn btn-primary text-xs">
+          <button type="button" disabled={pending} onClick={() => use(candidates[0].id)} className="btn btn-outline">
             Use Apple Music
           </button>
         ) : null}
         {item.match?.status === "unsure" && choice ? (
-          <button type="button" disabled={pending} onClick={() => use(choice)} className="btn btn-primary text-xs">
-            Use selected
+          <button type="button" disabled={pending} onClick={() => use(choice)} className="btn btn-outline">
+            Use Selected
           </button>
         ) : null}
         {item.match !== null ? (
-          <button type="button" disabled={pending} onClick={keep} className="btn btn-ghost text-xs">
+          <button type="button" disabled={pending} onClick={keep} className="btn btn-ghost">
             {item.match.status === "not_found"
               ? "Keep on Spotify"
               : item.match.status === "matched"
@@ -107,7 +107,7 @@ function ReviewRow({ item, onDone }: { item: ReviewItem; onDone: (id: string) =>
           </button>
         ) : null}
         {pending ? <span className="text-xs text-muted">Saving…</span> : null}
-        {error ? <span role="status" className="text-xs text-accent">{error}</span> : null}
+        {error ? <span role="status" className="text-sm text-danger">{error}</span> : null}
       </div>
     </li>
   );
@@ -144,25 +144,25 @@ export function AppleMusicReview({ items }: { items: ReviewItem[] }) {
   }
 
   return (
-    <section className="card space-y-3" aria-labelledby="apple-review-heading">
-      <div className="space-y-1">
-        <h2 id="apple-review-heading" className="card-title">
-          Move artists to Apple Music ({open.length})
+    <section className="space-y-2.5" aria-labelledby="apple-review-heading">
+      <div className="px-1">
+        <h2 id="apple-review-heading" className="section-title">
+          Move Artists to Apple Music ({open.length})
         </h2>
-        <p className="text-xs text-muted">
+        <p className="mt-0.5 text-sm text-muted">
           New releases now come from Apple Music. Check each match below. Artists you keep on Spotify are still checked
           there.
         </p>
       </div>
       {matched.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={pending} onClick={confirmAll} className="btn btn-outline text-xs">
-            {pending ? "Confirming…" : `Confirm all ${matched.length} matches`}
+          <button type="button" disabled={pending} onClick={confirmAll} className="btn btn-outline">
+            {pending ? "Confirming…" : `Confirm All ${matched.length} Matches`}
           </button>
-          {error ? <span role="status" className="text-xs text-accent">{error}</span> : null}
+          {error ? <span role="status" className="text-sm text-danger">{error}</span> : null}
         </div>
       ) : null}
-      <ul className="space-y-2">
+      <ul className="list-group">
         {open.map((item) => (
           <ReviewRow key={item.followId} item={item} onDone={markDone} />
         ))}

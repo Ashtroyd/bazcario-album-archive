@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signout } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/auth";
 import { FavoriteTrackPicker } from "@/components/FavoriteTrackPicker";
@@ -7,12 +8,26 @@ import { ProfileSettingsCard } from "@/components/ProfileSettingsCard";
 import { PasswordSettingsCard } from "@/components/PasswordSettingsCard";
 import { SpotifyExtensionCard } from "@/components/SpotifyExtensionCard";
 import { MonthlyFavoritesMonthSection } from "@/components/MonthlyFavoritesMonthSection";
+import { AlbumScore, albumScore } from "@/components/AlbumScore";
+import { IconCalendar, IconChart, IconChevronRight, IconHeart, IconList, IconMusic, IconPie, IconStar } from "@/components/icons";
 import { StatBars } from "@/components/StatBars";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
-import { formatScore } from "@/lib/utils";
 import type { ExtensionAccessToken } from "@/lib/types";
 
+import { ThemeChoice, TourButton } from "./ProfileControls";
+
 export const metadata: Metadata = { title: "Profile" };
+
+const LINKS = [
+  { href: "/stats", label: "Stats", Icon: IconPie },
+  { href: "/diary", label: "Diary", Icon: IconCalendar },
+  { href: "/lists", label: "Lists", Icon: IconList },
+  { href: "/charts", label: "Charts", Icon: IconChart },
+  { href: "/recap", label: "Monthly Recap", Icon: IconMusic },
+  { href: "/recap/year", label: "Year in Music", Icon: IconStar },
+  { href: "/favourites", label: "Monthly Favourites", Icon: IconHeart },
+];
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -121,7 +136,7 @@ export default async function ProfilePage() {
   const stats = [
     { label: "Albums rated", value: String(ratedAlbums.length) },
     { label: "Tracks rated", value: String(trackScores.length) },
-    { label: "Avg rating", value: formatScore(avgOverall) },
+    { label: "Average album", value: albumScore(avgOverall) },
     { label: "Friends", value: String(friendCount ?? 0) },
   ];
 
@@ -151,23 +166,11 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">Profile</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/stats" className="btn btn-outline text-sm">Stats</Link>
-          <Link href="/diary" className="btn btn-outline text-sm">Diary</Link>
-          <Link href="/lists" className="btn btn-outline text-sm">Lists</Link>
-          <Link href="/charts" className="btn btn-outline text-sm">Charts</Link>
-          <Link href="/recap" className="btn btn-outline text-sm">Monthly recap</Link>
-          <Link href="/recap/year" className="btn btn-outline text-sm">Year in music</Link>
-          <Link href="/favourites" className="btn btn-outline text-sm">
-            Favourite songs
-          </Link>
-        </div>
-      </div>
+      <PageHeader title="Profile" />
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="space-y-6">
+      {/* One column on phones; on wide screens the music sits to the right of the settings. */}
+      <div className="grid grid-cols-1 items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0 space-y-6">
           <ProfileSettingsCard
             visibility={profile?.visibility ?? "friends"}
             hideActivity={profile?.hide_activity === true}
@@ -175,102 +178,92 @@ export default async function ProfilePage() {
             displayName={profile?.display_name ?? null}
             email={user?.email ?? null}
           />
-          <PasswordSettingsCard />
+          <nav aria-label="Your music" className="list-group [--row-inset:3.25rem]">
+            {LINKS.map(({ href, label, Icon }) => (
+              <Link key={href} href={href} className="list-row">
+                <Icon size={22} className="shrink-0 text-accent" />
+                <span className="flex-1">{label}</span>
+                <IconChevronRight size={16} className="shrink-0 text-muted" />
+              </Link>
+            ))}
+          </nav>
         </div>
 
-        {/* Stat cards */}
-        <div className="grid grid-cols-2 gap-4 self-start">
-          {stats.map((s) => (
-            <div key={s.label} className="card">
-              <div className="eyebrow">
-                {s.label}
-              </div>
-              <div className="mt-1 stat">{s.value}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <SpotifyExtensionCard
-        connections={extensionTokens}
-        shareListening={profile?.share_listening === true}
-        activityHidden={profile?.hide_activity === true}
-      />
-
-      <MonthlyFavoritesMonthSection userId={user!.id} />
-
-      {ratedAlbums.length > 0 && (
-        <>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="card">
-              <h2 className="mb-3 card-title">
-                Your rating distribution
-              </h2>
-              {trackScores.length > 0 ? (
-                <StatBars data={distribution} colorClass="bg-accent" />
-              ) : (
-                <p className="text-sm text-muted">
-                  Rate some tracks to see this.
-                </p>
+        <div className="min-w-0 space-y-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <section>
+            <h2 className="mb-3 section-title">Your Numbers</h2>
+            <div className="list-group">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:grid-cols-4">
+                {stats.map((s) => (
+                  <div key={s.label}>
+                    <dt className="text-xs text-muted">{s.label}</dt>
+                    <dd className="mt-0.5 stat">{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {ratedAlbums.length > 0 && (
+                <>
+                  <div className="list-row justify-between">
+                    <span className="min-w-0">
+                      <span className="block text-xs text-muted">Highest-rated album</span>
+                      <span className="block truncate album-name" title={topAlbum?.title}>{topAlbum?.title ?? "None finished yet"}</span>
+                    </span>
+                    {topAlbum ? <AlbumScore score={topAlbum.score} className="text-lg" /> : null}
+                  </div>
+                  <div className="list-row justify-between">
+                    <span>
+                      <span className="block text-xs text-muted">Rating style</span>
+                      <span className="block album-name">{personality ?? "–"}</span>
+                    </span>
+                    {avgTrack != null ? <span className="text-sm text-muted">{albumScore(avgTrack)} per track</span> : null}
+                  </div>
+                  <div className="px-4 pt-2 pb-4">
+                    <p className="text-xs text-muted">Favourite track{favTrack?.album ? `, from ${favTrack.album}` : ""}</p>
+                    <FavoriteTrackPicker tracks={trackList} current={favTrackId} />
+                  </div>
+                </>
               )}
             </div>
-            <div className="card">
-              <h2 className="mb-3 card-title">Top genres</h2>
-              {topGenres.length > 0 ? (
-                <StatBars data={topGenres} colorClass="bg-sage" />
-              ) : (
-                <p className="text-sm text-muted">No genres yet.</p>
-              )}
-            </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Highlight
-              label="Highest-rated album"
-              value={topAlbum?.title ?? "—"}
-              sub={topAlbum ? formatScore(topAlbum.score) : undefined}
-            />
-            <div className="card">
-              <div className="eyebrow">
-                Favourite track
-              </div>
-              <FavoriteTrackPicker tracks={trackList} current={favTrackId} />
-              {favTrack?.album && (
-                <div className="mt-1 truncate text-xs text-muted">
-                  {favTrack.album}
+          <MonthlyFavoritesMonthSection userId={user!.id} />
+
+          {ratedAlbums.length > 0 && (
+            <section>
+              <h2 className="mb-3 section-title">How You Rate</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="card">
+                  <h3 className="mb-3 card-title">Track Scores</h3>
+                  {trackScores.length > 0 ? <StatBars data={distribution} /> : <p className="text-sm text-muted">Rate some tracks to see this.</p>}
                 </div>
-              )}
-            </div>
-            <Highlight
-              label="Rating style"
-              value={personality ?? "—"}
-              sub={avgTrack != null ? `avg track ${formatScore(avgTrack)}` : undefined}
-            />
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
+                <div className="card">
+                  <h3 className="mb-3 card-title">Top Genres</h3>
+                  {topGenres.length > 0 ? <StatBars data={topGenres} labelWidth="w-24" /> : <p className="text-sm text-muted">No genres yet.</p>}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
 
-function Highlight({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-}) {
-  return (
-    <div className="card">
-      <div className="eyebrow">
-        {label}
+        <section className="min-w-0 space-y-4">
+          <h2 className="section-title">Settings</h2>
+          <ThemeChoice />
+          <PasswordSettingsCard />
+          <SpotifyExtensionCard
+            connections={extensionTokens}
+            shareListening={profile?.share_listening === true}
+            activityHidden={profile?.hide_activity === true}
+          />
+          <div className="list-group">
+            <a href="/api/export?format=csv" download className="list-row text-accent-ink">Export Ratings as CSV</a>
+            <a href="/api/export?format=xlsx" download className="list-row text-accent-ink">Export Ratings as Excel</a>
+            <TourButton />
+          </div>
+          <form action={signout} className="list-group">
+            <button type="submit" className="list-row justify-center text-danger">Sign Out</button>
+          </form>
+        </section>
       </div>
-      <div className="mt-1 album-name truncate" title={value}>
-        {value}
-      </div>
-      {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
   );
 }

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatMonthLabel, monthParam } from "@/lib/monthlyFavorites";
+
+/** Another month is another page, so the field is rebuilt. This remembers to give focus back. */
+let returnFocus = false;
 
 export function MonthlyFavoritesMonthChooser({
   month,
@@ -13,61 +16,58 @@ export function MonthlyFavoritesMonthChooser({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [destination, setDestination] = useState(monthParam(month));
   const selectedParam = monthParam(month);
   const currentParam = monthParam(currentMonth);
-  const label = formatMonthLabel(`${destination}-01`);
+  const [value, setValue] = useState(selectedParam);
+  const field = useRef<HTMLInputElement>(null);
+  const timer = useRef<number | null>(null);
 
-  function chooseMonth(value: string) {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value) || value > currentParam) {
-      return;
-    }
+  useEffect(() => {
+    if (returnFocus) field.current?.focus({ preventScroll: true });
+    returnFocus = false;
+    return () => { if (timer.current) window.clearTimeout(timer.current); };
+  }, []);
 
-    setDestination(value);
+  function open(next: string) {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    // A half-typed year ("0002") is a real date to the browser, but not to us.
+    if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(next) || next > currentParam || next === selectedParam) return;
+    returnFocus = document.activeElement === field.current;
     startTransition(() => {
-      router.push(
-        value === currentParam ? "/favourites" : `/favourites/${value}`,
-        { scroll: false },
-      );
+      router.push(next === currentParam ? "/favourites" : `/favourites/${next}`, { scroll: false });
     });
   }
 
+  /** Arrow keys and typing change the month one step at a time, so wait for the last one. */
+  function change(next: string) {
+    setValue(next);
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => open(next), 700);
+  }
+
   return (
-    <div className="month-editor border border-line bg-surface p-4 sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <label className="label" htmlFor="favourites-month">
-            Editing list for
-          </label>
+    <div>
+      <div className="list-group">
+        <div className="list-row justify-between">
+          <label className="shrink-0" htmlFor="favourites-month">Month</label>
           <input
+            ref={field}
             id="favourites-month"
             type="month"
-            value={destination}
+            value={value}
+            min="2000-01"
             max={currentParam}
-            onChange={(event) => chooseMonth(event.target.value)}
-            className="input min-h-11 w-full font-medium sm:w-48"
+            aria-describedby="favourites-month-status"
+            onChange={(event) => change(event.target.value)}
+            onBlur={() => { if (timer.current) open(value); }}
+            onKeyDown={(event) => event.key === "Enter" && open(value)}
+            className="input w-auto min-w-0 font-medium"
           />
-        </div>
-
-        <div
-          key={destination}
-          className="month-saving-status flex items-center gap-2 bg-sage-soft px-3 py-2 text-sm text-body"
-          aria-live="polite"
-        >
-          <span
-            className={`h-2 w-2 rounded-full bg-sage ${isPending ? "animate-pulse" : ""}`}
-            aria-hidden="true"
-          />
-          <span>
-            {isPending && destination !== selectedParam
-              ? `Opening ${label}…`
-              : `Saving songs to ${label}`}
-          </span>
         </div>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">
-        Each month has its own list. Changing this month never moves songs from
-        another one.
+      <p id="favourites-month-status" className="mt-2 px-4 text-xs text-muted" aria-live="polite">
+        {isPending ? `Opening ${formatMonthLabel(`${value}-01`)}…` : `Songs save to ${formatMonthLabel(month)}. Each month keeps its own list.`}
       </p>
     </div>
   );

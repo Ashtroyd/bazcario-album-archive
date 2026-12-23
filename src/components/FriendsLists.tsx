@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { acceptFriend, removeFriend } from "@/app/actions/friends";
+import { albumScore } from "@/components/AlbumScore";
 import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
-import { formatScore } from "@/lib/utils";
 import type { FriendInsight } from "@/lib/friends-hub";
 
 export type ProfileLite = {
@@ -31,6 +31,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
   const [visibleRows, setVisibleRows] = useState(rows);
   const [notice, setNotice] = useState<RemovalNotice | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const removalTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
@@ -105,78 +106,98 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
   }
 
   return (
-    <>
-      {error ? <p role="status" className="bg-accent-soft px-3 py-2 text-sm text-accent">{error}</p> : null}
+    <div className="space-y-8">
+      {error ? <p role="alert" data-tone="bad" className="notice">{error}</p> : null}
 
       {incoming.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="eyebrow">Requests ({incoming.length})</h2>
-          {incoming.map((row) => (
-            <div key={row.id} className="card flex flex-wrap items-center gap-3 py-3">
-              <Avatar url={row.requester?.avatar_url} name={row.requester?.display_name} size={36} />
-              <span className="min-w-0 flex-1 truncate font-medium">{row.requester?.display_name ?? row.requester?.email}</span>
-              <div className="ml-auto flex shrink-0 gap-2">
-                <button type="button" onClick={() => accept(row)} disabled={pending} className="btn btn-primary px-3 py-1.5 text-sm">Accept</button>
-                <button type="button" onClick={() => scheduleRemoval(row, "Request declined")} disabled={pending} className="btn btn-ghost px-3 py-1.5 text-sm">Decline</button>
-              </div>
-            </div>
-          ))}
+        <section>
+          <h2 className="mb-3 section-title">Requests</h2>
+          <ul className="list-group [--row-inset:4.5rem]">
+            {incoming.map((row) => (
+              <li key={row.id} className="list-row flex-wrap">
+                <Avatar url={row.requester?.avatar_url} name={row.requester?.display_name} size={44} />
+                <span className="min-w-20 flex-1 font-semibold wrap-anywhere">{row.requester?.display_name ?? row.requester?.email}</span>
+                <span className="flex shrink-0 gap-1">
+                  <button type="button" onClick={() => scheduleRemoval(row, "Request declined")} disabled={pending} className="btn btn-ghost px-2.5">Decline</button>
+                  <button type="button" onClick={() => accept(row)} disabled={pending} className="btn btn-primary">Accept</button>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
-      {outgoing.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="eyebrow">Sent ({outgoing.length})</h2>
-          {outgoing.map((row) => (
-            <div key={row.id} className="card flex flex-wrap items-center gap-3 py-3">
-              <Avatar url={row.recipient?.avatar_url} name={row.recipient?.display_name} size={36} />
-              <span className="min-w-0 flex-1 truncate font-medium">{row.recipient?.display_name ?? row.recipient?.email}</span>
-              <span className="chip">Pending</span>
-              <button type="button" onClick={() => scheduleRemoval(row, "Request cancelled")} disabled={pending} className="btn btn-ghost ml-auto px-3 py-1.5 text-sm">Cancel</button>
-            </div>
-          ))}
-        </section>
-      ) : null}
-
-      <section className="space-y-2">
-        <h2 className="section-title">Your circle <span className="font-sans text-sm font-normal text-muted">· {accepted.length}</span></h2>
-        {accepted.length === 0 ? (
-          <p className="text-sm text-muted">No friends yet. Search for someone or send an invite link below.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {accepted.length > 0 ? (
+        <section>
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="section-title">Your Friends <span className="text-base font-normal tracking-normal text-muted">{accepted.length}</span></h2>
+            <button type="button" aria-pressed={editing} onClick={() => setEditing((on) => !on)} className="see-all">{editing ? "Done" : "Edit"}</button>
+          </div>
+          <ul className="list-group [--row-inset:4.5rem]">
             {accepted.map((row) => {
               const person = other(row);
               const name = person?.display_name ?? person?.email ?? "Friend";
               const personId = row.user_id === meId ? row.friend_id : row.user_id;
               const insight = insights[personId];
+              const facts = [
+                insight?.sharedAlbums ? `${insight.sharedAlbums} shared` : null,
+                insight?.scoredAlbums ? `${albumScore(insight.average)} average` : null,
+              ].filter(Boolean).join(", ");
               return (
-                <div key={row.id} className="card space-y-4">
-                  <div className="flex items-center gap-3">
-                    <Link href={`/friends/${personId}`} aria-label={`View ${name}`}><Avatar url={person?.avatar_url} name={person?.display_name} size={44} /></Link>
-                    <div className="min-w-0 flex-1"><Link href={`/friends/${personId}`} className="block truncate font-semibold text-ink hover:underline">{name}</Link><p className="mt-0.5 text-xs text-muted">{insight?.sharedAlbums ? `${insight.sharedAlbums} shared album${insight.sharedAlbums === 1 ? "" : "s"}` : "Find your common ground"}</p></div>
-                    {insight?.matchPct != null && <div className="shrink-0 text-right"><p className="text-xl font-semibold tabular-nums text-sage">{insight.matchPct}%</p><p className="text-[10px] text-muted">Album score match</p></div>}
-                  </div>
-                  {insight?.favourite ? <Link href={`/album/${insight.favourite.id}`} className="flex min-w-0 items-center gap-3 bg-ivory/70 p-3 transition-colors hover:bg-ivory">
-                    <CoverImage url={insight.favourite.cover_image_url} alt="" className="h-11 w-11 shrink-0" />
-                    <div className="min-w-0"><p className="text-[11px] text-muted">One of their highest scores</p><p className="truncate text-sm font-medium text-ink">{insight.favourite.title}</p><p className="truncate text-xs text-muted">{insight.favourite.artist}</p></div>
-                  </Link> : <p className="bg-ivory/50 p-3 text-xs text-muted">No visible album scores yet. Their private ratings aren&apos;t included.</p>}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                    <p className="text-xs text-muted">{insight?.scoredAlbums ? `${insight.scoredAlbums} visible scores · avg ${formatScore(insight.average)}` : "Visit their profile to explore"}</p>
-                    <button type="button" aria-label={`Unfriend ${name}`} onClick={() => scheduleRemoval(row, `${name} removed`)} disabled={pending} className="btn btn-danger px-2 py-1 text-xs">Unfriend</button>
-                  </div>
-                </div>
+                <li key={row.id} className="flex items-center pr-4 transition-colors has-[a:hover]:bg-ivory">
+                  <Link href={`/friends/${personId}`} className="flex min-h-[3.75rem] min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-ink">
+                    <Avatar url={person?.avatar_url} name={person?.display_name} size={44} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{name}</span>
+                      <span className="block truncate text-sm text-muted">{facts || "No visible scores yet"}</span>
+                    </span>
+                    {!editing && insight?.matchPct != null ? (
+                      <span className="shrink-0 text-right text-lg leading-6 font-bold tabular-nums">
+                        {insight.matchPct}%<span className="block text-xs font-normal text-muted">match</span>
+                      </span>
+                    ) : null}
+                  </Link>
+                  {editing ? (
+                    <button type="button" aria-label={`Unfriend ${name}`} onClick={() => scheduleRemoval(row, `${name} removed`)} disabled={pending} className="btn btn-danger -mr-2 shrink-0 px-3">Unfriend</button>
+                  ) : insight?.favourite ? (
+                    <Link href={`/album/${insight.favourite.id}`} title={`One of their highest scores: ${insight.favourite.title}`} aria-label={`${insight.favourite.title}, one of ${name}’s highest scores`} className="ml-3 shrink-0 rounded-thumb max-[359px]:hidden">
+                      <CoverImage url={insight.favourite.cover_image_url} alt="" className="size-11" />
+                    </Link>
+                  ) : null}
+                </li>
               );
             })}
-          </div>
-        )}
-      </section>
+          </ul>
+          {accepted.some((row) => insights[row.user_id === meId ? row.friend_id : row.user_id]?.matchPct != null) ? (
+            <p className="mt-2 px-4 text-xs text-muted">Match is how close your album scores are, once you share three albums. Covers are one of each friend&apos;s highest scores.</p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {outgoing.length > 0 ? (
+        <section>
+          <h2 className="mb-3 section-title">Sent Requests</h2>
+          <ul className="list-group [--row-inset:4.5rem]">
+            {outgoing.map((row) => (
+              <li key={row.id} className="list-row">
+                <Avatar url={row.recipient?.avatar_url} name={row.recipient?.display_name} size={44} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{row.recipient?.display_name ?? row.recipient?.email}</span>
+                  <span className="block text-sm text-muted">Waiting for an answer</span>
+                </span>
+                <button type="button" onClick={() => scheduleRemoval(row, "Request cancelled")} disabled={pending} className="btn btn-ghost -mr-2 shrink-0 px-3">Cancel</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {notice ? (
-        <div className="rating-save-toast fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-50 flex items-center gap-3 bg-ink px-4 py-3.5 text-paper shadow-[0_18px_55px_rgba(38,37,33,0.3)] sm:right-6 sm:bottom-6 sm:left-auto sm:w-96">
+        <div className="rating-save-toast fixed right-4 left-4 z-50 flex items-center gap-3 bg-ink py-2 pr-2 pl-4 text-paper shadow-(--shadow-lifted) sm:right-6 sm:left-auto sm:w-96">
           <span role="status" aria-live="polite" className="min-w-0 flex-1 truncate text-sm font-medium">{notice.label}</span>
-          <button type="button" onClick={undoRemoval} className="border border-paper/25 px-3 py-1.5 text-xs font-semibold text-paper transition-colors hover:bg-paper/10">Undo</button>
+          <button type="button" onClick={undoRemoval} className="btn shrink-0 bg-paper/15 text-paper hover:bg-paper/25">Undo</button>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

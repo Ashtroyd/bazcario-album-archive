@@ -6,7 +6,10 @@ import { listeningStage, QUEUE_LABELS, type QueueStatus, type ListeningStage } f
 import { loadHubRatings } from "@/lib/friends-hub-data";
 import { loadListeningQueue } from "@/lib/listening-queue-data";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
-import { ScoreBadge } from "@/components/ScoreBadge";
+import { IconChevronRight, IconSearch } from "@/components/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ScoreStack } from "@/components/ScoreBadge";
+import { scoreTier } from "@/lib/scoreTier";
 import { ListeningQueueControl } from "@/components/ListeningQueueControl";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
 import type { HubAlbum } from "@/lib/friends-hub";
@@ -35,10 +38,92 @@ export default async function ListeningQueuePage({ searchParams }: { searchParam
   for (const row of ratings) if (row.album && listeningStage(null, row.overall_rating) === "rated") groups.rated.push({ album: row.album, status: null, score: Number(row.overall_rating) });
   const q = (sp.q ?? "").trim().toLowerCase();
   const list = groups[stage].filter(({ album }) => !q || `${album.title} ${album.artist}`.toLowerCase().includes(q));
-  return <div className="space-y-6"><header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="page-title">Queue</h1><p className="mt-2 text-sm text-muted">Save a record for later. Press play when you’re ready.</p></div><LibraryModeSwitch active="queue" /></header>
-    <nav aria-label="Listening stage" className="flex flex-wrap gap-2">{(["want", "listening", "rated"] as const).map((key) => <Link key={key} href={`/queue?${new URLSearchParams({ stage: key, ...(sp.q ? { q: sp.q } : {}) })}`} aria-current={stage === key ? "page" : undefined} className={`btn ${stage === key ? "btn-primary" : "btn-outline"}`}>{QUEUE_LABELS[key]} · {groups[key].length}</Link>)}</nav>
-    <form className="flex gap-2"><input type="hidden" name="stage" value={stage}/><input name="q" defaultValue={sp.q ?? ""} aria-label="Search your listening queue" placeholder="Search album or artist…" className="input"/><button className="btn btn-outline" type="submit">Search</button></form>
-    {failed ? <p role="status" className="bg-accent-soft p-5 text-sm text-accent">Your queue couldn’t load. Reload to try again.</p> : list.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map(({ album, status, score }) => <article key={album.id} className="card space-y-4"><Link href={`/album/${album.id}`} className="block"><CoverImage sizes={COVER_SIZES.grid} url={album.cover_image_url} alt={`${album.title} cover`} className="aspect-square w-full"/><h2 className="mt-3 truncate section-title">{album.title}</h2><p className="truncate text-sm text-muted">{album.artist}</p></Link>{score !== null ? <div className="flex items-center justify-between"><ScoreBadge tier score={score}/><Link href={`/album/${album.id}`} className="text-sm text-accent">View your ratings →</Link></div> : <ListeningQueueControl albumId={album.id} initialStatus={status}/>}</article>)}</div> : <section className="surface-panel p-7 text-center"><h2 className="section-title">{q ? "No matching albums" : stage === "want" ? "Your next favourite starts here" : stage === "listening" ? "Nothing playing yet" : "Your rated albums will appear here"}</h2><p className="mx-auto mt-2 max-w-md text-sm text-muted">{q ? "Try another album or artist name." : stage === "want" ? "Use Save for later on your friends’ picks, or Want to listen on any album." : stage === "listening" ? "Move an album from Want to listen into Listening when you start it." : "An album moves here automatically as you score its tracks."}</p><Link href={stage === "listening" ? "/queue" : "/albums?scope=all"} className="btn btn-outline mt-4">{stage === "listening" ? "See saved albums" : "Browse albums"}</Link></section>}
-    <p className="text-xs text-muted">Your queue is private. Rated status comes from your actual track scores; removing an album from the queue never deletes ratings or notes.</p>
-  </div>;
+  const empty = q ? { title: "No Matching Albums", text: "Try another album or artist name." }
+    : stage === "want" ? { title: "Your Next Favourite Starts Here", text: "Use Save for later on your friends’ picks, or Want to listen on any album." }
+    : stage === "listening" ? { title: "Nothing Playing Yet", text: "Move an album from Want to listen into Listening when you start it." }
+    : { title: "Your Rated Albums Will Appear Here", text: "An album moves here automatically as you score its tracks." };
+
+  return (
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader title="Queue" subtitle="Save a record for later. Press play when you’re ready." />
+      <LibraryModeSwitch active="queue" />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <nav aria-label="Listening stage" className="segmented w-full [&>*]:flex-auto max-sm:[&>*]:px-2 sm:max-w-md lg:w-auto">
+          {(["want", "listening", "rated"] as const).map((key) => (
+            <Link
+              key={key}
+              href={`/queue?${new URLSearchParams({ stage: key, ...(sp.q ? { q: sp.q } : {}) })}`}
+              aria-current={stage === key ? "page" : undefined}
+              className="gap-1.5"
+            >
+              {QUEUE_LABELS[key]} <span className="font-normal tabular-nums opacity-80 max-[359px]:hidden">{groups[key].length}</span>
+            </Link>
+          ))}
+        </nav>
+        <form role="search" className="relative w-full sm:max-w-md lg:ml-auto lg:w-64">
+          <input type="hidden" name="stage" value={stage} />
+          <IconSearch size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={sp.q ?? ""}
+            aria-label="Search your listening queue"
+            placeholder="Album or artist"
+            enterKeyHint="search"
+            className="input pr-20 pl-10 dense:h-9 dense:min-h-9 dense:py-0"
+          />
+          <button type="submit" className="btn btn-ghost absolute top-0 right-0">Search</button>
+        </form>
+      </div>
+
+      {failed ? (
+        <p role="status" className="notice" data-tone="bad">Your queue couldn’t load. Reload to try again.</p>
+      ) : list.length === 0 ? (
+        <section className="surface-panel px-6 py-9 text-center">
+          <h2 className="section-title text-balance">{empty.title}</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">{empty.text}</p>
+          <Link href={stage === "listening" ? "/queue" : "/albums?scope=all"} className="btn btn-outline mt-4">
+            {stage === "listening" ? "See Saved Albums" : "Browse Albums"}
+          </Link>
+        </section>
+      ) : stage === "rated" ? (
+        <ul className="list-group [--row-inset:4.75rem]">
+          {list.map(({ album, score }) => (
+            <li key={album.id}>
+              <Link href={`/album/${album.id}`} className="list-row">
+                <CoverImage url={album.cover_image_url} alt="" className="size-12 shrink-0" />
+                <Names album={album} />
+                <ScoreStack score={score} note={scoreTier(score)} />
+                <IconChevronRight size={17} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map(({ album, status }) => (
+            <li key={album.id} className="surface-panel flex flex-col justify-between gap-3 p-4">
+              <Link href={`/album/${album.id}`} className="group flex items-center gap-4 rounded-cover">
+                <CoverImage sizes={COVER_SIZES.wall} url={album.cover_image_url} alt="" className="size-24 shrink-0 transition-opacity group-hover:opacity-90" />
+                <Names album={album} roomy />
+              </Link>
+              <ListeningQueueControl albumId={album.id} initialStatus={status} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="px-4 text-xs text-muted">Your queue is private. An album counts as rated once you’ve scored a track. Taking one out of the queue never deletes ratings or notes.</p>
+    </div>
+  );
+}
+
+function Names({ album, roomy = false }: { album: HubAlbum; roomy?: boolean }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className={`album-name text-base ${roomy ? "line-clamp-2 break-words" : "block truncate lg:text-sm"}`} title={album.title}>{album.title}</span>
+      <span className={`text-sm text-muted ${roomy ? "line-clamp-2" : "block truncate lg:text-xs"}`}>{album.artist}</span>
+    </span>
+  );
 }

@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeTrustedCoverUrl } from "@/lib/coverUrl";
+import { scoreTier } from "@/lib/scoreTier";
+import { formatScore } from "@/lib/utils";
 import type { CoverColors } from "@/lib/types";
 import { panelColors } from "@/lib/coverColors";
 
@@ -42,106 +44,29 @@ export async function GET(
     }
   }
 
-  const { bg, accent } = panelColors(album.cover_colors as CoverColors | null, { bg: "#312e81", accent: "#a78bfa" });
-  const scoreText =
-    overall != null ? String(Math.round(overall * 100) / 100) : "—";
+  const { bg, accent, muted } = panelColors(album.cover_colors as CoverColors | null);
+  const scoreText = formatScore(overall);
   const coverUrl = normalizeTrustedCoverUrl(album.cover_image_url);
 
+  const title = String(album.title);
+  const word = scoreTier(overall);
+  // The system font only exists on people's own devices, so this uses the one next/og
+  // carries (Geist). It has a single weight: size and colour do the work of bold.
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "1200px",
-          height: "630px",
-          display: "flex",
-          padding: "72px",
-          background: `linear-gradient(135deg, ${bg} 0%, #09090b 78%)`,
-          color: "#ffffff",
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "56px", width: "100%" }}>
-          {coverUrl ? (
-            <img
-              src={coverUrl}
-              alt=""
-              width={380}
-              height={380}
-              style={{
-                objectFit: "cover",
-                boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-              }}
-            />
-          ) : null}
-          <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-            <div
-              style={{
-                fontSize: 22,
-                letterSpacing: 3,
-                color: accent,
-                textTransform: "uppercase",
-              }}
-            >
-              Bazcario&apos;s Album Archive
-            </div>
-            <div
-              style={{
-                fontSize: 62,
-                fontWeight: 700,
-                marginTop: 12,
-                lineHeight: 1.05,
-              }}
-            >
-              {album.title}
-            </div>
-            <div style={{ fontSize: 34, color: "#d4d4d8", marginTop: 8 }}>
-              {album.artist}
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "flex-end",
-                gap: 16,
-                marginTop: 40,
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 120,
-                  fontWeight: 800,
-                  color: accent,
-                  lineHeight: 1,
-                }}
-              >
-                {scoreText}
-              </div>
-              <div style={{ fontSize: 40, color: "#a1a1aa", paddingBottom: 16 }}>
-                / 10
-              </div>
-            </div>
-            <div
-              style={{
-                fontSize: 22,
-                color: "#a1a1aa",
-                letterSpacing: 2,
-                textTransform: "uppercase",
-              }}
-            >
-              {overall != null ? "My rating" : "Not rated yet"}
-            </div>
-            {favName ? (
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: 26,
-                  color: "#e4e4e7",
-                  marginTop: 24,
-                }}
-              >
-                ♥ Favourite: {favName}
-              </div>
-            ) : null}
+      <div style={{ width: "1200px", height: "630px", display: "flex", alignItems: "center", gap: "64px", padding: "72px", background: bg, color: "#ffffff" }}>
+        {coverUrl ? (
+          <img src={coverUrl} alt="" width={440} height={440} style={{ objectFit: "cover", borderRadius: 36, boxShadow: "0 28px 70px rgba(0,0,0,0.45)" }} />
+        ) : null}
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+          <div style={{ display: "block", lineClamp: 3, fontSize: title.length > 60 ? 40 : title.length > 28 ? 48 : 60, lineHeight: 1.12, letterSpacing: "-0.03em", wordBreak: "break-word" }}>{title}</div>
+          <div style={{ display: "block", lineClamp: 1, fontSize: 34, color: accent, marginTop: 10 }}>{String(album.artist)}</div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 30 }}>
+            {overall != null ? <div style={{ fontSize: 150, lineHeight: 1, letterSpacing: "-0.01em" }}>{scoreText}</div> : null}
+            <div style={{ fontSize: 32, color: muted }}>{word ? `out of 10, ${word.toLowerCase()}` : "Not rated yet"}</div>
           </div>
+          {favName ? <div style={{ display: "block", lineClamp: 1, fontSize: 28, color: muted, marginTop: 22 }}>{`Favorite: ${favName}`}</div> : null}
+          <div style={{ fontSize: 24, color: muted, marginTop: 36 }}>Bazcario&apos;s Album Archive</div>
         </div>
       </div>
     ),

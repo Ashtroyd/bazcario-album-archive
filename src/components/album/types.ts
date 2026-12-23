@@ -19,6 +19,8 @@ export type SheetTrack = {
 
 export type SaveNotice =
   | { kind: "cleared"; trackName: string; undo: () => void }
+  /** Closing the scoring sheet saved a score that was picked but not saved. */
+  | { kind: "saved"; trackName: string; score: string; undo: () => void }
   | { kind: "error"; trackName: string; message: string };
 
 export type Toast = SaveNotice & { id: number };

@@ -1,12 +1,12 @@
 import Link from "next/link";
+import { AlbumScore, albumScore } from "@/components/AlbumScore";
 import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import { FriendRequestActions } from "@/components/FriendRequestActions";
-import { IconComment, IconStar } from "@/components/icons";
-import { ScoreBadge } from "@/components/ScoreBadge";
+import { IconBell, IconComment, IconStar } from "@/components/icons";
 import { getNotifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
-import { cn, formatScore, timeAgo } from "@/lib/utils";
+import { timeAgo } from "@/lib/utils";
 
 export async function ActivityNotifications({ userId }: { userId: string }) {
   const supabase = await createClient();
@@ -19,90 +19,84 @@ export async function ActivityNotifications({ userId }: { userId: string }) {
 
   if (requests.length === 0 && items.length === 0) {
     return (
-      <div className="card text-sm text-muted">
-        You&apos;re all caught up. Friend requests, comments, reactions and comparisons will
-        appear here.
+      <div className="card flex flex-col items-center gap-1 py-10 text-center">
+        <IconBell size={34} className="mb-2 text-accent" />
+        <h2 className="section-title">All Caught Up</h2>
+        <p className="max-w-sm text-sm text-muted">Friend requests, comments, reactions and scores to compare will show here.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {requests.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="card-title">
-            Friend requests
-          </h2>
-          {requests.map((request) => (
-            <div key={request.id} className="card flex flex-wrap items-center gap-3 py-3">
-              <Avatar url={request.requester.avatar} name={request.requester.name} size={36} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                  <span className="font-medium">{request.requester.name ?? "Someone"}</span>{" "}
-                  wants to be friends
-                </p>
-                <p className="text-[11px] text-muted">{timeAgo(request.at)}</p>
-              </div>
-              <FriendRequestActions requestId={request.id} />
-            </div>
-          ))}
+        <section>
+          <h2 className="mb-3 section-title">Friend Requests</h2>
+          <ul className="list-group [--row-inset:4.5rem]">
+            {requests.map((request) => (
+              <li key={request.id} className="list-row flex-wrap">
+                <Avatar url={request.requester.avatar} name={request.requester.name} size={44} />
+                <span className="min-w-20 flex-1">
+                  <span className="block font-semibold wrap-anywhere">{request.requester.name ?? "Someone"}</span>
+                  <span className="block text-xs text-muted">{timeAgo(request.at)}</span>
+                </span>
+                <FriendRequestActions requestId={request.id} />
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
       {items.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="card-title">Recent</h2>
-          <ul className="space-y-2">
-            {items.map((notification, index) => (
-              <li key={notification.id} className="list-in" style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}>
-                <Link
-                  href={(notification.kind === "compare" || notification.kind === "disagree") && notification.album
-                    ? `/album/${notification.album.id}/compare/${notification.actor.id}`
-                    : notification.album ? `/album/${notification.album.id}` : "/"}
-                  className={cn(
-                    "flex items-center gap-3 border p-3 transition",
-                    notification.unread
-                      ? "border-accent/50 bg-accent-soft hover:border-accent"
-                      : "border-line bg-surface hover:border-line-strong",
-                  )}
-                >
-                  <div className="relative shrink-0">
-                    <Avatar url={notification.actor.avatar} name={notification.actor.name} size={36} />
-                    <span className="absolute -right-1 -bottom-1 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-line bg-surface text-body">
-                      {notification.kind === "reaction" ? (
-                        <span aria-hidden className="text-[10px] leading-none">{notification.emoji}</span>
-                      ) : notification.kind === "comment" ? <IconComment size={11} /> : <IconStar size={11} />}
+        <section>
+          <h2 className="mb-3 section-title">Recent</h2>
+          <ul className="list-group [--row-inset:4.5rem]">
+            {items.map((notification) => {
+              const album = <span className="font-semibold">{notification.album?.title}</span>;
+              const scored = notification.kind === "compare" || notification.kind === "disagree";
+              return (
+                <li key={notification.id}>
+                  <Link
+                    href={scored && notification.album
+                      ? `/album/${notification.album.id}/compare/${notification.actor.id}`
+                      : notification.album ? `/album/${notification.album.id}` : "/"}
+                    className="list-row"
+                  >
+                    <span className="relative shrink-0">
+                      {notification.unread ? <span className="absolute top-1/2 -left-3 size-2 -translate-y-1/2 rounded-full bg-accent"><span className="sr-only">New.</span></span> : null}
+                      <Avatar url={notification.actor.avatar} name={notification.actor.name} size={44} />
+                      <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-surface text-body">
+                        {notification.kind === "reaction" ? (
+                          <span aria-hidden className="text-[0.6875rem] leading-none">{notification.emoji}</span>
+                        ) : notification.kind === "comment" ? <IconComment size={13} /> : <IconStar size={13} />}
+                      </span>
                     </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm">
-                      <span className="font-medium">{notification.actor.name ?? "A friend"}</span>{" "}
-                      {notification.kind === "comment" ? (
-                        notification.trackName ? (
-                          <>commented on <span className="font-medium">{notification.trackName}</span> from <span className="font-medium">{notification.album?.title}</span></>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm">
+                        <span className="font-semibold">{notification.actor.name ?? "A friend"}</span>{" "}
+                        {notification.kind === "comment" ? (
+                          notification.trackName
+                            ? <>commented on <span className="font-semibold">{notification.trackName}</span> from {album}</>
+                            : <>commented on {album}</>
+                        ) : notification.kind === "reaction" ? (
+                          <>reacted {notification.emoji} to your {notification.reactedTo === "listen" ? "listen of" : "rating of"} {album}</>
+                        ) : notification.kind === "disagree" ? (
+                          <>disagrees with your {albumScore(notification.myScore)} for {album}</>
                         ) : (
-                          <>commented on <span className="font-medium">{notification.album?.title}</span></>
-                        )
-                      ) : notification.kind === "reaction" ? (
-                        <>reacted {notification.emoji} to your {notification.reactedTo === "listen" ? "listen of" : "rating of"} <span className="font-medium">{notification.album?.title}</span></>
-                      ) : notification.kind === "disagree" ? (
-                        <>disagrees with you on <span className="font-medium">{notification.album?.title}</span> — you gave it {formatScore(notification.myScore)}</>
-                      ) : (
-                        <>rated <span className="font-medium">{notification.album?.title}</span> — tap to compare</>
-                      )}
-                    </p>
-                    {notification.text ? <p className="truncate text-xs text-muted">&ldquo;{notification.text}&rdquo;</p> : null}
-                    <p className="text-[11px] text-muted">{timeAgo(notification.at)}</p>
-                  </div>
-                  {(notification.kind === "compare" || notification.kind === "disagree") && notification.score != null ? (
-                    <ScoreBadge score={notification.score} className="shrink-0" />
-                  ) : null}
-                  {notification.album?.cover ? (
-                    <CoverImage url={notification.album.cover} alt="" className="h-11 w-11 shrink-0" />
-                  ) : null}
-                </Link>
-              </li>
-            ))}
+                          <>rated {album}</>
+                        )}
+                      </span>
+                      {notification.text ? <span className="block truncate text-sm text-muted">&ldquo;{notification.text}&rdquo;</span> : null}
+                      <span className="block text-xs text-muted">{timeAgo(notification.at)}</span>
+                    </span>
+                    {scored && notification.score != null ? <AlbumScore score={notification.score} className="text-lg" /> : null}
+                    {notification.album?.cover ? (
+                      <CoverImage url={notification.album.cover} alt="" className="size-11 shrink-0" />
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}

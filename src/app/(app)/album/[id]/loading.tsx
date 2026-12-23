@@ -1,15 +1,12 @@
-/** Same outline as the album page: centred cover, title, then one line per track. */
+/** Same outline as the album page: centred cover, title, bars, then the tracks. */
 export default function Loading() {
   return (
-    <div role="status" aria-label="Loading album" className="animate-pulse motion-reduce:animate-none">
-      <div className="mx-auto aspect-square w-52 bg-ivory min-[900px]:w-96" />
-      <div className="mx-auto mt-5 h-11 w-64 max-w-full bg-ivory min-[900px]:h-20 min-[900px]:w-[32rem]" />
-      <div className="mx-auto mt-3 h-5 w-48 bg-ivory" />
-      <div className="mt-8 space-y-3">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-9 bg-ivory" />
-        ))}
-      </div>
+    <div data-page-header role="status" aria-label="Loading album">
+      <div className="skeleton mx-auto aspect-square w-[min(13.375rem,calc(100%-7.5rem))] rounded-[1.125rem] md:w-75 md:rounded-[1.375rem]" />
+      <div className="skeleton mx-auto mt-5 h-8 w-56 max-w-full rounded-full md:h-11 md:w-80" />
+      <div className="skeleton mx-auto mt-2.5 h-5 w-40 rounded-full" />
+      <div className="skeleton mt-24 h-[3.125rem] md:mt-16 md:h-16" />
+      <div className="skeleton mt-24 h-[32rem] rounded-card md:mt-14" />
     </div>
   );
 }

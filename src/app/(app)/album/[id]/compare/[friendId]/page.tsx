@@ -3,19 +3,18 @@ import { getAlbumHeading, getProfileName, titled } from "@/lib/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { CoverImage } from "@/components/CoverImage";
+import { Sleeve } from "@/components/album/Sleeve";
 import { Comments } from "@/components/Comments";
-import { cn, formatScore } from "@/lib/utils";
+import { trackScore } from "@/lib/albumStory";
 import {
+  CompareHeading,
   DetailColumn,
   PersonHeader,
   TrackSide,
-  gapBg,
   type RatingRow,
   type Side,
 } from "@/components/compare/CompareParts";
 import type { Album, CoverColors, ReplayValue, Track } from "@/lib/types";
-import { panelColors } from "@/lib/coverColors";
 
 const NIL = "00000000-0000-0000-0000-000000000000";
 
@@ -145,56 +144,18 @@ export default async function ComparePage({
   const albumMatch =
     matchN > 0 ? Math.round(100 * (1 - matchSum / matchN / 10)) : null;
 
-  const hero = panelColors(a.cover_colors as CoverColors | null);
-  const { text: heroText, muted: heroMuted, accent } = hero;
-  const heroGradient = `linear-gradient(165deg, ${hero.bg} 0%, ${hero.bg} 55%, ${hero.bgDeep} 100%)`;
-
   return (
-    <div className="space-y-6">
-      {/* Cover-tinted header card */}
-      <div
-        className="overflow-hidden px-4 pt-6 pb-5 shadow-[0_8px_24px_rgba(38,37,33,0.16)]"
-        style={{ background: heroGradient }}
-      >
-        <div className="mx-auto flex max-w-4xl items-center gap-4">
-          <CoverImage
-            url={a.cover_image_url}
-            alt={a.title}
-            className="h-20 w-20 shrink-0 shadow-lg"
-          />
-          <div className="min-w-0">
-            <Link
-              href={`/album/${id}`}
-              className="text-xs hover:underline"
-              style={{ color: heroMuted }}
-            >
-              ← back to album
-            </Link>
-            <h1
-              className="line-clamp-2 font-serif text-2xl leading-none font-extrabold tracking-[-0.02em] break-words sm:text-4xl"
-              style={{ color: heroText }}
-            >
-              {a.title}
-            </h1>
-            <p
-              className="truncate text-sm"
-              style={{ color: heroMuted }}
-            >
-              Your ratings vs {friendName}
-            </p>
-            {albumMatch != null && (
-              <p
-                className="mt-0.5 text-xs font-semibold"
-                style={{ color: accent }}
-              >
-                {albumMatch}% taste match on this album
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
+    <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} className="space-y-7">
+      <CompareHeading cover={a.cover_image_url} title={a.title} album="Your scores" detail={`next to ${friendName}’s`} />
 
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-4xl space-y-7">
+        {albumMatch != null ? (
+          <p className="text-center text-sm text-muted">
+            <span className="stat block text-accent-ink">{albumMatch}%</span>
+            taste match on this album
+          </p>
+        ) : null}
+
         {/* Person headers */}
         <div className="grid grid-cols-2 gap-3">
           <PersonHeader
@@ -221,85 +182,61 @@ export default async function ComparePage({
         {!theyHaveData ? (
           <div className="card space-y-3 text-sm text-muted">
             <p>
-              Nothing to compare yet — {friendName}{" "}
+              Nothing to compare yet: {friendName}{" "}
               hasn&apos;t rated this album (or you&apos;re not friends).
             </p>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/album/${id}`} className="btn btn-outline text-sm">
-                View album
+              <Link href={`/album/${id}`} className="btn btn-outline">
+                View Album
               </Link>
               <Link
                 href={`/friends/${friendId}`}
-                className="btn btn-ghost text-sm"
+                className="btn btn-ghost"
               >
-                See {friendName}&apos;s profile
+                See {friendName}&apos;s Profile
               </Link>
             </div>
           </div>
         ) : (
           <>
-            {/* Album details, side by side */}
-            <section className="space-y-2">
-              <h2 className="card-title">
-                Album details
-              </h2>
+            <section className="space-y-2.5">
+              <h2 className="px-1">Album Details</h2>
               <div className="grid grid-cols-2 gap-3">
                 <DetailColumn rating={myRating} trackName={trackName} />
                 <DetailColumn rating={frRating} trackName={trackName} />
               </div>
             </section>
 
-            {biggest && biggest.gap! > 0 && (
-              <div className="border border-line bg-surface px-4 py-3 text-sm">
-                <span className="text-muted">Biggest gap: </span>
-                <span className="font-medium text-ink">{biggest.name}</span>{" "}
-                <span className="text-muted">
-                  — you {formatScore(biggest.mine?.rating ?? null)} vs{" "}
-                  {friendName} {formatScore(biggest.theirs?.rating ?? null)} (Δ{" "}
-                  {formatScore(biggest.gap)})
-                </span>
-              </div>
-            )}
-
-            {/* Per-track comparison */}
-            <section className="space-y-2">
-              <h2 className="card-title">
-                Tracks
-              </h2>
-              <div className="space-y-2">
+            <section className="space-y-2.5">
+              <h2 className="px-1">Tracks</h2>
+              {biggest?.mine?.rating != null && biggest.theirs?.rating != null && biggest.gap! > 0 ? (
+                <p className="px-1 text-sm text-muted">
+                  Furthest apart on <span className="font-semibold text-ink">{biggest.name}</span>: you {trackScore(biggest.mine.rating)}, {friendName}{" "}
+                  {trackScore(biggest.theirs.rating)}.
+                </p>
+              ) : null}
+              <ol className="list-group">
                 {trackRows.map((r) => (
-                  <div
-                    key={r.id}
-                    className={cn(
-                      "border border-line p-3",
-                      gapBg(r.gap),
-                    )}
-                  >
-                    <div className="mb-2 flex items-center gap-2">
-                      <span className="text-xs text-muted">{r.order}</span>
-                      <span className="font-medium text-ink">{r.name}</span>
-                      {r.gap != null && r.gap > 0 && (
-                        <span className="ml-auto text-xs text-muted">
-                          Δ {formatScore(r.gap)}
-                        </span>
-                      )}
+                  <li key={r.id} className="px-4 py-3">
+                    <p className="flex items-baseline gap-2.5">
+                      <span className="text-sm text-muted tabular-nums">{r.order}</span>
+                      <span className="min-w-0 flex-1 text-base font-medium break-words text-ink">{r.name}</span>
+                      {r.gap != null && r.gap > 0 ? <span className="shrink-0 text-xs text-muted tabular-nums">{trackScore(r.gap)} apart</span> : null}
+                    </p>
+                    <div className="mt-1.5 grid grid-cols-2 gap-4">
+                      <TrackSide side={r.mine} label="You" far={r.gap != null && r.gap >= 3} />
+                      <TrackSide side={r.theirs} label={friendName} far={r.gap != null && r.gap >= 3} />
                     </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <TrackSide side={r.mine} label="You" />
-                      <TrackSide side={r.theirs} label={friendName} />
-                    </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </section>
           </>
         )}
 
         {/* Shared comments */}
-        <section className="space-y-2">
-          <h2 className="card-title">
-            Comments
-          </h2>
+        <section className="space-y-2.5">
+          <h2 className="px-1">Comments</h2>
           <div className="card">
             <Comments
               targetType="album"
@@ -309,6 +246,6 @@ export default async function ComparePage({
           </div>
         </section>
       </div>
-    </div>
+    </Sleeve>
   );
 }

@@ -1,3 +1,4 @@
+import { albumScore } from "@/components/ScoreBadge";
 import { sparklineDomain, sparklinePoints } from "@/lib/diary";
 
 /** Tiny line of album scores across listens, oldest → newest, scaled to their range. */
@@ -18,7 +19,7 @@ export function ScoreSparkline({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`Score history: ${scores.map((s) => s.toFixed(2)).join(", ")}`}
+      aria-label={`Score history: ${scores.map(albumScore).join(", ")}`}
       className="shrink-0 text-accent"
     >
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

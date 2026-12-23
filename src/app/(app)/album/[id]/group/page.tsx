@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
+import { Sleeve } from "@/components/album/Sleeve";
+import { CompareHeading } from "@/components/compare/CompareParts";
 import { GroupTable } from "@/components/compare/GroupTable";
-import { CoverImage } from "@/components/CoverImage";
+import { IconPlus, IconX } from "@/components/icons";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import {
   GROUP_MAX_FRIENDS,
@@ -15,8 +17,9 @@ import {
 import { getAlbumHeading, titled } from "@/lib/page-metadata";
 import { averageScore } from "@/lib/scoreTier";
 import { createClient } from "@/lib/supabase/server";
-import { cn, formatScore } from "@/lib/utils";
-import type { Album, Track } from "@/lib/types";
+import { trackScore } from "@/lib/albumStory";
+import { cn } from "@/lib/utils";
+import type { Album, CoverColors, Track } from "@/lib/types";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -102,32 +105,16 @@ export default async function GroupComparePage({
   const hrefWith = (ids: string[]) => `/album/${id}/group?with=${ids.join(",")}`;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header className="flex items-center gap-4">
-        <CoverImage url={album.cover_image_url} alt="" className="h-16 w-16 shrink-0" />
-        <div className="min-w-0">
-          <Link href={`/album/${id}`} className="text-xs text-muted hover:underline">
-            ← {album.title}
-          </Link>
-          <h1 data-long className="page-title">Group compare</h1>
-          <p className="truncate text-sm text-muted">
-            {album.artist} · you and up to {GROUP_MAX_FRIENDS} friends who rated it
-          </p>
-        </div>
-      </header>
+    <Sleeve colors={album.cover_colors as CoverColors | null} back={`/album/${id}`} className="mx-auto max-w-5xl space-y-7">
+      <CompareHeading cover={album.cover_image_url} title="Group Compare" album={album.title} detail={album.artist} />
 
       {candidates.length === 0 ? (
-        <div className="card text-sm text-muted">
-          No friends have rated this album yet.{" "}
-          <Link href={`/album/${id}`} className="text-accent hover:underline">
-            Back to the album →
-          </Link>
-        </div>
+        <p className="card text-center text-sm text-muted">No friends have rated this album yet.</p>
       ) : (
         <>
-          <section aria-label="Who's in the group" className="space-y-2">
-            <p className="label">In the group</p>
-            <div className="flex flex-wrap gap-2">
+          <section aria-label="Who's in the group" className="space-y-2.5 text-center">
+            <p className="text-sm text-muted">You and up to {GROUP_MAX_FRIENDS} friends who rated it</p>
+            <div className="flex flex-wrap justify-center gap-2">
               {candidates.map((c) => {
                 const on = selected.includes(c.user_id);
                 const full = !on && selected.length >= GROUP_MAX_FRIENDS;
@@ -135,10 +122,10 @@ export default async function GroupComparePage({
                 return full ? (
                   <span
                     key={c.user_id}
-                    className="flex min-h-11 items-center gap-2 border border-line px-3 py-1 text-sm text-muted opacity-60"
+                    className="flex min-h-11 items-center gap-2 rounded-full bg-ivory pr-4 pl-1.5 text-sm text-muted opacity-60 dense:min-h-9"
                     title={`Groups hold up to ${GROUP_MAX_FRIENDS} friends`}
                   >
-                    <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size={22} />
+                    <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size={28} />
                     {c.profiles?.display_name ?? "Friend"}
                   </span>
                 ) : (
@@ -146,15 +133,15 @@ export default async function GroupComparePage({
                     key={c.user_id}
                     href={hrefWith(next)}
                     scroll={false}
-                    aria-pressed={on}
+                    aria-label={`${on ? "Remove" : "Add"} ${c.profiles?.display_name ?? "Friend"}`}
                     className={cn(
-                      "flex min-h-11 items-center gap-2 border px-3 py-1 text-sm transition-colors",
-                      on ? "border-accent/50 bg-accent-soft text-ink" : "border-line bg-surface text-muted hover:bg-ivory",
+                      "flex min-h-11 items-center gap-2 rounded-full pr-4 pl-1.5 text-sm font-semibold transition-colors dense:min-h-9",
+                      on ? "bg-ink text-paper" : "bg-ivory text-ink hover:bg-line",
                     )}
                   >
-                    <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size={22} />
+                    <Avatar url={c.profiles?.avatar_url} name={c.profiles?.display_name} size={28} />
                     {c.profiles?.display_name ?? "Friend"}
-                    <span aria-hidden className="text-xs">{on ? "✓" : "+"}</span>
+                    {on ? <IconX size={14} /> : <IconPlus size={14} />}
                   </Link>
                 );
               })}
@@ -162,34 +149,34 @@ export default async function GroupComparePage({
           </section>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="surface-panel p-4">
-              <p className="eyebrow">Group average</p>
-              <ScoreBadge tier score={groupAverage} className="text-2xl" />
-              <p className="text-xs text-muted">
+            <div className="card">
+              <p className="eyebrow">Group Average</p>
+              <ScoreBadge tier score={groupAverage} className="text-3xl" />
+              <p className="text-sm text-muted">
                 {overall.filter((n) => n != null).length} of {people.length} album scores
               </p>
             </div>
-            <div className="surface-panel p-4">
-              <p className="eyebrow">Most divisive</p>
+            <div className="card">
+              <p className="eyebrow">Most Divisive</p>
               {divisive ? (
                 <>
-                  <p className="truncate font-medium text-ink">{divisive.name}</p>
-                  <p className="text-xs text-muted">
-                    {formatScore(Math.min(...divisive.scores.filter((n): n is number => n != null)))} to{" "}
-                    {formatScore(Math.max(...divisive.scores.filter((n): n is number => n != null)))} · {formatScore(divisive.spread)} apart
+                  <p className="mt-0.5 truncate text-base font-semibold text-ink">{divisive.name}</p>
+                  <p className="text-sm text-muted">
+                    {trackScore(Math.min(...divisive.scores.filter((n): n is number => n != null)))} to{" "}
+                    {trackScore(Math.max(...divisive.scores.filter((n): n is number => n != null)))}, {trackScore(divisive.spread ?? 0)} apart
                   </p>
                 </>
               ) : (
                 <p className="text-sm text-muted">Not enough shared track scores yet.</p>
               )}
             </div>
-            <div className="surface-panel p-4">
-              <p className="eyebrow">Everyone agrees</p>
+            <div className="card">
+              <p className="eyebrow">Everyone Agrees</p>
               {consensus ? (
                 <>
-                  <p className="truncate font-medium text-ink">{consensus.name}</p>
-                  <p className="text-xs text-muted">
-                    Average {formatScore(consensus.average)} · within {formatScore(consensus.spread)}
+                  <p className="mt-0.5 truncate text-base font-semibold text-ink">{consensus.name}</p>
+                  <p className="text-sm text-muted">
+                    Average {trackScore(consensus.average ?? 0)}, within {trackScore(consensus.spread ?? 0)}
                   </p>
                 </>
               ) : (
@@ -202,13 +189,13 @@ export default async function GroupComparePage({
           {mine == null ? (
             <p className="text-sm text-muted">
               You haven&apos;t rated this album yet.{" "}
-              <Link href={`/album/${id}`} className="text-accent hover:underline">
-                Rate it →
+              <Link href={`/album/${id}`} className="font-semibold text-accent-ink hover:underline">
+                Rate it
               </Link>
             </p>
           ) : null}
         </>
       )}
-    </div>
+    </Sleeve>
   );
 }

@@ -51,12 +51,15 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
 
   return (
     <div className="card space-y-3">
-      <h2 className="card-title">Follow an artist</h2>
+      <div>
+        <h2 className="card-title">Follow an Artist</h2>
+        <p className="mt-0.5 text-sm text-muted">Their new music shows up here.</p>
+      </div>
       <form onSubmit={doSearch} className="flex gap-2">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search Apple Music for an artist…"
+          placeholder="Artist name"
           aria-label="Search Apple Music for an artist"
           className="input"
         />
@@ -70,26 +73,26 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
       </form>
 
       {searched && results.length === 0 && (
-        <p className="text-sm text-muted">No artists found.</p>
+        <p role="status" className="text-sm text-muted">No artists found.</p>
       )}
 
       {results.length > 0 && (
-        <ul className="space-y-2">
+        <ul>
           {results.map((a) => {
             const isFollowed = followed.has(a.id);
             const meta = formatMeta(a);
             return (
-              <li key={a.id} className="flex items-center gap-3">
+              <li key={a.id} className="flex min-h-[3.75rem] items-center gap-3 border-line py-2 not-first:border-t-[0.5px]">
                 <Avatar url={null} name={a.name} size={44} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{a.name}</p>
+                  <p className="truncate font-semibold text-ink">{a.name}</p>
                   {meta && <p className="truncate text-xs text-muted">{meta}</p>}
                   {a.url && (
                     <a
                       href={a.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-accent hover:underline"
+                      className="inline-flex min-h-8 items-center text-sm text-accent-ink hover:underline"
                     >
                       Check on Apple Music ↗
                     </a>
@@ -99,7 +102,7 @@ export function ArtistFollowSearch({ followedIds }: { followedIds: string[] }) {
                   type="button"
                   disabled={isFollowed}
                   onClick={() => follow(a)}
-                  className="btn btn-primary shrink-0 px-3 py-1 text-xs disabled:opacity-60"
+                  className="btn btn-outline shrink-0"
                 >
                   {isFollowed ? "Following" : "Follow"}
                 </button>

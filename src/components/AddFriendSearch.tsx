@@ -36,13 +36,16 @@ export function AddFriendSearch() {
 
   return (
     <div className="card space-y-3">
-      <h2 className="card-title">Add a friend</h2>
+      <div>
+        <h3 className="card-title">Find Someone Here</h3>
+        <p className="mt-0.5 text-sm text-muted">They get a request to accept.</p>
+      </div>
       <form onSubmit={doSearch} className="flex gap-2">
         <input
           aria-label="Search friends by name or email"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search by name or email…"
+          placeholder="Name or email"
           className="input"
         />
         <button
@@ -55,22 +58,22 @@ export function AddFriendSearch() {
       </form>
 
       {searched && results.length === 0 && (
-        <p className="text-sm text-muted">No users found.</p>
+        <p role="status" className="text-sm text-muted">Nobody found. Try their full email, or send your invite link.</p>
       )}
 
       {results.length > 0 && (
-        <ul className="space-y-2">
+        <ul>
           {results.map((u) => {
             const sent = sentIds.has(u.id);
             return (
-              <li key={u.id} className="flex items-center gap-2">
-                <Avatar url={u.avatar_url} name={u.display_name} size={28} />
-                <span className="text-sm text-body">{u.display_name ?? u.email}</span>
+              <li key={u.id} className="flex min-h-[3.75rem] items-center gap-3 border-line not-first:border-t-[0.5px]">
+                <Avatar url={u.avatar_url} name={u.display_name} size={40} />
+                <span className="min-w-0 flex-1 font-semibold text-ink wrap-anywhere">{u.display_name ?? u.email}</span>
                 <button
                   type="button"
                   disabled={sent}
                   onClick={() => send(u.id)}
-                  className="btn btn-primary ml-auto px-3 py-1 text-xs disabled:opacity-60"
+                  className="btn btn-outline shrink-0"
                 >
                   {sent ? "Sent" : "Add"}
                 </button>

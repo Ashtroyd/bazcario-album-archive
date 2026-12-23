@@ -4,10 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateProfile } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
-import { startTour } from "@/lib/tour-bus";
 import type { Visibility } from "@/lib/types";
 
-const visibilityLabels = { friends: "Friends only", public: "Public", private: "Private" };
+const visibilityLabels = { friends: "Friends Only", public: "Public", private: "Private" };
 
 /** The profile's avatar/name/email settings, collapsed to a view with an Edit button. */
 export function ProfileSettingsCard({
@@ -41,43 +40,22 @@ export function ProfileSettingsCard({
 
   if (!editing) {
     return (
-      <div className="card space-y-4">
-        <div className="flex items-center gap-4">
-          <Avatar url={avatarUrl} name={displayName} size={64} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold text-ink">
-              {displayName || "—"}
-            </div>
-            <div className="truncate text-sm text-muted">{email}</div>
-          </div>
+      <div className="space-y-4">
+        <div className="flex flex-col items-center text-center">
+          <Avatar url={avatarUrl} name={displayName} size={96} />
+          <h2 className="mt-3 max-w-full section-title wrap-anywhere">{displayName || "No name yet"}</h2>
+          <p className="max-w-full text-sm text-muted wrap-anywhere">{email}</p>
+          <button type="button" onClick={() => setEditing(true)} className="btn btn-outline mt-3 bg-surface">Edit Profile</button>
         </div>
         <div>
-          <span className="chip">{visibilityLabels[visibility]}</span>
-          <p className="mt-1 text-xs text-muted">
+          <dl className="list-group">
+            <div className="list-row justify-between"><dt>Who Sees Your Ratings</dt><dd className="text-muted">{visibilityLabels[visibility]}</dd></div>
+            <div className="list-row justify-between"><dt>Hide My Activity</dt><dd className="text-muted">{hideActivity ? "On" : "Off"}</dd></div>
+          </dl>
+          <p className="mt-2 px-4 text-xs text-muted">
             {visibility === "private" ? "Your ratings are visible only to you." : visibility === "public" ? "Your ratings are public." : "Your ratings are visible to you and your accepted friends."}
+            {hideActivity ? " Your ratings and listens stay out of friends’ feeds." : ""}
           </p>
-          {hideActivity ? (
-            <p className="mt-2 text-xs text-muted">
-              <span className="chip mr-1.5">Activity hidden</span>
-              Your ratings and listens stay out of friends&apos; feeds.
-            </p>
-          ) : null}
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="btn btn-outline text-sm"
-          >
-            Edit profile
-          </button>
-          <button
-            type="button"
-            onClick={() => startTour()}
-            className="btn btn-ghost text-sm"
-          >
-            Take a tour
-          </button>
         </div>
       </div>
     );
@@ -85,19 +63,19 @@ export function ProfileSettingsCard({
 
   return (
     <form action={handleSubmit} className="card space-y-4">
-      {error && <p role="alert" className="text-sm text-accent">{error}</p>}
+      {error && <p role="alert" data-tone="bad" className="notice">{error}</p>}
       <div className="flex items-center gap-4">
         <Avatar url={avatarUrl} name={displayName} size={64} />
         <div className="min-w-0 flex-1">
           <label className="label" htmlFor="avatar">
-            Avatar
+            Picture
           </label>
           <input
             id="avatar"
             name="avatar"
             type="file"
             accept="image/*"
-            className="block w-full max-w-full text-xs text-muted file:mr-2 file:cursor-pointer file:border-0 file:bg-ivory file:px-2.5 file:py-1.5 file:text-body"
+            className="block w-full max-w-full text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-ivory file:px-4 file:font-semibold file:text-ink"
           />
         </div>
       </div>
@@ -116,8 +94,9 @@ export function ProfileSettingsCard({
       </div>
 
       <div>
-        <label className="label">Email</label>
+        <label className="label" htmlFor="profile-email">Email</label>
         <input
+          id="profile-email"
           type="email"
           value={email ?? ""}
           disabled
@@ -126,32 +105,27 @@ export function ProfileSettingsCard({
       </div>
 
       <div>
-        <label className="label" htmlFor="visibility">Ratings visibility</label>
+        <label className="label" htmlFor="visibility">Who sees your ratings</label>
         <select id="visibility" name="visibility" defaultValue={visibility} className="input">
-          <option value="friends">Friends only</option>
+          <option value="friends">Friends Only</option>
           <option value="public">Public</option>
-          <option value="private">Private — only me</option>
+          <option value="private">Private, only me</option>
         </select>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1.5 px-4 text-xs text-muted">
           Controls ratings, reviews and monthly favourites. Your name remains discoverable to signed-in users for friend requests.
         </p>
       </div>
 
       <div>
         <input type="hidden" name="hide_activity_field" value="1" />
-        <label className="flex min-h-11 cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            name="hide_activity"
-            defaultChecked={hideActivity}
-            className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
-          />
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 px-4">
           <span>
-            <span className="block text-sm font-medium text-ink">Hide my activity</span>
+            <span className="block text-ink">Hide My Activity</span>
             <span className="block text-xs text-muted">
               Your ratings, listens and added albums won&apos;t appear in friends&apos; feeds or notifications. Friends can still open your profile.
             </span>
           </span>
+          <input type="checkbox" role="switch" name="hide_activity" defaultChecked={hideActivity} className="switch" />
         </label>
       </div>
 
@@ -160,12 +134,12 @@ export function ProfileSettingsCard({
           type="button"
           onClick={() => setEditing(false)}
           disabled={saving}
-          className="btn btn-outline text-sm"
+          className="btn btn-outline"
         >
           Cancel
         </button>
         <button type="submit" disabled={saving} className="btn btn-primary">
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? "Saving…" : "Save Changes"}
         </button>
       </div>
     </form>

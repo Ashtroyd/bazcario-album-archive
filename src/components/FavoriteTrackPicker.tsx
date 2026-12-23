@@ -25,10 +25,10 @@ export function FavoriteTrackPicker({
         name="favorite_track_id"
         defaultValue={current ?? ""}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className="input mt-1"
+        className="input"
         aria-label="Pick your favourite track"
       >
-        <option value="">— pick a track —</option>
+        <option value="">Pick a track</option>
         {[...groups.entries()].map(([album, ts]) => (
           <optgroup key={album} label={album}>
             {ts.map((t) => (

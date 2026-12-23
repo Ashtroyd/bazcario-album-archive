@@ -9,10 +9,8 @@ The guidelines are written for native apps. This is what carries over to a websi
 Safari or saved to the Home Screen. Checked against Apple's pages on 23 December 2026.
 
 **Order of authority**: the owner's rules (`designing-archive-pages`), then accessibility, then
-Apple. The owner is open to a more native Apple look, but until they pick a direction, square
-corners, Archivo headings, a neutral page and colour from covers all stay. *Behaving* natively
-never conflicts with them, so do that now. *Looking* more native (rounded corners, system font,
-glass) is a proposal to show the owner, not a change to slip in.
+Apple. The owner chose the full Apple look on 23 December 2026, so looking *and* behaving natively
+is the standard here, not a proposal.
 
 ## Read the source when it matters
 
@@ -39,7 +37,7 @@ log. Read the live page before quoting a rule that isn't here, or for a redesign
 
 | Apple style | Size / line | Here |
 | --- | --- | --- |
-| Large title | 34 / 41 | `page-title` is larger on purpose |
+| Large title | 34 / 41 | `page-title` |
 | Title 2 | 22 / 28 | section titles |
 | Headline, Body | 17 / 22 | main reading text |
 | Subhead | 15 / 20 | secondary lines |
@@ -56,7 +54,7 @@ log. Read the live page before quoting a rule that isn't here, or for a redesign
 ## Navigation
 
 - The tab bar is for places, not actions, uses one-word labels, and stays visible except under a
-  sheet. Five tabs at most. Our centre "Add" is an action, a known exception.
+  sheet. Five tabs at most. "Add" is an action, so it's a separate round button beside the bar.
 - Badges only for something that needs attention.
 - Every deeper page has a clear way back in the top left, and Back returns to the same scroll
   position and filters. A site saved to the Home Screen has no browser Back button.
@@ -109,13 +107,6 @@ Say so instead of faking it: real Liquid Glass bending light, vibration in Safar
 widgets and Live Activities. Sharing uses the real share sheet through `navigator.share`, with a
 download as the fallback.
 
-## Known gaps to check (December 2026)
-
-- `BottomNav` labels are 10 px, under Apple's 11 px minimum.
-- `src/app/layout.tsx` doesn't set `viewportFit`, so the safe-area spacing in the code may do nothing.
-
-Remove a line once it's fixed.
-
 ## Checking on Apple devices
 
 1. Every control: 44 px tap area on a phone, with space around it.
@@ -128,10 +119,3 @@ Remove a line once it's fixed.
 
 Playwright can't show Safari's own bars, the keyboard, the notch or the real share sheet. List those as
 "needs a real iPhone", with the exact steps for the owner to try.
-
-## Proposing a more native look
-
-Show the owner two or three directions on real pages, phone first, from "same look, native behaviour" to
-"fully Apple-like". Say for each which of their current rules would change. After they choose, update
-`designing-archive-pages`, `reviewing-ui-design` and `globals.css` together, so the rules and the site
-never disagree.

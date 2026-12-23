@@ -308,6 +308,10 @@ body {
 
   /* A grouped list. Any children; a hairline sits between them, inset from the left.
      Line it up with the words by setting --row-inset on the list. */
+  /* The group clips its corners, so rows draw their focus ring inside. */
+  .list-group :focus-visible {
+    outline-offset: -3px;
+  }
   .list-group {
     @apply min-w-0 overflow-clip rounded-card bg-surface;
   }
@@ -509,31 +513,52 @@ body {
     @apply section-title;
   }
   .sleeve-title {
-    --size: clamp(1.75rem, 7.2vw, 2.5rem);
-    font-size: calc(var(--size) * var(--scale, 1));
+    font-size: clamp(1.625rem, 7.2vw, 2.5rem);
   }
   .sleeve-title[data-length="medium"] {
-    --size: clamp(1.625rem, 6.4vw, 2.25rem);
+    font-size: clamp(1.5rem, 6.7vw, 2.25rem);
   }
   .sleeve-title[data-length="long"] {
-    --size: clamp(1.375rem, 5.6vw, 1.875rem);
+    font-size: clamp(1.375rem, 5.8vw, 1.875rem);
+  }
+  .sleeve-score {
+    font-size: 2.875rem;
+    letter-spacing: -0.035em;
   }
 
-  /* Cover in the middle; the two scores mirror each other either side of it. */
+  /* Cover in the middle; the two scores mirror each other under it, or either side
+     of it where there's room. */
   .sleeve-top {
     display: grid;
     justify-items: center;
-    column-gap: 1rem;
     grid-template: "cover" "title" "mine" / minmax(0, 1fr);
+  }
+  .sleeve-top > p {
+    align-self: stretch;
+    width: 100%;
+    margin-top: 1.125rem;
   }
   .sleeve-top[data-pair] {
     grid-template: "cover cover" "title title" "mine theirs" / minmax(0, 1fr) minmax(0, 1fr);
   }
-  @media (min-width: 900px) {
+  .sleeve-top[data-pair] > p + p {
+    border-left: 0.5px solid var(--line-strong);
+  }
+  @media (min-width: 768px) {
     .sleeve-top[data-pair] {
-      column-gap: 2rem;
       align-items: center;
       grid-template: "mine cover theirs" "title title title" / minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+    .sleeve-top[data-pair] > p {
+      align-self: center;
+      margin-top: 0;
+    }
+    .sleeve-top[data-pair] > p + p {
+      border-left: 0;
+    }
+    .sleeve-top[data-pair] .sleeve-score {
+      font-size: clamp(4rem, 8vw, 5.75rem);
+      letter-spacing: -0.045em;
     }
   }
 
@@ -542,10 +567,14 @@ body {
     display: grid;
     align-items: center;
     column-gap: 0.75rem;
-    grid-template-columns: 1.375rem minmax(0, 1fr) clamp(3.5rem, 22vw, 5.5rem) 2.75rem;
+    padding-inline: 1rem;
+    grid-template-columns: 1.125rem minmax(0, 1fr) clamp(2.5rem, 30vw - 3.2rem, 5rem) 2.375rem;
+  }
+  .album-tracks {
+    --row-inset: 2.875rem;
   }
   [data-friends="0"] .album-row {
-    grid-template-columns: 1.375rem minmax(0, 1fr) 2.75rem;
+    grid-template-columns: 1.125rem minmax(0, 1fr) 2.375rem;
   }
   [data-friends="0"] .album-strip {
     display: none;
@@ -554,7 +583,13 @@ body {
     .album-row,
     [data-friends="0"] .album-row {
       column-gap: 0;
+      padding-inline: 1.125rem;
       grid-template-columns: var(--columns);
+    }
+    /* Under the column names, so the first row needs its line too. */
+    .album-tracks {
+      --row-inset: 1.125rem;
+      border-top: 0.5px solid var(--line);
     }
   }
 }
@@ -840,3 +875,150 @@ input[type="radio"] {
 main:has([data-page-header]) > .account-spare {
   display: none;
 }
+
+/* ---- Scoring sheet (score-*): components/album/ScoreSheet.tsx ---- */
+html:has(.score-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.score-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: inherit;
+  transition:
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+.score-dialog::backdrop {
+  background: rgb(0 0 0 / 0.26);
+  opacity: 0;
+  transition:
+    opacity 0.28s ease,
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+.score-dialog[open]::backdrop {
+  opacity: 1;
+}
+:root[data-theme="dark"] .score-dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.score-sheet {
+  position: absolute;
+  right: 0.5rem;
+  bottom: max(0.5rem, calc(env(safe-area-inset-bottom) - 0.75rem));
+  left: 0.5rem;
+  max-width: 30rem;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 1.25rem);
+  margin-inline: auto;
+  padding: 0.5rem 1.375rem 1.375rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  translate: 0 calc(100% + 2rem);
+  transition: translate 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.score-dialog[open] .score-sheet {
+  translate: 0 0;
+}
+@starting-style {
+  .score-dialog[open]::backdrop {
+    opacity: 0;
+  }
+  .score-dialog[open] .score-sheet {
+    translate: 0 calc(100% + 2rem);
+  }
+}
+/* Computers: a compact panel in the middle. */
+@media (min-width: 64rem) {
+  .score-sheet {
+    top: 50%;
+    bottom: auto;
+    max-width: 26.5rem;
+    max-height: calc(100dvh - 3rem);
+    padding: 1.25rem 1.5rem 1.5rem;
+    border-radius: 1.875rem;
+    box-shadow: 0 24px 80px rgb(0 0 0 / 0.32);
+    opacity: 0;
+    translate: 0 calc(-50% + 0.75rem);
+    transition:
+      translate 0.2s ease-out,
+      opacity 0.2s ease-out;
+  }
+  .score-dialog[open] .score-sheet {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+  @starting-style {
+    .score-dialog[open] .score-sheet {
+      opacity: 0;
+      translate: 0 calc(-50% + 0.75rem);
+    }
+  }
+}
+/* Messages go to the top, clear of the sheet's buttons. */
+.score-dialog .rating-save-toast {
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  right: 1rem;
+  bottom: auto;
+  left: 1rem;
+}
+.score-number {
+  min-width: 0;
+  flex: 1;
+  text-align: center;
+  font-size: clamp(4rem, 21.5vw, 5.25rem);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.score-number[data-long] {
+  font-size: clamp(3.25rem, 17vw, 4.25rem);
+  line-height: 1.235;
+}
+.score-step {
+  display: grid;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.score-step:disabled {
+  opacity: 0.4;
+}
+/* The focus ring goes round the thumb, not the whole track. */
+.score-slider:focus-visible {
+  outline: none;
+}
+.score-slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.score-slider:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-dialog,
+  .score-dialog::backdrop,
+  .score-sheet {
+    transition: none;
+  }
+}
+/* ---- end of scoring sheet ---- */

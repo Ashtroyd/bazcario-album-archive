@@ -110,7 +110,7 @@ export function kindestHarshest(albums: ScoredAlbum[]): { kindest: MonthMood | n
   return kindest.average === harshest.average ? { kindest: null, harshest: null } : { kindest, harshest };
 }
 
-/** The genre you rated most (ties → higher average). */
+/** The genre you rated most (ties → higher average). One album doesn't make a favourite genre. */
 export function topGenre(albums: ScoredAlbum[]): { genre: string; count: number } | null {
   const counts = new Map<string, { label: string; scores: number[] }>();
   for (const a of albums) {
@@ -125,7 +125,7 @@ export function topGenre(albums: ScoredAlbum[]): { genre: string; count: number 
   const best = [...counts.values()].sort(
     (a, b) => b.scores.length - a.scores.length || avg(b.scores) - avg(a.scores) || a.label.localeCompare(b.label),
   )[0];
-  return best ? { genre: best.label, count: best.scores.length } : null;
+  return best && best.scores.length >= 2 ? { genre: best.label, count: best.scores.length } : null;
 }
 
 /** The days shown in the activity grid: the calendar year, or the last 52 weeks for all-time. */
@@ -144,6 +144,24 @@ export function dailyCounts(dates: string[]): Map<string, number> {
     out.set(key, (out.get(key) ?? 0) + 1);
   }
   return out;
+}
+
+export type MonthCount = { month: string; count: number };
+
+/** Activity per month (YYYY-MM) between two dates, quiet months included. */
+export function monthlyCounts(counts: Map<string, number>, start: string, end: string): MonthCount[] {
+  const months = new Map<string, number>();
+  const last = end.slice(0, 7);
+  for (let y = Number(start.slice(0, 4)), m = Number(start.slice(5, 7)); ; m++) {
+    if (m > 12) { m = 1; y++; }
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    if (key > last) break;
+    months.set(key, 0);
+  }
+  for (const [day, count] of counts) {
+    if (day >= start && day <= end) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + count);
+  }
+  return [...months].map(([month, count]) => ({ month, count }));
 }
 
 export type HeatCell = { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 } | null;

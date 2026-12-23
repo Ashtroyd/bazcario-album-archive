@@ -1,5 +1,4 @@
-import Image from "next/image";
-import { normalizeTrustedCoverUrl } from "@/lib/coverUrl";
+import { CoverPicture } from "@/components/CoverPicture";
 import { cn } from "@/lib/utils";
 
 /** `sizes` presets for the common cover layouts. */
@@ -34,46 +33,5 @@ export function CoverImage({
   sizes?: string;
 }) {
   const corners = className?.includes("rounded") ? "" : sizes === COVER_SIZES.thumb ? "rounded-thumb" : "rounded-cover";
-  if (url) {
-    const classes = cn(corners, "bg-ivory object-cover", className);
-    // Only hosts listed in next.config `images.remotePatterns` can be
-    // optimized; anything else (e.g. a legacy URL) falls back to a plain img.
-    if (normalizeTrustedCoverUrl(url)) {
-      return (
-        <Image
-          src={url}
-          alt={alt}
-          width={640}
-          height={640}
-          sizes={sizes}
-          preload={priority}
-          loading={priority ? "eager" : "lazy"}
-          className={classes}
-        />
-      );
-    }
-    return (
-      <img
-        src={url}
-        alt={alt}
-        width={640}
-        height={640}
-        loading={priority ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : "auto"}
-        className={classes}
-      />
-    );
-  }
-  return (
-    <div
-      className={cn(
-        corners,
-        "flex items-center justify-center bg-ivory text-3xl text-muted",
-        className,
-      )}
-      aria-label={alt}
-    >
-      ♪
-    </div>
-  );
+  return <CoverPicture key={url} url={url} alt={alt} className={cn(corners, className)} priority={priority} sizes={sizes} />;
 }

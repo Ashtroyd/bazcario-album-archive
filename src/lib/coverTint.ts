@@ -34,3 +34,14 @@ export function coverTint(colors: Partial<CoverColors> | null | undefined): Cove
   if (!pick) return { hue: 0, strength: 0 };
   return { hue: Math.round(pick.hue), strength: Math.round(Math.min(1, pick.chroma / 0.07) * 100) / 100 };
 }
+
+/**
+ * The cover's second colour, for buttons and highlights in dark mode. Null when that
+ * colour is close to grey: the accent then follows the page's own tint. A white or
+ * grey cover ends up with a plain light accent.
+ */
+export function coverAccent(colors: Partial<CoverColors> | null | undefined): CoverTint | null {
+  const found = colors?.accent ? chromaHue(colors.accent) : null;
+  if (!found || found.chroma < 0.025) return null;
+  return { hue: Math.round(found.hue), strength: Math.round(Math.min(1, found.chroma / 0.07) * 100) / 100 };
+}

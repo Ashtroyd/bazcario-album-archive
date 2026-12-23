@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { addAlbumToList, searchAlbumsForList, type AlbumPick } from "@/app/actions/lists";
 import { CoverImage } from "@/components/CoverImage";
+import { IconPlus } from "@/components/icons";
 
 /** Search the archive and add an album to the end of a list. */
 export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; existingAlbumIds: string[] }) {
@@ -43,41 +44,46 @@ export function AlbumAdder({ listId, existingAlbumIds }: { listId: string; exist
 
   const existing = new Set(existingAlbumIds);
   return (
-    <div className="relative">
-      <label htmlFor="list-album-search" className="label">Add an album</label>
+    <div
+      className="relative z-10"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && results.length > 0) {
+          setResults([]);
+          document.getElementById("list-album-search")?.focus();
+        }
+      }}
+    >
+      <IconPlus size={18} className="pointer-events-none absolute top-[0.8125rem] left-3.5 text-muted" />
       <input
         id="list-album-search"
+        type="search"
+        aria-label="Add an album"
         value={query}
         onChange={(e) => search(e.target.value)}
-        placeholder="Search albums in the archive…"
+        placeholder="Add an album"
         autoComplete="off"
-        className="input"
+        className="input pl-10"
       />
       {results.length > 0 ? (
-        <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto border border-line bg-surface p-1 shadow-[0_16px_36px_rgba(38,37,33,0.18)]">
+        <ul aria-label="Albums found" className="menu absolute z-20 mt-2 max-h-96 w-full overflow-auto overscroll-contain">
           {results.map((album) => {
             const already = existing.has(album.id);
             return (
               <li key={album.id}>
-                <button
-                  type="button"
-                  disabled={pending || already}
-                  onClick={() => add(album)}
-                  className="flex w-full items-center gap-3 px-2 py-2 text-left transition hover:bg-ivory focus-visible:bg-ivory disabled:opacity-60"
-                >
-                  <CoverImage url={album.cover_image_url} alt="" className="h-10 w-10 shrink-0" />
+                <button type="button" disabled={pending || already} onClick={() => add(album)} className="menu-item py-1.5 disabled:cursor-default disabled:opacity-60">
+                  <CoverImage url={album.cover_image_url} alt="" className="size-11 shrink-0" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate album-name text-sm">{album.title}</span>
-                    <span className="block truncate text-xs text-muted">{album.artist}</span>
+                    <span className="block truncate font-semibold">{album.title}</span>
+                    <span className="block truncate text-sm text-muted lg:text-xs">{album.artist}</span>
                   </span>
-                  {already ? <span className="text-xs text-muted">On list</span> : null}
+                  {already ? <span className="shrink-0 text-xs text-muted">On this list</span> : null}
                 </button>
               </li>
             );
           })}
         </ul>
       ) : null}
-      <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-muted">
+      <p role="status" aria-live="polite" className="mt-1.5 min-h-5 px-4 text-sm text-muted">
         {pending ? "Adding…" : message ?? ""}
       </p>
     </div>

@@ -1,6 +1,6 @@
 ---
 name: designing-archive-pages
-description: Design direction for the album archive - hierarchy, Archivo type, colour from covers, track bars, phone-first layout, states and motion - and how to write a design spec or judge a finished screen. Use when laying out a new page, redesigning one, or reviewing screenshots.
+description: Design direction for the album archive - the native Apple look, hierarchy, colour from covers, track bars, phone-first layout, states and motion - and how to write a design spec or judge a finished screen. Use when laying out a new page, redesigning one, or reviewing screenshots.
 ---
 
 # Designing archive pages
@@ -11,28 +11,34 @@ behave on Apple devices. This is about what makes a page
 
 ## The idea
 
-A printed music annual that people can argue with. The interface is quiet, neutral
-and square, so the covers and scores are loud. If a page would look the same with the
-covers removed, the design isn't using what makes it this site.
+It should feel like an app Apple could have shipped with the iPhone and the Mac, for people who
+argue about albums. The interface is quiet and familiar, so the covers and scores are loud. If a
+page would look the same with the covers removed, the design isn't using what makes it this site.
 
-- **Colour comes from covers.** Pages are grey; the album page takes its hue from the
-  artwork through `--hue` and `--tint` (`src/lib/coverTint.ts`, `.sleeve` in
-  `globals.css`). Never pick a decorative colour. `accent` is for actions, `sage` and
-  `star` for score meaning.
-- **Archivo is the voice.** Page titles, sections, album names and scores, heavy and
-  wide. Long titles get *narrower* before they get smaller (`font-stretch`, see
-  `.sleeve-title`). Use its size and width range; two sizes that nearly match look like
-  a mistake. Sentences and controls stay in the plain font.
-- **Track bars are the signature.** One bar per track shows an album's shape at a
-  glance: where it peaks, where it sags. Reach for them before inventing another chart.
-- **Square.** Only people, count badges and dots are round.
-- **Hairlines and space, not boxes.** Cards inside cards are a sign of missing hierarchy.
+The owner chose this "full Apple look" on 23 December 2026 over the earlier square, Archivo one.
 
-Never: record spines on a shelf, coloured blocks behind albums, gradients or glows as
-decoration, anything laid over cover art, an album page top that isn't symmetrical.
+- **Colour comes from covers.** Pages are grouped grey (`bg-paper`) with white groups; the album
+  page takes its hue from the artwork through `--hue`, `--tint` and, for the dark accent,
+  `--accent-hue` (`src/lib/coverTint.ts`, `.sleeve` in `globals.css`). Never pick a decorative
+  colour. `accent` is for actions and the current tab's icon.
+- **The system font carries everything.** San Francisco on Apple devices. Large bold titles and
+  scores, plain body text, three sizes on a screen at most. Never add a web font.
+- **Track bars are the signature.** One bar per track shows an album's shape at a glance: where it
+  peaks, where it sags. Reach for them before inventing another chart.
+- **Rounded, by the scale.** `rounded-thumb` 8, `rounded-cover` 14, `rounded-field` 18,
+  `rounded-menu` 20, `rounded-card` 26 (22 on desktop), `rounded-hero` 30, `rounded-sheet` 38.
+  Buttons and segments are capsules. Don't invent other values.
+- **Grouped lists, not boxes.** `list-group` with `list-row` gives inset hairlines. No outlines or
+  shadows round groups, and no group inside a group.
+- **Glass floats.** Only the tab bar, round toolbar buttons and menus. Never content.
+- **Title Case** for buttons and section titles, sentence case for sentences.
+- **Navigation.** Under 1024 px: a floating tab bar with a separate round Add button, and a
+  `PageHeader` on every page. From 1024 px: the sidebar.
+- **Album scores show one decimal** (`albumScore`), track scores what was given (`trackScore`).
 
-These are the owner's rules. They have said they're open to a more native Apple look, so a redesign
-may propose changing them, but nothing changes until the owner has seen and picked a direction.
+Never: record spines on a shelf, coloured blocks behind albums, gradients or glows as decoration,
+anything laid over cover art, an album page top that isn't symmetrical, a friend's track score
+before the viewer has scored that track.
 
 ## Deciding a layout
 
@@ -67,7 +73,7 @@ Page and its one job:
 First phone screen, top to bottom:
 Rest of the page, in order:
 At 1280 px, what changes:
-Type and colour: existing classes for each part (page-title, stat, album-name…)
+Type and colour: existing classes for each part (page-title, section-title, stat, album-name…)
 Interactions: tap, hover, keyboard, what animates
 States: empty / loading / part-rated / private / error
 Reuse: existing components. New: only what's missing, and why.

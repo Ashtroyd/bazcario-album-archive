@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ActivityFeed } from "@/components/ActivityFeed";
+import type { ReactNode } from "react";
+import { ActivityRows } from "@/components/ActivityFeed";
 import { Avatar } from "@/components/Avatar";
 import {
   ContinueRatingHero,
@@ -9,10 +10,11 @@ import {
   DashboardRecentRatings,
   type DashboardRecentItem,
 } from "@/components/DashboardRecentRatings";
-import { NowPlayingStrip } from "@/components/NowPlaying";
+import { NowPlayingRows } from "@/components/NowPlaying";
 import { MonthlyFavoritesCard } from "@/components/MonthlyFavoritesCard";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { IconChart, IconChevronRight, IconQueue } from "@/components/icons";
 import { getFriendActivity } from "@/lib/activity";
-import { getMyProfile } from "@/lib/auth";
 import {
   formatMonthLabel,
   getFriendsMonthlyFavorites,
@@ -45,14 +47,12 @@ export default async function DashboardPage() {
   const currentMonth = monthKey();
 
   const [
-    profile,
     mineResult,
     trackRatingsResult,
     friendshipsResult,
     mySongs,
     myPicks,
   ] = await Promise.all([
-    getMyProfile(),
     supabase
       .from("ratings")
       .select("overall_rating, updated_at, album:albums(*, tracks(id, name, track_order))")
@@ -102,6 +102,7 @@ export default async function DashboardPage() {
       artist: rating.album.artist,
       coverUrl: rating.album.cover_image_url,
       score: rating.overall_rating == null ? null : Number(rating.overall_rating),
+      progress: progress(rating.album, ratedTrackIdsByAlbum),
       updatedAt: rating.updated_at,
     })),
     ...mySongs.map((song) => ({
@@ -112,11 +113,12 @@ export default async function DashboardPage() {
       artist: song.artist,
       coverUrl: song.cover_image_url,
       score: Number(song.my_rating.rating),
+      progress: null,
       updatedAt: song.my_rating.updated_at,
     })),
   ]
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-    .slice(0, 4);
+    .slice(0, 8);
 
   const friendIds = (friendshipsResult.data ?? []).map((friendship) =>
     friendship.user_id === userId ? friendship.friend_id : friendship.user_id,
@@ -127,94 +129,100 @@ export default async function DashboardPage() {
     friendIds.length > 0 ? getFriendsListening(supabase, userId) : [],
   ]);
 
+  const month = formatMonthLabel(currentMonth).split(" ")[0];
+
+  // Computers get two columns: your albums on the left, friends and links on the right.
+  // The order here is the order on a phone, and for the keyboard.
   return (
-    <div className="space-y-8">
-      <header>
-        <h1 data-long className="page-title">
-          Welcome back{profile?.display_name ? `, ${profile.display_name}` : ""}.
-        </h1>
-      </header>
+    <div className="space-y-3.5 lg:space-y-5">
+      <PageHeader title="Home" />
 
-      <ContinueRatingHero item={continueItem} />
-      <NowPlayingStrip initial={listening} />
-      <Link href="/recap" className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">Your monthly recap →</Link>
-      <Link href="/queue" className="surface-panel flex items-center justify-between gap-4 p-4 sm:p-5"><div><h2 className="card-title">Your next listens</h2><p className="text-sm text-muted">Saved albums and the records you’re listening to.</p></div><span className="shrink-0 text-sm text-accent">Open queue →</span></Link>
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8">
+        <ContinueRatingHero item={continueItem} />
 
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="section-title">Recently rated</h2>
-            <p className="text-sm text-muted">Albums and songs, together in listening order.</p>
-          </div>
-          <Link href="/albums" className="shrink-0 text-sm text-accent hover:underline">
-            Open Library →
-          </Link>
-        </div>
-
-        {recentItems.length > 0 ? (
-          <DashboardRecentRatings items={recentItems} />
-        ) : (
-          <div className="card text-sm text-muted">
-            Nothing rated yet. <Link href="/album/new" className="text-accent hover:underline">Add your first album →</Link>
-          </div>
-        )}
-      </section>
-
-      <div className="grid grid-cols-1 gap-8 border-t border-line pt-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <section className="min-w-0 space-y-4" data-tour="monthly-favourites">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <h2 className="section-title">
-                {formatMonthLabel(currentMonth)} favourites
-              </h2>
-              <p className="text-sm text-muted">The songs defining your month.</p>
-            </div>
-            <Link href="/favourites" className="shrink-0 text-sm text-accent hover:underline">
-              {myPicks.length > 0 ? "Edit →" : "Add songs →"}
-            </Link>
-          </div>
-
-          {myPicks.length > 0 ? (
-            <div className="card overflow-hidden">
-              <MonthlyFavoritesCard picks={myPicks} />
-            </div>
+        <section aria-labelledby="recently-rated" className="min-w-0 space-y-2.5">
+          <Heading id="recently-rated" title="Recently Rated" href="/albums" link="See All" />
+          {recentItems.length > 0 ? (
+            <DashboardRecentRatings items={recentItems} />
           ) : (
             <div className="card text-sm text-muted">
-              Pick the songs you keep returning to this month.
+              Nothing rated yet. <Link href="/album/new" className="text-accent-ink hover:underline">Add your first album</Link>
             </div>
           )}
+        </section>
 
+        <div className="min-w-0 space-y-7 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <section aria-labelledby="friends-now" className="min-w-0 space-y-2.5">
+            <Heading id="friends-now" title="Friends" href="/activity?view=friends" link="See All" />
+            <ul className="list-group [--row-inset:4.5rem]">
+              <NowPlayingRows initial={listening} />
+              <ActivityRows items={activity} limit={listening.length > 1 ? 3 : 4} />
+            </ul>
+          </section>
+
+          <section aria-labelledby="for-you" className="min-w-0 space-y-2.5">
+            <Heading id="for-you" title="For You" />
+            <ul className="list-group [--row-inset:3.25rem]">
+              <ForYou href="/recap" icon={<IconChart />} title={`${month} Recap`} text="Your month so far" />
+              <ForYou href="/queue" icon={<IconQueue />} title="Next Listens" text="Saved albums and what you’re playing" />
+            </ul>
+          </section>
+        </div>
+
+        <section aria-labelledby="month-favourites" className="min-w-0 space-y-2.5" data-tour="monthly-favourites">
+          <Heading id="month-favourites" title={`${month} Favourites`} href="/favourites" link={myPicks.length > 0 ? "Edit" : "Add Songs"} />
+          <div className="card overflow-hidden">
+            {myPicks.length > 0 ? (
+              <MonthlyFavoritesCard picks={myPicks} />
+            ) : (
+              <p className="text-sm text-muted">Pick the songs you keep returning to this month.</p>
+            )}
+          </div>
           {friendsPicks.length > 0 ? (
-            <div>
-              <p className="label">Friends this month</p>
-              <div className="flex flex-wrap gap-2">
-                {friendsPicks.map((friend) => (
-                  <Link
-                    key={friend.userId}
-                    href={`/friends/${friend.userId}/favourites/${monthParam(currentMonth)}`}
-                    className="flex items-center gap-2 bg-surface py-1 pr-2.5 pl-1 shadow-[var(--shadow-soft)] transition-colors hover:bg-ivory"
-                  >
-                    <Avatar url={friend.avatar} name={friend.name} size={24} />
-                    <span className="text-xs font-medium text-body">
-                      {friend.name ?? "A friend"} · {friend.picks.length} {friend.picks.length === 1 ? "pick" : "picks"}
-                    </span>
-                  </Link>
-                ))}
-              </div>
+            <div role="group" aria-label={`Friends’ ${month} favourites`} className="flex flex-wrap gap-2 pt-1">
+              {friendsPicks.map((friend) => (
+                <Link key={friend.userId} href={`/friends/${friend.userId}/favourites/${monthParam(currentMonth)}`} className="pill max-w-full pl-2">
+                  <Avatar url={friend.avatar} name={friend.name} size={26} />
+                  <span className="min-w-0 truncate">{friend.name ?? "A friend"}</span>
+                  <span className="font-normal text-muted">{friend.picks.length} {friend.picks.length === 1 ? "pick" : "picks"}</span>
+                </Link>
+              ))}
             </div>
           ) : null}
         </section>
-
-        <ActivityFeed
-          items={activity}
-          initialLimit={3}
-          title="From friends"
-          showClear={false}
-          viewAllHref="/activity?view=friends"
-        />
       </div>
     </div>
   );
+}
+
+function Heading({ id, title, href, link }: { id: string; title: string; href?: string; link?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-1">
+      <h2 id={id} className="section-title min-w-0">{title}</h2>
+      {href ? <Link href={href} aria-label={`${link}: ${title}`} className="see-all">{link}</Link> : null}
+    </div>
+  );
+}
+
+function ForYou({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
+  return (
+    <li>
+      <Link href={href} className="list-row">
+        <span className="shrink-0 text-accent-ink">{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold lg:text-sm">{title}</span>
+          <span className="block text-sm text-muted lg:text-xs">{text}</span>
+        </span>
+        <IconChevronRight size={17} className="shrink-0 text-muted" />
+      </Link>
+    </li>
+  );
+}
+
+/** "5 of 12" for an album that still has tracks to score. */
+function progress(album: { id: string; tracks: DashboardTrack[] }, ratedTrackIdsByAlbum: Map<string, Set<string>>): string | null {
+  const rated = ratedTrackIdsByAlbum.get(album.id)?.size ?? 0;
+  return rated < album.tracks.length ? `${rated} of ${album.tracks.length}` : null;
 }
 
 function buildContinueItem(

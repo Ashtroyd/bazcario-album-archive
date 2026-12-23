@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
-import { formatScore } from "@/lib/utils";
+import { albumScore } from "@/components/ScoreBadge";
 import { panelColors } from "@/lib/coverColors";
 import type { Album } from "@/lib/types";
 
@@ -12,129 +12,93 @@ export type ContinueAlbum = {
   nextTrack: { id: string; name: string; order: number } | null;
 };
 
+/** The album you're part-way through, in its cover's own colour. */
 export function ContinueRatingHero({ item }: { item: ContinueAlbum | null }) {
-  const { bg, bgDeep, text, muted, accent } = panelColors(item?.album.cover_colors, { bg: "#34302c", accent: "#df8a69" });
-  const progress = item ? Math.round((item.ratedTracks / item.totalTracks) * 100) : 0;
-  const heroBackground = [
-    `radial-gradient(circle at 84% 18%, color-mix(in srgb, ${accent} 14%, transparent) 0%, transparent 38%)`,
-    `linear-gradient(135deg, ${bg} 0%, ${bgDeep} 100%)`,
-  ].join(", ");
+  if (!item) return <StartListening />;
+  const { bg, text, muted, accent } = panelColors(item.album.cover_colors, { bg: "#34302c", accent: "#df8a69" });
+  const { album, nextTrack } = item;
 
   return (
     <section
-      className="dashboard-hero relative overflow-hidden px-5 py-6 shadow-[0_18px_55px_rgba(38,37,33,0.18)] sm:px-7 sm:py-7"
-      style={{ background: heroBackground, color: text }}
+      aria-labelledby="continue-album"
+      className="dashboard-hero flex h-full flex-col justify-between gap-4 rounded-hero p-4.5 sm:p-5"
+      style={{ background: bg, color: text }}
     >
-      <div
-        aria-hidden="true"
-        className="absolute -top-28 -right-20 size-80 rounded-full opacity-40"
-        style={{
-          backgroundImage: `repeating-radial-gradient(circle at center, transparent 0 20px, color-mix(in srgb, ${text} 13%, transparent) 21px 22px)`,
-        }}
-      />
-
-      {item ? (
-        <div className="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-8">
-          <div className="group mx-auto w-full max-w-44 sm:max-w-none">
-            <CoverImage sizes={COVER_SIZES.hero}
-              url={item.album.cover_image_url}
-              alt={`${item.album.title} cover`}
-              priority
-              className="aspect-square w-full shadow-[0_20px_45px_rgba(0,0,0,0.35)] transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transform-none"
-            />
-          </div>
-
-          <div className="min-w-0 text-center sm:text-left">
-            <p className="text-sm font-medium" style={{ color: muted }}>
-              Continue your listen
-            </p>
-            <h2 className="mt-2 font-serif text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance break-words sm:text-5xl lg:text-6xl">
-              {item.album.title}
-            </h2>
-            <p className="mt-1 text-base" style={{ color: muted }}>{item.album.artist}</p>
-
-            <div className="mt-5 flex flex-wrap items-end justify-center gap-x-8 gap-y-3 sm:justify-start">
-              <div>
-                <p className="text-[13px] font-medium" style={{ color: muted }}>
-                  Progress
-                </p>
-                <p className="mt-0.5 text-sm font-medium">
-                  {item.ratedTracks} of {item.totalTracks} tracks rated
-                </p>
-              </div>
-              {item.score != null ? (
-                <div>
-                  <p className="text-[13px] font-medium" style={{ color: muted }}>
-                    Current score
-                  </p>
-                  <p className="mt-0.5 font-serif text-3xl leading-none font-extrabold tabular-nums">
-                    {formatScore(item.score)}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-
-            <div
-              role="progressbar"
-              aria-label={`${item.ratedTracks} of ${item.totalTracks} tracks rated`}
-              aria-valuemin={0}
-              aria-valuemax={item.totalTracks}
-              aria-valuenow={item.ratedTracks}
-              className="mt-3 h-1.5 overflow-hidden"
-              style={{ backgroundColor: `color-mix(in srgb, ${text} 18%, transparent)` }}
-            >
-              <div
-                className="h-full transition-[width] duration-500 motion-reduce:transition-none"
-                style={{ width: `${progress}%`, backgroundColor: accent }}
-              />
-            </div>
-
-            {item.nextTrack ? (
-              <p className="mt-3 truncate text-sm" style={{ color: muted }}>
-                Next up · {item.nextTrack.order}. {item.nextTrack.name}
-              </p>
-            ) : null}
-
-            <div className="mt-5 flex flex-wrap justify-center gap-2 sm:justify-start">
-              <Link
-                href={`/album/${item.album.id}${item.nextTrack ? `#track-${item.nextTrack.id}` : ""}`}
-                className="btn border-0 px-5 shadow-sm"
-                style={{ backgroundColor: text, color: bg }}
-              >
-                Continue rating
-              </Link>
-              <Link
-                href="/album/new"
-                className="btn border px-4 backdrop-blur-sm"
-                style={{ borderColor: `color-mix(in srgb, ${text} 35%, transparent)`, color: text }}
-              >
-                Add another
-              </Link>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="relative max-w-2xl py-4 sm:py-8">
-          <p className="text-sm font-medium" style={{ color: muted }}>
-            Your listening journal
-          </p>
-          <h2 className="mt-2 font-serif text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance break-words sm:text-5xl lg:text-6xl">
-            Start your next listen.
+      <div className="flex items-center gap-4 sm:gap-5">
+        <CoverImage
+          sizes={COVER_SIZES.compact}
+          url={album.cover_image_url}
+          alt={`${album.title} cover`}
+          priority
+          className="aspect-square w-28 shrink-0 sm:w-40"
+        />
+        <div className="min-w-0">
+          <p className="text-sm" style={{ color: muted }}>Continue Scoring</p>
+          <h2
+            id="continue-album"
+            title={album.title}
+            className="mt-0.5 line-clamp-3 text-2xl leading-[1.15] font-bold tracking-[-0.02em] break-words sm:text-3xl sm:leading-[1.15]"
+          >
+            {album.title}
           </h2>
-          <p className="mt-3 max-w-lg text-pretty" style={{ color: muted }}>
-            Add an album to rate it track by track, or capture a standalone song
-            while it is still playing in your head.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/album/new" className="btn bg-white px-5 text-[#34302c] hover:bg-white/90">
-              Add an album
-            </Link>
-            <Link href="/songs" className="btn border border-white/30 text-white hover:bg-white/10">
-              Rate a song
-            </Link>
-          </div>
+          <p className="mt-0.5 line-clamp-2 text-base" style={{ color: muted }}>{album.artist}</p>
+          {nextTrack ? (
+            <p className="mt-2 truncate text-sm max-sm:hidden" style={{ color: muted }}>Next: {nextTrack.name}</p>
+          ) : null}
         </div>
-      )}
+      </div>
+
+      <div>
+        <div
+          role="progressbar"
+          aria-label="Tracks scored"
+          aria-valuemin={0}
+          aria-valuemax={item.totalTracks}
+          aria-valuenow={item.ratedTracks}
+          aria-valuetext={`${item.ratedTracks} of ${item.totalTracks} tracks`}
+          className="h-1.5 overflow-hidden rounded-full"
+          style={{ backgroundColor: `color-mix(in srgb, ${text} 22%, transparent)` }}
+        >
+          <div className="h-full rounded-full" style={{ width: `${(item.ratedTracks / item.totalTracks) * 100}%`, backgroundColor: accent }} />
+        </div>
+        <p className="mt-2 flex justify-between gap-3 text-sm tabular-nums" style={{ color: muted }}>
+          <span>{item.ratedTracks} of {item.totalTracks} tracks</span>
+          {item.score != null ? <span>{albumScore(item.score)} so far</span> : null}
+        </p>
+      </div>
+
+      <div className="flex gap-2.5">
+        <Link
+          href={`/album/${album.id}${nextTrack ? `#track-${nextTrack.id}` : ""}`}
+          className="btn min-h-[3.125rem]! flex-1 text-base! hover:opacity-90"
+          style={{ backgroundColor: text, color: bg }}
+        >
+          {nextTrack ? `${item.ratedTracks > 0 ? "Resume" : "Start"} at Track ${nextTrack.order}` : "Resume Scoring"}
+        </Link>
+        {/* On phones the round Add button is always in reach. */}
+        <Link
+          href="/album/new"
+          className="btn min-h-[3.125rem]! text-base! hover:opacity-90 max-sm:hidden"
+          style={{ backgroundColor: `color-mix(in srgb, ${text} 16%, ${bg})`, color: text }}
+        >
+          Add Another
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function StartListening() {
+  return (
+    <section aria-labelledby="start-listening" className="dashboard-hero flex h-full flex-col justify-center rounded-hero bg-surface p-5 sm:p-7">
+      <h2 id="start-listening" className="text-3xl font-bold tracking-[-0.025em] text-balance text-ink">Start Your Next Album</h2>
+      <p className="mt-2 max-w-lg text-base text-pretty text-muted">
+        Add an album to score it track by track, or score a single song while it’s still in your head.
+      </p>
+      <div className="mt-5 flex flex-wrap gap-2.5">
+        <Link href="/album/new" className="btn btn-lg btn-primary max-sm:flex-1">Add Album</Link>
+        <Link href="/songs" className="btn btn-lg btn-outline max-sm:flex-1">Score a Song</Link>
+      </div>
     </section>
   );
 }

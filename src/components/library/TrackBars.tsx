@@ -7,8 +7,6 @@ import { barHeight } from "@/lib/barHeight";
 import type { LibraryAlbum } from "@/lib/library";
 import { cn } from "@/lib/utils";
 
-const bar = (i: number, height: number) => `M${i * 10 + 0.7} ${100 - height}h8.6v${height}h-8.6z`;
-
 /** One bar per track in running order, in the cover's colour. Unscored tracks are stubs, so it also shows progress. */
 export function TrackBars({ album, className }: { album: Pick<LibraryAlbum, "id" | "tracks" | "hue" | "tint">; className?: string }) {
   const router = useRouter();
@@ -21,13 +19,18 @@ export function TrackBars({ album, className }: { album: Pick<LibraryAlbum, "id"
       style={{ "--hue": album.hue, "--tint": album.tint } as CSSProperties}
     >
       {(active) => (
-        <svg viewBox={`0 0 ${tracks.length * 10} 100`} preserveAspectRatio="none" aria-hidden="true" className="block h-7 w-full overflow-visible">
-          <g className={cn("transition-opacity duration-150 motion-reduce:transition-none", active != null && "opacity-35")}>
-            <path className="fill-line-strong" d={tracks.map((t, i) => (t.score == null ? bar(i, barHeight(null)) : "")).join("")} />
-            <path fill="currentColor" d={tracks.map((t, i) => (t.score == null ? "" : bar(i, barHeight(t.score)))).join("")} />
-          </g>
-          {active != null ? <path className={tracks[active].score == null ? "fill-ink" : undefined} fill="currentColor" d={bar(active, barHeight(tracks[active].score))} /> : null}
-        </svg>
+        <div aria-hidden="true" className={cn("flex h-5 items-end", tracks.length > 40 ? "gap-px" : "gap-0.5")}>
+          {tracks.map((t, i) => (
+            <span
+              key={t.id}
+              className={cn(
+                "min-w-0 flex-1 rounded-[2px] bg-current transition-opacity duration-150 motion-reduce:transition-none",
+                active === i ? t.score == null && "text-ink" : active != null ? "opacity-35" : t.score == null && "opacity-45",
+              )}
+              style={{ height: `${barHeight(t.score)}%` }}
+            />
+          ))}
+        </div>
       )}
     </BarReadout>
   );

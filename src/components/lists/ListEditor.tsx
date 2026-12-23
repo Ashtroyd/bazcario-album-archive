@@ -5,9 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteList, removeListItem, reorderList, setListItemNote, updateList } from "@/app/actions/lists";
 import { CoverImage } from "@/components/CoverImage";
-import { ScoreBadge } from "@/components/ScoreBadge";
+import { Avatar } from "@/components/Avatar";
+import { IconChevronDown, IconChevronUp, IconTrash } from "@/components/icons";
+import { ScoreStack } from "@/components/ScoreBadge";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { AlbumAdder } from "@/components/lists/AlbumAdder";
 import { moveItem } from "@/lib/lists";
+import { scoreTier } from "@/lib/scoreTier";
+import { cn } from "@/lib/utils";
 
 export type ListEditorItem = {
   id: string;
@@ -35,18 +40,18 @@ function ItemNote({ listId, item }: { listId: string; item: ListEditorItem }) {
   }
 
   return (
-    <div className="mt-1">
+    <div>
       <textarea
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onBlur={save}
         maxLength={500}
-        rows={2}
+        rows={1}
         aria-label={`Note for ${item.album.title}`}
-        placeholder="Add a note…"
-        className="input min-h-9 py-1.5 text-xs"
+        placeholder="Add a note"
+        className="input min-h-11 field-sizing-content resize-none py-2.5 text-sm"
       />
-      {status ? <span role="status" className="text-[11px] text-muted">{status}</span> : null}
+      {status ? <span role="status" className="block px-4 pt-1 text-xs text-muted">{status}</span> : null}
     </div>
   );
 }
@@ -55,12 +60,13 @@ export function ListEditor({
   isOwner,
   list,
   items,
-  scoreLabel,
+  owner,
 }: {
   isOwner: boolean;
   list: ListInfo;
   items: ListEditorItem[];
-  scoreLabel: string;
+  /** Whose list and whose scores, when it isn't yours. */
+  owner: { id: string; name: string; avatar: string | null };
 }) {
   const router = useRouter();
   const [order, setOrder] = useState<string[] | null>(null);
@@ -117,84 +123,92 @@ export function ListEditor({
     });
   }
 
+  const kind = `${items.length} ${items.length === 1 ? "album" : "albums"}, ${list.ranked ? "ranked" : "unranked"}`;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader
+        back={{ href: isOwner ? "/lists" : `/friends/${owner.id}`, label: isOwner ? "Lists" : owner.name }}
+        title={editing ? "Edit List" : list.title}
+        subtitle={editing ? undefined : kind}
+        actions={isOwner && !editing ? <button type="button" onClick={() => setEditing(true)} className="btn btn-outline">Edit</button> : undefined}
+      />
+      {!isOwner ? (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <Avatar url={owner.avatar} name={owner.name} size={26} />
+          A list by {owner.name}, with their scores
+        </p>
+      ) : null}
+
       {editing ? (
-        <form onSubmit={saveDetails} className="surface-panel space-y-3 p-4">
+        <form onSubmit={saveDetails} className="card space-y-4">
           <label className="block">
             <span className="label">Title</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} className="input" />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} autoFocus className="input" />
           </label>
           <label className="block">
             <span className="label">Description</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} className="input" />
           </label>
-          <label className="flex items-center gap-2 text-sm text-body">
-            <input type="checkbox" checked={ranked} onChange={(e) => setRanked(e.target.checked)} />
-            Ranked (show numbers)
+          <label className="flex min-h-11 items-center justify-between gap-3 px-4 text-base text-ink lg:text-sm">
+            Show ranking numbers
+            <input type="checkbox" role="switch" checked={ranked} onChange={(e) => setRanked(e.target.checked)} className="switch" />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending} className="btn btn-primary">Save</button>
-            <button type="button" onClick={() => setEditing(false)} className="btn btn-ghost">Cancel</button>
-            <button type="button" onClick={destroy} disabled={pending} className="btn btn-danger ml-auto">Delete list</button>
+            <button type="button" onClick={() => setEditing(false)} className="btn btn-outline">Cancel</button>
+            <button type="button" onClick={destroy} disabled={pending} className="btn btn-danger ml-auto">Delete List</button>
           </div>
         </form>
-      ) : (
-        <header className="space-y-2">
-          <p className="eyebrow">{list.ranked ? "Ranked list" : "Collection"} · {items.length} {items.length === 1 ? "album" : "albums"}</p>
-          <h1 data-long className="page-title">{list.title}</h1>
-          {list.description ? <p className="text-sm whitespace-pre-line text-body">{list.description}</p> : null}
-          {isOwner ? (
-            <button type="button" onClick={() => setEditing(true)} className="btn btn-outline text-xs">Edit details</button>
-          ) : null}
-        </header>
-      )}
+      ) : list.description ? (
+        <p className="text-base whitespace-pre-line text-body">{list.description}</p>
+      ) : null}
 
       {isOwner ? <AlbumAdder listId={list.id} existingAlbumIds={items.map((i) => i.album.id)} /> : null}
-      {message ? <p role="status" className="text-xs text-muted">{message}</p> : null}
+      <p role="status" className={message ? "px-4 text-sm text-muted" : "sr-only"}>{message}</p>
 
       {shown.length === 0 ? (
-        <p className="surface-panel p-6 text-center text-sm text-muted">
-          {isOwner ? "Search above to add the first album." : "This list is empty."}
-        </p>
+        <section className="surface-panel px-6 py-9 text-center">
+          <h2 className="section-title">Nothing Here Yet</h2>
+          <p className="mt-1.5 text-sm text-muted">{isOwner ? "Search above to add the first album." : "This list is empty."}</p>
+        </section>
       ) : (
-        <ol className="space-y-2">
+        <ol className={cn("list-group", list.ranked ? "[--row-inset:7.75rem]" : "[--row-inset:5.25rem]")}>
           {shown.map((item, index) => (
-            <li key={item.id} className="surface-item flex gap-3 p-3">
-              {list.ranked ? (
-                <span className="w-7 shrink-0 pt-3 text-center font-serif text-xl font-bold text-ink tabular-nums">{index + 1}</span>
-              ) : null}
-              <Link href={`/album/${item.album.id}`} className="shrink-0">
-                <CoverImage url={item.album.cover_image_url} alt="" className="h-16 w-16" />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <Link href={`/album/${item.album.id}`} className="album-name block truncate text-sm hover:text-accent">
-                  {item.album.title}
-                </Link>
-                <p className="truncate text-xs text-muted">
-                  {item.album.artist}
-                  {item.album.release_year ? ` · ${item.album.release_year}` : ""}
-                </p>
-                <p className="text-xs">
-                  <span className="text-muted">{scoreLabel}: </span>
-                  <ScoreBadge tier score={item.score} />
-                </p>
-                {isOwner ? (
-                  <ItemNote listId={list.id} item={item} />
-                ) : item.note ? (
-                  <p className="mt-1 text-xs whitespace-pre-line text-body">{item.note}</p>
+            <li key={item.id} className="px-4 py-3">
+              <Link href={`/album/${item.album.id}`} className="group flex items-center gap-3 rounded-thumb">
+                {list.ranked ? (
+                  <span className="w-7 shrink-0 text-center text-xl font-semibold text-ink tabular-nums">{index + 1}</span>
                 ) : null}
-              </div>
+                <CoverImage url={item.album.cover_image_url} alt="" className="size-14 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="album-name line-clamp-2 text-base break-words group-hover:underline lg:text-sm">{item.album.title}</span>
+                  <span className="block truncate text-sm text-muted lg:text-xs">
+                    {[item.album.artist, item.album.release_year].filter(Boolean).join(", ")}
+                  </span>
+                </span>
+                <ScoreStack score={item.score} note={item.score == null ? "Not scored" : scoreTier(item.score)} />
+              </Link>
               {isOwner ? (
-                <div className="flex shrink-0 flex-col items-end gap-1">
+                // Under the title, so the ranking and the covers keep their own columns.
+                <div className={cn("mt-2 flex items-start justify-end gap-1 max-[374px]:flex-wrap", item.note && "max-sm:flex-wrap", list.ranked ? "sm:pl-[6.75rem]" : "sm:pl-[4.25rem]")}>
+                  <div className={cn("min-w-0 flex-1 max-[374px]:basis-full", item.note && "max-sm:basis-full")}><ItemNote listId={list.id} item={item} /></div>
                   {list.ranked ? (
-                    <div className="flex gap-1">
-                      <button type="button" onClick={() => move(item.id, "up")} disabled={pending || index === 0} aria-label={`Move ${item.album.title} up`} className="btn btn-ghost min-h-9 px-2 py-1">↑</button>
-                      <button type="button" onClick={() => move(item.id, "down")} disabled={pending || index === shown.length - 1} aria-label={`Move ${item.album.title} down`} className="btn btn-ghost min-h-9 px-2 py-1">↓</button>
-                    </div>
+                    <>
+                      <button type="button" onClick={() => move(item.id, "up")} disabled={pending || index === 0} aria-label={`Move ${item.album.title} up`} className={tool}>
+                        <IconChevronUp size={20} />
+                      </button>
+                      <button type="button" onClick={() => move(item.id, "down")} disabled={pending || index === shown.length - 1} aria-label={`Move ${item.album.title} down`} className={tool}>
+                        <IconChevronDown size={20} />
+                      </button>
+                    </>
                   ) : null}
-                  <button type="button" onClick={() => remove(item)} disabled={pending} className="text-xs text-muted hover:text-accent">Remove</button>
+                  <button type="button" onClick={() => remove(item)} disabled={pending} aria-label={`Remove ${item.album.title} from the list`} title="Remove" className={cn(tool, "text-danger")}>
+                    <IconTrash size={18} />
+                  </button>
                 </div>
+              ) : item.note ? (
+                <p className={cn("mt-1.5 text-sm whitespace-pre-line text-body", list.ranked ? "pl-[6.75rem]" : "pl-[4.25rem]")}>{item.note}</p>
               ) : null}
             </li>
           ))}
@@ -203,3 +217,5 @@ export function ListEditor({
     </div>
   );
 }
+
+const tool = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink transition-colors hover:bg-ivory disabled:cursor-default disabled:opacity-30";

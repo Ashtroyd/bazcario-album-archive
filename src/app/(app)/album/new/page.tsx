@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { AddAlbumForm } from "@/components/AddAlbumForm";
+import { PageHeader } from "@/components/ui/PageHeader";
 
-export const metadata: Metadata = { title: "Add album" };
+export const metadata: Metadata = { title: "Add Album" };
 
 export default async function NewAlbumPage({
   searchParams,
@@ -11,20 +12,9 @@ export default async function NewAlbumPage({
   const sp = await searchParams;
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <div>
-        <h1 data-long className="page-title">Add an album</h1>
-        <p className="text-sm text-muted">
-          We&apos;ll try to fetch the cover automatically — or upload your own.
-        </p>
-      </div>
-
-      {sp.error && (
-        <p className="border border-accent/40 bg-accent-soft px-3 py-2 text-sm text-accent">
-          {sp.error}
-        </p>
-      )}
-
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader title="Add Album" subtitle="Search, then check the details. The cover is fetched for you." />
+      {sp.error ? <p role="alert" className="notice" data-tone="bad">{sp.error}</p> : null}
       <AddAlbumForm />
     </div>
   );

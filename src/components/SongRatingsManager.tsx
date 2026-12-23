@@ -7,6 +7,7 @@ import {
   restoreSongRating,
 } from "@/app/actions/songs";
 import { CoverImage } from "@/components/CoverImage";
+import { IconSearch } from "@/components/icons";
 import type { SongWithMyRating } from "@/lib/types";
 import {
   fromRating,
@@ -143,53 +144,62 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
 
   return (
     <div className="space-y-5">
-      <div className="relative">
-        <label htmlFor="single-song-search" className="label">Find a song</label>
+      <div
+        className="relative z-10"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && results.length > 0) {
+            setResults([]);
+            document.getElementById("single-song-search")?.focus();
+          }
+        }}
+      >
+        <IconSearch size={18} className="pointer-events-none absolute top-[0.8125rem] left-3.5 text-muted" />
         <input
           id="single-song-search"
+          type="search"
+          aria-label="Find a song to score"
           value={query}
           onChange={(event) => search(event.target.value)}
-          placeholder="Song or artist…"
+          placeholder="Find a song on Apple Music"
           autoComplete="off"
-          className="input pr-24"
+          enterKeyHint="search"
+          className="input pl-10"
         />
-        <span className="pointer-events-none absolute top-9 right-3 text-xs text-muted">
-          {searching ? "Searching…" : "Apple Music"}
-        </span>
         {results.length > 0 ? (
-          <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto border border-line bg-surface p-1 shadow-[0_16px_36px_rgba(38,37,33,0.18)]">
+          <ul aria-label="Songs found" className="menu absolute z-20 mt-2 max-h-96 w-full overflow-auto overscroll-contain">
             {results.map((song) => (
               <li key={song.id}>
-                <button
-                  type="button"
-                  onClick={() => choose(song)}
-                  className="flex w-full items-center gap-3 px-2 py-2 text-left transition hover:bg-ivory focus-visible:bg-ivory"
-                >
-                  <CoverImage url={song.coverUrl} alt="" className="h-11 w-11 shrink-0" />
+                <button type="button" onClick={() => choose(song)} className="menu-item py-1.5">
+                  <CoverImage url={song.coverUrl} alt="" className="size-11 shrink-0" />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-ink">{song.title}</span>
-                    <span className="block truncate text-xs text-muted">{song.artist}{song.albumTitle ? ` · ${song.albumTitle}` : ""}</span>
+                    <span className="block truncate font-semibold">{song.title}</span>
+                    <span className="block truncate text-sm text-muted lg:text-xs">{song.artist}{song.albumTitle ? `, ${song.albumTitle}` : ""}</span>
                   </span>
                 </button>
               </li>
             ))}
           </ul>
         ) : null}
-        {searchError ? <p role="status" className="mt-1 text-xs text-accent">{searchError}</p> : null}
+        <p role="status" className={`px-4 text-sm ${searchError ? "text-danger" : "text-muted"} ${searchError || searching ? "mt-1.5" : ""}`}>
+          {searchError ?? (searching ? "Searching…" : "")}
+        </p>
       </div>
 
       {draft ? <SongRatingEditor key={draft.trackKey} song={draft} isNew onCancel={() => setDraft(null)} /> : null}
 
-      {displayedSongs.length === 0 && !draft ? (
-        <div className="card text-center text-sm text-muted">
-          No standalone song ratings yet. Search above to score the first one.
-        </div>
-      ) : (
-        <div className="space-y-3">
+      {displayedSongs.length > 0 ? (
+        <ul className="list-group [--row-inset:4.75rem]">
           {displayedSongs.map((song) => (
-            <SongRatingEditor key={song.songId} song={song} onRemove={removeSong} />
+            <li key={song.songId}>
+              <SongRatingEditor song={song} onRemove={removeSong} />
+            </li>
           ))}
-        </div>
+        </ul>
+      ) : draft ? null : (
+        <section className="surface-panel px-6 py-9 text-center">
+          <h2 className="section-title">No Songs Scored Yet</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">Search above to score the first one.</p>
+        </section>
       )}
 
       {notice ? (
@@ -197,17 +207,14 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="rating-save-toast fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-50 overflow-hidden border border-white/10 bg-ink text-paper shadow-[0_18px_55px_rgba(38,37,33,0.3)] sm:right-6 sm:bottom-6 sm:left-auto sm:w-96"
+          className="rating-save-toast fixed right-(--gutter) left-(--gutter) z-50 overflow-hidden bg-ink text-paper shadow-(--shadow-float) sm:left-auto sm:w-96"
         >
-          <div className="flex items-center gap-3 px-4 py-3.5">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center border border-accent/55 bg-accent/15 text-accent">
-              <span className="size-2 rounded-full bg-current" />
-            </span>
+          <div className="flex min-h-14 items-center gap-3 px-4 py-2">
             <div className="min-w-0 flex-1">
               <p className="text-xs text-paper/75">
-                {notice.kind === "removed" ? "Rating removed" : notice.kind === "restored" ? "Rating restored" : "Restore interrupted"}
+                {notice.kind === "removed" ? "Rating removed" : notice.kind === "restored" ? "Rating restored" : "That wasn’t restored"}
               </p>
-              <p className="truncate text-sm font-medium">
+              <p className="truncate text-sm font-semibold">
                 {notice.kind === "removed" ? notice.removed.song.title : notice.kind === "restored" ? notice.title : notice.message}
               </p>
             </div>
@@ -216,7 +223,7 @@ export function SongRatingsManager({ ratings }: { ratings: SongWithMyRating[] })
                 type="button"
                 onClick={() => undoRemoval(notice.removed)}
                 disabled={restoring}
-                className="shrink-0 border border-paper/25 px-3 py-1.5 text-xs font-semibold text-paper transition hover:border-paper/50 hover:bg-paper/10 disabled:opacity-60"
+                className="btn shrink-0 bg-paper/15 text-paper hover:bg-paper/25"
               >
                 {restoring ? "Restoring…" : "Undo"}
               </button>

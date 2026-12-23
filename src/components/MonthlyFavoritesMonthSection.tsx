@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -33,28 +34,33 @@ export function MonthlyFavoritesMonthSection({ userId }: { userId: string }) {
   }, [userId, param]);
 
   return (
-    <div className="card space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="card-title">
-          Monthly picks
-        </h2>
-        <input
-          type="month"
-          value={param}
-          max={currentParam}
-          onChange={(e) => setParam(e.target.value)}
-          aria-label="Choose month"
-          className="input w-44"
-        />
+    <section aria-labelledby="monthly-picks">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id="monthly-picks" className="section-title">Monthly Favourites</h2>
+        <Link href={param === currentParam ? "/favourites" : `/favourites/${param}`} className="see-all">Edit</Link>
       </div>
-
-      {picks == null ? null : picks.length === 0 ? (
-        <p className="text-sm text-muted">
-          No picks chosen for {formatMonthLabel(`${param}-01`)}.
-        </p>
-      ) : (
-        <MonthlyFavoritesCard picks={picks} />
-      )}
-    </div>
+      <div className="list-group">
+        <div className="list-row justify-between">
+          <label htmlFor="monthly-picks-month">Month</label>
+          <input
+            id="monthly-picks-month"
+            type="month"
+            value={param}
+            min="2000-01"
+            max={currentParam}
+            // Clearing the field gives an empty month; keep the last real one.
+            onChange={(e) => e.target.value && setParam(e.target.value)}
+            className="input w-auto min-w-0 font-medium"
+          />
+        </div>
+        <div className="min-h-[7.5rem] p-4">
+          {picks == null ? null : picks.length === 0 ? (
+            <p className="text-sm text-muted">No songs picked for {formatMonthLabel(`${param}-01`)}.</p>
+          ) : (
+            <MonthlyFavoritesCard picks={picks} />
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

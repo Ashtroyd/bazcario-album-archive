@@ -1,6 +1,7 @@
 import { Avatar } from "@/components/Avatar";
 import type { GroupRow } from "@/lib/groupCompare";
-import { cn, formatScore, scoreColor } from "@/lib/utils";
+import { trackScore } from "@/lib/albumStory";
+import { cn } from "@/lib/utils";
 
 /** Per-track scores for a group, with a sticky track column for narrow screens. */
 export function GroupTable({
@@ -19,26 +20,26 @@ export function GroupTable({
   highlightId: string | null;
 }) {
   return (
-    <div className="surface-panel overflow-x-auto">
+    <div role="region" aria-label={caption} tabIndex={0} className="surface-panel overflow-x-auto overscroll-x-contain">
       <table className="w-full min-w-max border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-line">
-            <th scope="col" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left text-xs font-medium text-muted">
+          <tr>
+            <th scope="col" className="sticky left-0 z-10 bg-surface py-2 pr-3 pl-4 text-left text-xs font-medium text-muted">
               Track
             </th>
             {columns.map((c) => (
               <th key={c.id} scope="col" className="px-2 py-2 text-center font-medium">
                 <div className="flex flex-col items-center gap-1">
-                  <Avatar url={c.avatar} name={c.name} size={26} />
-                  <span className="max-w-16 truncate text-[11px] text-body" title={c.name}>
+                  <Avatar url={c.avatar} name={c.name} size={32} />
+                  <span className="max-w-20 truncate text-xs text-muted" title={c.name}>
                     {c.name}
                   </span>
                 </div>
               </th>
             ))}
             <th scope="col" className="px-3 py-2 text-center text-xs font-medium text-muted">
-              Avg
+              Average
             </th>
           </tr>
         </thead>
@@ -47,37 +48,37 @@ export function GroupTable({
             <tr
               key={r.id}
               className={cn(
-                "border-b border-line last:border-0",
+                "border-t-[0.5px] border-line",
                 r.id === highlightId && "bg-accent-soft",
               )}
             >
-              <th scope="row" className={cn("sticky left-0 z-10 max-w-44 px-3 py-2 text-left font-normal sm:max-w-72", r.id === highlightId ? "bg-accent-soft" : "bg-surface")}>
-                <span className="mr-1.5 text-xs text-muted tabular-nums">{r.order}</span>
+              <th scope="row" className={cn("sticky left-0 z-10 max-w-44 py-2.5 pr-3 pl-4 text-left font-normal sm:max-w-72", r.id === highlightId ? "bg-accent-soft" : "bg-surface")}>
+                <span className="mr-2 text-xs text-muted tabular-nums">{r.order}</span>
                 <span className="text-ink">{r.name}</span>
               </th>
               {r.scores.map((s, i) => (
-                <td key={columns[i].id} className={cn("px-2 py-2 text-center tabular-nums", scoreColor(s))}>
-                  {s != null ? formatScore(s) : <span className="text-muted">–</span>}
+                <td key={columns[i].id} className={"px-2 py-2 text-center text-ink tabular-nums"}>
+                  {s != null ? trackScore(s) : <span className="text-muted">–</span>}
                 </td>
               ))}
-              <td className={cn("px-3 py-2 text-center font-semibold tabular-nums", scoreColor(r.average))}>
-                {r.average != null ? formatScore(r.average) : <span className="text-muted">–</span>}
+              <td className={"px-3 py-2 pr-4 text-center font-semibold text-ink tabular-nums"}>
+                {r.average != null ? trackScore(r.average) : <span className="text-muted">–</span>}
               </td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t-2 border-line">
-            <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left text-xs font-semibold text-muted uppercase">
-              Album score
+          <tr className="border-t border-line-strong">
+            <th scope="row" className="sticky left-0 z-10 bg-surface py-3 pr-3 pl-4 text-left font-semibold text-ink">
+              Album Score
             </th>
             {overall.map((s, i) => (
-              <td key={columns[i].id} className={cn("px-2 py-2 text-center font-semibold tabular-nums", scoreColor(s))}>
-                {s != null ? formatScore(s) : <span className="text-muted">–</span>}
+              <td key={columns[i].id} className={"px-2 py-2 text-center font-semibold text-ink tabular-nums"}>
+                {s != null ? trackScore(s) : <span className="text-muted">–</span>}
               </td>
             ))}
-            <td className={cn("px-3 py-2 text-center font-bold tabular-nums", scoreColor(groupAverage))}>
-              {groupAverage != null ? formatScore(groupAverage) : "–"}
+            <td className={"px-3 py-2 pr-4 text-center font-bold text-ink tabular-nums"}>
+              {groupAverage != null ? trackScore(groupAverage) : "–"}
             </td>
           </tr>
         </tfoot>

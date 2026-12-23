@@ -1,19 +1,24 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  saveSongRating,
-} from "@/app/actions/songs";
+import { saveSongRating } from "@/app/actions/songs";
 import { CoverImage } from "@/components/CoverImage";
-import { IconChevronDown, IconChevronUp, IconTrash } from "@/components/icons";
+import { ScoreStack } from "@/components/ScoreBadge";
+import { IconChevronDown, IconTrash } from "@/components/icons";
 import type { ReplayValue } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { ScoreDial } from "./ScoreDial";
+import { REPLAY_VALUES, type EditableSong } from "./types";
 
-import {
-  REPLAY_VALUES,
-  type EditableSong,
-} from "./types";
+type Entry = { rating: number | null; replayValue: ReplayValue | null; notes: string };
 
+const same = (a: Entry, b: Entry) => a.rating === b.rating && a.replayValue === b.replayValue && a.notes === b.notes;
+
+/**
+ * One song's score. A new song opens ready to score and saves on the button; a saved
+ * one is a row that opens in place and saves by itself.
+ */
 export function SongRatingEditor({
   song,
   isNew = false,
@@ -26,56 +31,67 @@ export function SongRatingEditor({
   onRemove?: (song: EditableSong) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
   const router = useRouter();
-  const [rating, setRating] = useState(song.rating == null ? "" : String(song.rating));
-  const [replayValue, setReplayValue] = useState<ReplayValue | null>(song.replayValue);
-  const [notes, setNotes] = useState(song.notes ?? "");
-  const [message, setMessage] = useState<string | null>(null);
+  const [entry, setEntry] = useState<Entry>({ rating: song.rating, replayValue: song.replayValue, notes: song.notes ?? "" });
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
   const [expanded, setExpanded] = useState(isNew);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [pending, startTransition] = useTransition();
-  const savedSnapshotRef = useRef({
-    rating: song.rating == null ? "" : String(song.rating),
-    replayValue: song.replayValue,
-    notes: song.notes ?? "",
-  });
+  const saved = useRef(entry);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const waiting = useRef<(() => void) | null>(null);
 
-  function save(overrides: Partial<{
-    rating: string;
-    replayValue: ReplayValue | null;
-    notes: string;
-  }> = {}) {
-    const next = {
-      rating: overrides.rating ?? rating,
-      replayValue: Object.prototype.hasOwnProperty.call(overrides, "replayValue")
-        ? overrides.replayValue ?? null
-        : replayValue,
-      notes: overrides.notes ?? notes,
-    };
-    const score = Number(next.rating);
-    if (next.rating.trim() === "" || !Number.isFinite(score) || score < 0 || score > 10) {
-      setMessage("Choose a score from 0 to 10.");
+  // A score still waiting to be saved goes out when the page is left.
+  useEffect(() => () => waiting.current?.(), []);
+
+  function save(next: Entry) {
+    if (timer.current) clearTimeout(timer.current);
+    waiting.current = null;
+    if (next.rating == null) {
+      setMessage({ text: "Choose a score first.", bad: true });
       return;
     }
-    if (!isNew && JSON.stringify(next) === JSON.stringify(savedSnapshotRef.current)) return;
+    if (!isNew && same(next, saved.current)) return;
+    const { rating } = next;
     setMessage(null);
     startTransition(async () => {
-      const result = await saveSongRating({
-        songId: song.songId,
-        appleTrackId: song.appleTrackId,
-        spotifyTrackId: song.spotifyTrackId,
-        rating: score,
-        replayValue: next.replayValue,
-        notes: next.notes || null,
-      });
+      let result: Awaited<ReturnType<typeof saveSongRating>>;
+      try {
+        result = await saveSongRating({
+          songId: song.songId,
+          appleTrackId: song.appleTrackId,
+          spotifyTrackId: song.spotifyTrackId,
+          rating,
+          replayValue: next.replayValue,
+          notes: next.notes || null,
+        });
+      } catch {
+        result = { ok: false, error: "That didn’t save. Check your connection and try again." };
+      }
       if (!result.ok) {
-        setMessage(result.error);
+        setMessage({ text: result.error, bad: true });
         return;
       }
-      savedSnapshotRef.current = next;
-      setMessage("Saved");
+      saved.current = next;
+      setMessage({ text: "Saved" });
       if (isNew) onCancel?.();
       router.refresh();
     });
+  }
+
+  /** Quick taps on plus and minus become one save, with the last number. */
+  function saveSoon(next: Entry) {
+    if (timer.current) clearTimeout(timer.current);
+    waiting.current = () => save(next);
+    timer.current = setTimeout(() => save(next), 500);
+  }
+
+  function change(changes: Partial<Entry>, when: "now" | "soon" | "later") {
+    const next = { ...entry, ...changes };
+    setEntry(next);
+    if (message?.bad) setMessage(null);
+    if (isNew || when === "later") return;
+    if (when === "now") save(next);
+    else saveSoon(next);
   }
 
   function remove() {
@@ -84,165 +100,125 @@ export function SongRatingEditor({
     startTransition(async () => {
       const result = await onRemove(song);
       if (!result.ok) {
-        setMessage(result.error);
+        setMessage({ text: result.error, bad: true });
         return;
       }
       setConfirmingRemove(false);
     });
   }
 
-  return (
-    <article className={`surface-item group p-3 transition-[box-shadow,background-color] sm:p-4 ${expanded ? "surface-selected" : ""}`}>
-      <div className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[64px_minmax(0,1fr)_116px]">
-        <CoverImage
-          url={song.coverUrl}
-          alt={`${song.title} artwork`}
-          className="h-16 w-16"
+  const { rating, replayValue, notes } = entry;
+  const details = `song-details-${song.trackKey}`;
+  const quiet = [replayValue ? `${replayValue} replay` : null, notes || null].filter(Boolean).join(", ");
+  const status = (
+    <span role="status" aria-live="polite" className={cn("text-sm", message?.bad ? "text-danger" : "text-muted")}>
+      {pending ? "Saving…" : (message?.text ?? (isNew ? "" : "Saves by itself"))}
+    </span>
+  );
+
+  const editor = (
+    <div id={details} className="animate-context-in mx-auto max-w-md space-y-5">
+      <ScoreDial
+        id={`song-score-${song.trackKey}`}
+        label={song.title}
+        score={rating}
+        onScore={(score, settled) => change({ rating: score }, settled ? "soon" : "later")}
+      />
+
+      <fieldset>
+        <legend className="label">Replay value</legend>
+        <div className="segmented max-sm:[&>*]:flex-auto max-sm:[&>*]:px-2">
+          {REPLAY_VALUES.map((value) => (
+            <button key={value} type="button" aria-pressed={replayValue === value} onClick={() => change({ replayValue: replayValue === value ? null : value }, "now")}>
+              {value}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="block">
+        <span className="label">Listening note</span>
+        <textarea
+          name={`notes-${song.trackKey}`}
+          value={notes}
+          onChange={(event) => change({ notes: event.target.value }, "later")}
+          onBlur={() => !isNew && save(entry)}
+          maxLength={1000}
+          rows={2}
+          autoComplete="off"
+          placeholder="A lyric, feeling, or moment…"
+          className="input resize-y"
         />
+      </label>
 
-        <div className="min-w-0">
-          <h2 className="truncate card-title">{song.title}</h2>
-          <p className="truncate text-sm text-body">{song.artist}</p>
-          {song.albumTitle ? <p className="truncate text-xs text-muted">{song.albumTitle}</p> : null}
-          {!expanded && (replayValue || notes) ? (
-            <p className="mt-1 truncate text-xs text-muted">
-              {[replayValue ? `${replayValue} replay` : null, notes || null].filter(Boolean).join(" · ")}
-            </p>
-          ) : null}
+      {isNew ? (
+        <div className="space-y-1 text-center">
+          <button type="button" onClick={() => save(entry)} disabled={pending || rating == null} className="btn btn-lg btn-primary w-full">
+            {pending ? "Saving…" : "Save Score"}
+          </button>
+          {status}
         </div>
-
-        <div className="col-span-2 flex items-center bg-ivory px-3 py-2 sm:col-span-1 sm:flex-col sm:justify-center sm:px-3">
-          <label htmlFor={`song-score-${song.trackKey}`} className="text-xs font-medium text-muted">
-            Score
-          </label>
-          <input
-            id={`song-score-${song.trackKey}`}
-            name={`score-${song.trackKey}`}
-            type="number"
-            min="0"
-            max="10"
-            step="0.01"
-            inputMode="decimal"
-            autoComplete="off"
-            value={rating}
-            onChange={(event) => setRating(event.target.value)}
-            onBlur={() => {
-              if (!isNew) save();
-            }}
-            placeholder="—"
-            className="mx-auto w-24 border-0 bg-transparent text-center font-serif text-3xl font-bold text-ink sm:w-full"
-          />
-          <span className="text-xs text-muted">out of 10</span>
-        </div>
-      </div>
-
-      <div className="mt-3 flex min-h-9 flex-wrap items-center gap-2 pt-2">
-        <button
-          type="button"
-          onClick={() => setExpanded((value) => !value)}
-          aria-expanded={expanded}
-          aria-controls={`song-details-${song.trackKey}`}
-          className="btn btn-ghost -ml-2 min-h-11 px-2.5 py-1.5 text-xs sm:min-h-9"
-        >
-          {expanded ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
-          {expanded ? "Hide details" : replayValue || notes ? "Edit details" : "Add details"}
-        </button>
-        {song.listenUrl ? (
-          <a
-            href={song.listenUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="flex min-h-11 items-center px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-ivory hover:text-accent sm:min-h-9"
-          >
-            Open in {song.listenLabel ?? "player"} ↗
-          </a>
-        ) : null}
-        <span role="status" aria-live="polite" className={`ml-auto text-xs ${message && message !== "Saved" ? "text-accent" : "text-muted"}`}>
-          {pending ? "Saving…" : message ?? (isNew ? "Not saved yet" : "Auto-saves")}
-        </span>
-        {isNew ? (
-          <>
-            <button type="button" onClick={() => save()} disabled={pending} className="btn btn-primary px-3 py-1.5">
-              {pending ? "Saving…" : "Save rating"}
+      ) : (
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+          {confirmingRemove ? (
+            <div role="group" aria-label={`Confirm removal of ${song.title}`} className="song-remove-confirm flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-ink">Remove this rating?</span>
+              <button type="button" onClick={() => setConfirmingRemove(false)} disabled={pending} className="btn btn-outline">Keep</button>
+              <button type="button" onClick={remove} disabled={pending} className="btn btn-danger">
+                {pending ? "Removing…" : "Remove"}
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmingRemove(true)} disabled={pending} className="btn btn-danger -ml-3 px-3">
+              <IconTrash size={16} /> Remove Rating
             </button>
-            <button type="button" onClick={onCancel} disabled={pending} className="btn btn-ghost px-3 py-1.5">
-              Cancel
-            </button>
-          </>
-        ) : null}
-      </div>
-
-      {expanded ? (
-        <div id={`song-details-${song.trackKey}`} className="animate-context-in">
-          <div className="space-y-4 pt-4">
-            <fieldset>
-              <legend className="label">Replay value</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {REPLAY_VALUES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={replayValue === value}
-                    onClick={() => {
-                      const next = replayValue === value ? null : value;
-                      setReplayValue(next);
-                      if (!isNew) save({ replayValue: next });
-                    }}
-                    className={`min-h-11 px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-9 ${
-                      replayValue === value
-                        ? "bg-accent-strong text-white"
-                        : "bg-ivory text-muted hover:text-body"
-                    }`}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <label className="block">
-              <span className="label">Listening note</span>
-              <textarea
-                name={`notes-${song.trackKey}`}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                onBlur={() => {
-                  if (!isNew) save();
-                }}
-                maxLength={1000}
-                rows={2}
-                autoComplete="off"
-                placeholder="A lyric, feeling, or moment…"
-                className="input resize-y"
-              />
-            </label>
-
-            {!isNew ? (
-              <div className="flex min-h-9 items-center gap-2">
-                {confirmingRemove ? (
-                  <div
-                    role="group"
-                    aria-label={`Confirm removal of ${song.title}`}
-                    className="song-remove-confirm flex flex-wrap items-center gap-1.5 border border-accent/25 bg-accent-soft px-2 py-1"
-                  >
-                    <span className="px-1 text-xs font-medium text-ink">Remove this rating?</span>
-                    <button type="button" onClick={() => setConfirmingRemove(false)} disabled={pending} className="px-2 py-1 text-xs font-medium text-body transition-colors hover:bg-surface">
-                      Keep
-                    </button>
-                    <button type="button" onClick={remove} disabled={pending} className="bg-accent-strong px-2.5 py-1 text-xs font-semibold text-white transition-[filter] hover:brightness-95 disabled:opacity-60">
-                      {pending ? "Removing…" : "Remove"}
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => setConfirmingRemove(true)} disabled={pending} className="btn btn-danger -ml-3 px-3 py-1.5 text-xs">
-                    <IconTrash size={15} /> Remove rating
-                  </button>
-                )}
-              </div>
-            ) : null}
-          </div>
+          )}
+          {status}
         </div>
+      )}
+
+      {song.listenUrl ? (
+        <p className="text-center">
+          <a href={song.listenUrl} target="_blank" rel="noreferrer" className="btn btn-ghost">Open in {song.listenLabel ?? "Player"}</a>
+        </p>
       ) : null}
+    </div>
+  );
+
+  if (isNew) {
+    return (
+      <article aria-label={`Score ${song.title}`} className="card space-y-5">
+        <div className="text-center">
+          <div className="flex justify-end">
+            <button type="button" onClick={onCancel} disabled={pending} className="btn btn-ghost -mt-1 -mr-2">Cancel</button>
+          </div>
+          <CoverImage url={song.coverUrl} alt="" className="mx-auto -mt-6 size-24 rounded-cover" />
+          <h2 className="mt-3 section-title text-balance break-words">{song.title}</h2>
+          <p className="text-sm text-muted">{[song.artist, song.albumTitle].filter(Boolean).join(", ")}</p>
+        </div>
+        {editor}
+      </article>
+    );
+  }
+
+  return (
+    <article>
+      <h2>
+        <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-controls={details} className="list-row">
+          <CoverImage url={song.coverUrl} alt="" className="size-12 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className={cn("block text-base font-semibold lg:text-sm", !expanded && "truncate")}>{song.title}</span>
+            <span className={cn("block text-sm text-muted lg:text-xs", !expanded && "truncate")}>
+              {expanded && song.albumTitle ? `${song.artist}, ${song.albumTitle}` : song.artist}
+            </span>
+            {!expanded && quiet ? <span className="block truncate text-xs text-muted">{quiet}</span> : null}
+          </span>
+          {/* Open, the big number says it. */}
+          {expanded ? null : <ScoreStack score={rating} exact />}
+          <IconChevronDown size={18} className={cn("shrink-0 text-muted transition-transform motion-reduce:transition-none", expanded && "rotate-180")} />
+        </button>
+      </h2>
+      {expanded ? <div className="px-4 pt-3 pb-4">{editor}</div> : null}
     </article>
   );
 }

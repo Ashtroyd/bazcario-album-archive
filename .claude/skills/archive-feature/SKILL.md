@@ -43,19 +43,18 @@ bite:
    anything bigger than a thumbnail. New image hosts must be added to both
    `next.config.ts` `images.remotePatterns` **and** `isProviderCoverUrl` in
    `src/lib/coverUrl.ts`, or they fall back to an unoptimised `<img>`.
-5. **Navigation**: main tabs are in `AppNav.tsx` + `BottomNav.tsx` (keep them in
-   sync); secondary pages go in `AccountMenu.tsx` and/or as buttons on Profile.
+5. **Navigation**: the sidebar is `AppNav.tsx` and the phone tab bar `BottomNav.tsx` (keep them
+   in sync; `nav-section.ts` says which tab is current); secondary pages go in `AccountMenu.tsx` and/or as buttons on Profile.
 
 ## UI vocabulary
 
 Tailwind v4 with theme tokens from `src/app/globals.css`: colours `ink`,
 `body`, `muted`, `paper`, `surface`, `ivory`, `line`, `accent`, `sage`, `star`.
 Reusable classes: `card`, `surface-panel`, `surface-item`, `btn btn-primary`,
-`btn btn-outline`, `btn btn-ghost`, `input`, `label`, `eyebrow`. Archivo
-(`font-serif`) is for page titles (`page-title`, plus `data-long` for more than
-one word), sections (`section-title`, `card-title`), album names (`album-name`)
-and numbers (`stat`); sentences, artists and controls use the plain font.
-Corners are square; only people, count badges and dots are `rounded-full`.
+`btn btn-outline`, `btn btn-ghost`, `input`, `label`, `eyebrow`. Also
+`list-group` with `list-row`, and `page-title`, `section-title`, `album-name`, `stat`. Everything uses
+the system font. Corners follow the `rounded-*` scale in `designing-archive-pages`. Start each page
+with `<PageHeader>`.
 Track bars: wrap in `<BarReadout>` so pointing or sliding shows the track. Scores: `<ScoreBadge>`, `formatScore`, `scoreColor`. Bar charts:
 `<StatBars>`. Respect `motion-reduce:` on animations and give icon-only buttons
 an `aria-label`.
