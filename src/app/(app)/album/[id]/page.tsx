@@ -37,6 +37,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
     order: t.track_order,
     durationMs: t.duration_ms ?? null,
     mine: { rating: myScores[i].rating, replay: myScores[i].replay, notes: myScores[i].notes ?? "" },
+    earlier: myScores[i].earlier,
     comments: trackComments.filter((c) => c.target_id === t.id),
   }));
 

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
 import type { AlbumFriend } from "@/lib/album-page-data";
 import { albumStory, trackScore } from "@/lib/albumStory";
+import { albumChanges } from "@/lib/earlierScores";
 import { averageScore, scoreTier, weightedAverage } from "@/lib/scoreTier";
 import { cn, formatScore } from "@/lib/utils";
 import { SaveToast } from "./SaveToast";
@@ -152,6 +153,7 @@ export function AlbumSheet({
 
   const overall = averageScore(scores);
   const weighted = weightedAverage(tracks.map((t, i) => ({ rating: scores[i], durationMs: t.durationMs })));
+  const changes = albumChanges(tracks.map((t, i) => ({ id: t.id, name: t.name, score: scores[i], earlier: t.earlier })));
   const finishedFriends = friends.filter((f) => f.finished);
   const counted = finishedFriends.length ? finishedFriends : friends;
   const friendAverage = averageScore(counted.map((f) => f.overall));
@@ -319,6 +321,25 @@ export function AlbumSheet({
                   {weighted != null ? ` Counting longer tracks for more, it is ${formatScore(weighted)}.` : ""}
                 </p>
               </details>
+              {changes.changed.length > 0 && changes.first != null ? (
+                <details className="max-sm:w-full">
+                  <summary className="min-h-11 cursor-pointer content-center">
+                    You’ve changed {changes.changed.length} score{changes.changed.length === 1 ? "" : "s"}
+                  </summary>
+                  <p className="max-w-prose text-body">
+                    Your first scores averaged {formatScore(changes.first)}. Now it’s {formatScore(overall)}.
+                  </p>
+                  <ul className="max-w-md py-2">
+                    {changes.changed.map((c) => (
+                      <li key={c.id} className="flex min-h-8 items-baseline gap-3 text-body">
+                        <span className="min-w-0 flex-1 truncate font-medium text-ink">{c.name}</span>
+                        <span className="tabular-nums">{trackScore(c.from)} to {trackScore(c.to)}</span>
+                        <span className="w-16 text-right font-semibold text-ink tabular-nums">{c.to > c.from ? "up" : "down"} {trackScore(Math.abs(c.to - c.from))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
               <span aria-live="polite">{saving ? "Saving" : ""}</span>
             </div>
           ) : null}

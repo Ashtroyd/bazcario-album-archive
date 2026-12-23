@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CommentRow } from "@/components/CommentsThread";
 import type { ListenRow } from "@/components/ListenLog";
 import { shortNames } from "./albumStory";
+import type { EarlierScore } from "./earlierScores";
 import type { QueueStatus } from "./listening-queue";
 import type { Album, Rating, ReplayValue, Track } from "./types";
 
@@ -40,7 +41,7 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
     return { tracks, trackComments: (data ?? []) as unknown as (CommentRow & { target_id: string })[] };
   };
 
-  const [album, { tracks, trackComments }, overalls, scores, listens, queue] = await Promise.all([
+  const [album, { tracks, trackComments }, overalls, scores, listens, queue, history] = await Promise.all([
     client.from("albums").select("*, profiles!albums_created_by_fkey(display_name, avatar_url)").eq("id", id).maybeSingle(),
     tracksAndComments(),
     client.from("ratings").select("*, profiles(display_name, avatar_url)").eq("album_id", id),
@@ -54,11 +55,22 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
       .order("created_at", { ascending: false })
       .limit(100),
     client.from("album_listening_queue").select("status").eq("user_id", me).eq("album_id", id).maybeSingle(),
+    client
+      .from("track_rating_history")
+      .select("track_id, rating, scored_at, track:tracks!inner(album_id)")
+      .eq("user_id", me)
+      .eq("track.album_id", id),
   ]);
   if (!album.data) return null;
 
   const scoreRows = (scores.data ?? []) as unknown as ScoreRow[];
   const mine = new Map(scoreRows.filter((r) => r.user_id === me).map((r) => [r.track_id, r]));
+  const earlier = new Map<string, EarlierScore[]>();
+  for (const row of (history.data ?? []) as { track_id: string; rating: number | string; scored_at: string }[]) {
+    const list = earlier.get(row.track_id) ?? [];
+    list.push({ score: Number(row.rating), scoredAt: row.scored_at });
+    earlier.set(row.track_id, list);
+  }
   const overallRows = (overalls.data ?? []) as unknown as OverallRow[];
 
   const friendRows = overallRows.filter((r) => r.user_id !== me && r.overall_rating != null);
@@ -84,7 +96,7 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
     myRating: (overallRows.find((r) => r.user_id === me) as unknown as Rating | undefined) ?? null,
     myScores: tracks.map((t) => {
       const row = mine.get(t.id);
-      return { rating: row ? Number(row.rating) : null, replay: row?.replay_value ?? null, notes: row?.notes ?? null };
+      return { rating: row ? Number(row.rating) : null, replay: row?.replay_value ?? null, notes: row?.notes ?? null, earlier: earlier.get(t.id) ?? [] };
     }),
     trackComments,
     listens: ((listens.data ?? []) as ListenRow[]).map((l) => ({ ...l, score: l.score != null ? Number(l.score) : null })),
