@@ -24,7 +24,7 @@ export function FavoriteTrackPicker({
   }
 
   return (
-    <ActionForm action={setFavoriteTrack} problem="Your favourite track wasn’t saved." className="[&>.form-foot]:mt-0 [&>.form-foot]:pb-3">
+    <ActionForm latest action={setFavoriteTrack} problem="Your favourite track wasn’t saved." className="[&>.form-foot]:mt-0 [&>.form-foot]:pb-3">
       <label className="form-row py-1.5">
         <span className="form-label max-w-1/2">
           Favourite Track

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveTrackRating } from "@/app/actions/ratings";
+import { friendsRevealed } from "@/lib/scoreReveal";
 import type { SaveNotice, SheetTrack, TrackEntry } from "./types";
 
 const same = (a: TrackEntry, b: TrackEntry) => a.rating === b.rating && a.replay === b.replay && a.notes === b.notes;
@@ -15,6 +16,10 @@ const same = (a: TrackEntry, b: TrackEntry) => a.rating === b.rating && a.replay
  */
 export function useTrackScores(albumId: string, tracks: SheetTrack[], onNotice: (notice: SaveNotice | null) => void) {
   const [entries, setEntries] = useState<Record<string, TrackEntry>>(() => Object.fromEntries(tracks.map((t) => [t.id, t.mine])));
+  /** What the server holds for each track, and whether the last save to finish failed. */
+  const [server, setServer] = useState<Record<string, { stored: number | null; failed: boolean }>>(() =>
+    Object.fromEntries(tracks.map((t) => [t.id, { stored: t.mine.rating, failed: false }])),
+  );
   const [saving, setSaving] = useState(0);
   const latest = useRef(entries);
   /** Tracks whose latest change the server doesn't have, by id, with their names. */
@@ -59,6 +64,7 @@ export function useTrackScores(albumId: string, tracks: SheetTrack[], onNotice: 
         }));
         if (!mounted.current) return false;
         setSaving((n) => n - 1);
+        setServer((now) => ({ ...now, [id]: result.ok ? { stored: next.rating, failed: false } : { ...now[id], failed: true } }));
         const resend = () => [...unsaved.current].forEach(([other, title]) => send({ id: other, name: title }, {}));
         if (result.ok) {
           resend();
@@ -75,5 +81,8 @@ export function useTrackScores(albumId: string, tracks: SheetTrack[], onNotice: 
     [albumId, onNotice, show],
   );
 
-  return { entries, save, saving: saving > 0 };
+  /** Your score has earned friends' scores for this track. An unsaved one hasn't. */
+  const revealed = (id: string) => friendsRevealed({ entered: entries[id].rating, ...server[id] });
+
+  return { entries, save, saving: saving > 0, revealed };
 }
