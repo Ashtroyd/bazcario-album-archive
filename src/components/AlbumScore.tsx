@@ -1,10 +1,10 @@
 import { scoreTier } from "@/lib/scoreTier";
 import { cn } from "@/lib/utils";
 
-/** An album score or an average, always to one decimal. Only for showing; saved scores keep their precision. */
+/** An album score or an average, always to one decimal: 7.05 reads 7.1 and 8 reads 8.0. Only for showing; saved scores keep their precision. */
 export function albumScore(score: number | string | null | undefined): string {
   const n = score == null || score === "" ? NaN : Number(score);
-  return Number.isFinite(n) ? n.toFixed(1) : "–";
+  return Number.isFinite(n) ? (Math.round(n * 10) / 10).toFixed(1) : "–";
 }
 
 /** How far apart two scores are, worked out from what's on screen so the sum always adds up. */

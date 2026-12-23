@@ -2,7 +2,7 @@ import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import { ReplayBadge } from "@/components/ReplayBadge";
 import type { ReplayValue } from "@/lib/types";
-import { albumScore } from "@/components/ScoreBadge";
+import { albumScore } from "@/components/AlbumScore";
 import { trackScore } from "@/lib/albumStory";
 import { cn, formatDate } from "@/lib/utils";
 

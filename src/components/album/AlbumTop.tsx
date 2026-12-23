@@ -1,3 +1,4 @@
+import { albumScore } from "@/components/AlbumScore";
 import { cn } from "@/lib/utils";
 
 /** Letters get narrower for long titles, and for titles with one very long word. */
@@ -30,7 +31,7 @@ export function BigScore({ score, who, detail, quiet = false, late = false, area
 }) {
   return (
     <p className={cn("score-land text-center", late && "score-land-late")} style={{ gridArea: area }}>
-      <span className={cn("sleeve-score block leading-none font-bold tabular-nums", quiet ? "text-muted" : "text-ink")}>{score.toFixed(1)}</span>
+      <span className={cn("sleeve-score block leading-none font-bold tabular-nums", quiet ? "text-muted" : "text-ink")}>{albumScore(score)}</span>
       <span className="mt-1 block text-sm text-muted md:mt-2 md:text-base">
         <span className="font-semibold text-ink">{who}</span>
         {detail ? <>, {detail}</> : null}

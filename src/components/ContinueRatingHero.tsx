@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
-import { albumScore } from "@/components/ScoreBadge";
+import { albumScore } from "@/components/AlbumScore";
 import { panelColors } from "@/lib/coverColors";
 import type { Album } from "@/lib/types";
 

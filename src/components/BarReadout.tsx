@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { albumScore } from "@/components/AlbumScore";
 import { trackScore } from "@/lib/albumStory";
 import { cn } from "@/lib/utils";
 
@@ -83,7 +84,7 @@ export function BarReadout({ tracks, onPick, className, style, children }: {
             <p className="line-clamp-2 text-sm leading-tight font-semibold">{(active ?? 0) + 1}. {track.name}</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs leading-5 text-paper/80">
               {track.score == null ? "Not scored yet" : <span className="text-xl leading-6 font-bold text-paper tabular-nums">{trackScore(track.score)}</span>}
-              {track.friends != null ? <span>Friends {track.friends.toFixed(1)}</span> : null}
+              {track.friends != null ? <span>Friends {albumScore(track.friends)}</span> : null}
               {rank ? <span>{rank}</span> : null}
             </p>
           </div>

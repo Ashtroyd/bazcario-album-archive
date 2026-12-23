@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { albumScore } from "@/components/AlbumScore";
 import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import { IconChevronRight } from "@/components/icons";
@@ -190,7 +191,7 @@ export function AlbumSheet({
           <p aria-live="polite" className="mt-4 text-center text-sm text-muted tabular-nums">
             {overall == null ? "Not scored yet" : (
               <>
-                <span className="sleeve-score block leading-none font-bold text-ink">{overall.toFixed(1)}</span>
+                <span className="sleeve-score block leading-none font-bold text-ink">{albumScore(overall)}</span>
                 <span className="mt-1 block">{complete ? `All ${tracks.length} scored` : `${scored} of ${tracks.length} scored`}</span>
               </>
             )}

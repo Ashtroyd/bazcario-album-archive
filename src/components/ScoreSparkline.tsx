@@ -1,4 +1,4 @@
-import { albumScore } from "@/components/ScoreBadge";
+import { albumScore } from "@/components/AlbumScore";
 import { sparklineDomain, sparklinePoints } from "@/lib/diary";
 
 /** Tiny line of album scores across listens, oldest → newest, scaled to their range. */

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { albumScore } from "@/components/AlbumScore";
 import type { AlbumFriend } from "@/lib/album-page-data";
 import { trackScore } from "@/lib/albumStory";
 import { cn } from "@/lib/utils";
@@ -57,7 +58,7 @@ export const TrackLine = memo(function TrackLine({ track, entry, friends, averag
               );
             })
           : null}
-        {average ? <span className="hidden text-right text-muted tabular-nums md:block">{mean == null ? "" : mean.toFixed(1)}</span> : null}
+        {average ? <span className="hidden text-right text-muted tabular-nums md:block">{mean == null ? "" : albumScore(mean)}</span> : null}
       </button>
     </li>
   );

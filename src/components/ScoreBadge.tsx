@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
+import { albumScore } from "@/components/AlbumScore";
 import { trackScore } from "@/lib/albumStory";
 import { scoreTier } from "@/lib/scoreTier";
 import { cn } from "@/lib/utils";
-
-/** An album's score as shown: one decimal, so 7.05 reads 7.1 and 8 reads 8.0. The saved score keeps both decimals. */
-export function albumScore(score: number): string {
-  return trackScore(Math.round(score * 10) / 10);
-}
 
 const isScore = (score: number | null | undefined): score is number => score != null && !Number.isNaN(score);
 

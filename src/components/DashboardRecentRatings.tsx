@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { COVER_SIZES, CoverImage } from "@/components/CoverImage";
-import { albumScore, ScoreStack } from "@/components/ScoreBadge";
+import { albumScore } from "@/components/AlbumScore";
+import { ScoreStack } from "@/components/ScoreBadge";
 import { trackScore } from "@/lib/albumStory";
 import { cn } from "@/lib/utils";
 
