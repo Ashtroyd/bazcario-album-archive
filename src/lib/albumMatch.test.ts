@@ -54,3 +54,34 @@ test("a single isn't the album, and a missing or empty track list never matches"
 test("an unclear choice between two tracks is refused", () => {
   assert.equal(matchTracks(["Echo", "Echo (feat. A)"], ["Echo (feat. B)", "Echo (feat. C)"]), null);
 });
+
+test("repeated names stay in order when bonus tracks come first", () => {
+  assert.deepEqual(matchTracks(["A", "Skit", "Skit", "B", "C", "D"], ["New", "A", "Skit", "Skit", "B", "C", "D"]), [null, 0, 1, 2, 3, 4, 5]);
+  assert.equal(matchTracks(["Skit", "Song", "Two", "Skit", "Four"], ["Skit", "Skit", "Song", "Two", "Skit", "Four"]), null);
+});
+
+test("missing apostrophes and full stops don't matter", () => {
+  assert.deepEqual(matchTracks(["Its Me", "Im Not Yours, Dont Ask", "REM"], ["It's Me", "I’m Not Yours, Don’t Ask", "R.E.M."]), straight(3));
+});
+
+test("languages, remixes and numbered parts are different recordings", () => {
+  for (const [ours, theirs] of [
+    ["Lantern", "Lantern (English)"],
+    ["Lantern", "Lantern (한국어 버전)"],
+    ["Lone Song", "Lone Song feat. Zed (Remix)"],
+    ["Lone Song", "Lone Song ft. Zed - Live"],
+    ["Harbour Part II", "Harbour Part III"],
+    ["Harbour Side A", "Harbour Side B"],
+  ]) {
+    assert.equal(matchTracks([ours, "Song"], [theirs, "Song"]), null, theirs);
+  }
+});
+
+test("two artists match however they are joined", () => {
+  const album = { name: "Together", artists: ["Ana", "Bea"] };
+  for (const artist of ["Ana & Bea", "Ana and Bea", "Ana, Bea", "Ana feat. Bea", "Ana x Bea", "Ana"]) {
+    assert.ok(sameAlbumName({ title: "Together", artist }, album), artist);
+  }
+  assert.ok(!sameAlbumName({ title: "Together", artist: "Bea" }, album));
+  assert.ok(sameAlbumName({ title: "Together", artist: "X" }, { name: "Together", artists: ["X"] }));
+});

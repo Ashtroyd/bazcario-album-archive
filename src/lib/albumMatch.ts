@@ -7,23 +7,29 @@ import { cleanTitle } from "./albumProvider";
  * track, so every archive track must find its own partner.
  */
 
-// Names made only of symbols normalise to nothing, so compare those as written.
-const key = (s: string) => normName(s) || s.trim().toLowerCase();
+/** "Its Me" is "It's Me" and "REM" is "R.E.M.". Names made only of symbols are compared as written. */
+function key(name: string): string {
+  const joined = name.replace(/['’‘`´]/g, "").replace(/(?<!\p{L})(\p{L})\.(?=\p{L}(?!\p{L}))/gu, "$1");
+  return normName(joined) || name.trim().toLowerCase();
+}
 
 const FEATURE = /^(feat|ft|featuring|with)\b/i;
 // "(Live)" or "(English Version)" is a different recording, so those words are never dropped.
 const RECORDING =
-  /\b(ver|version|remix|mix|edit|live|acoustic|instrumental|inst|demo|sped|slowed|speed|unplugged|remaster|remastered|reprise|part|pt|karaoke|acapella|a cappella|cover|extended|orchestral|interlude|intro|outro)\b|\d/i;
+  /\b(ver|version|remix|mix|edit|live|acoustic|instrumental|inst|demo|sped|slowed|speed|unplugged|remaster|remastered|reprise|part|pt|karaoke|acapella|a cappella|cover|extended|orchestral|interlude|intro|outro|stripped|piano|club|radio|dub|session|english|korean|japanese|chinese|mandarin|cantonese|spanish|french|german|italian|portuguese|thai)\b|\d/i;
+// "(한국어 버전)": what it says can't be checked, so it counts as a different recording too.
+const OTHER_SCRIPT = /(?!\p{Script=Latin})\p{L}/u;
+
 
 const stripBrackets = (name: string, drop: (inside: string) => boolean) =>
   name.replace(/[([]([^)\]]*)[)\]]/g, (whole, inside: string) => (drop(inside.trim()) ? " " : whole));
 
 function withoutFeature(name: string): string {
-  return key(stripBrackets(name, (inside) => FEATURE.test(inside)).replace(/\s(feat|ft)\.?\s.*$/i, "")) || key(name);
+  return key(stripBrackets(name, (inside) => FEATURE.test(inside)).replace(/\s(feat|ft)\.?\s.*?(?=\s[-–—]\s|\s*[([]|$)/i, "")) || key(name);
 }
 
 function bareName(name: string): string {
-  return key(stripBrackets(name, (inside) => FEATURE.test(inside) || !RECORDING.test(inside))) || key(name);
+  return key(stripBrackets(name, (inside) => FEATURE.test(inside) || !(RECORDING.test(inside) || OTHER_SCRIPT.test(inside)))) || key(name);
 }
 
 function sameApartFromExtras(a: string, b: string): boolean {
@@ -50,23 +56,31 @@ function typos(a: string, b: string): number {
   return d[a.length][b.length];
 }
 
+/** One slip in one longer word. "Part II" and "Part III", or "Side A" and "Side B", are different tracks. */
 function looksLikeTypo(a: string, b: string): boolean {
   const x = withoutFeature(a);
   const y = withoutFeature(b);
   if (Math.min(x.length, y.length) < 8) return false;
   if (x.replace(/\D/g, "") !== y.replace(/\D/g, "")) return false;
-  return typos(x, y) === 1;
+  const words = x.split(" ");
+  const others = y.split(" ");
+  if (words.length !== others.length) return false;
+  const changed = words.flatMap((word, i) => (word === others[i] ? [] : [[word, others[i]]]));
+  return changed.length === 1 && Math.min(changed[0][0].length, changed[0][1].length) >= 5 && typos(changed[0][0], changed[0][1]) === 1;
 }
+
+/** "Ana & Bea", "Ana feat. Bea" and Spotify's "Ana, Bea" are the same people. */
+const people = (artist: string) => key(artist).replace(/(^|\s)(and|x|feat|ft|featuring|with)(?=\s)/g, "").trim();
 
 /** Same title and artist, ignoring case, punctuation and "- The 2nd Album" style endings. */
 export function sameAlbumName(
   archive: { title: string; artist: string },
   spotify: { name: string; artists: string[] },
 ): boolean {
-  const artist = key(archive.artist);
+  const artist = people(archive.artist);
   return (
     key(cleanTitle(archive.title)) === key(cleanTitle(spotify.name)) &&
-    (artist === key(spotify.artists.join(", ")) || artist === key(spotify.artists[0] ?? ""))
+    (artist === people(spotify.artists.join(", ")) || artist === people(spotify.artists[0] ?? ""))
   );
 }
 
@@ -87,11 +101,14 @@ export function matchTracks(archive: string[], spotify: string[]): (number | nul
     free.delete(a);
   };
 
-  spotify.forEach((name, s) => {
-    // The same position first, so two tracks with one name keep their order.
-    const same = [...free].filter((a) => key(archive[a]) === key(name));
-    if (same.length > 0) pair(s, same.includes(s) ? s : same[0]);
-  });
+  for (const name of new Set(archive.map(key))) {
+    const ours = archive.flatMap((n, a) => (key(n) === name ? [a] : []));
+    const theirs = spotify.flatMap((n, s) => (key(n) === name ? [s] : []));
+    if (theirs.length === 0) continue;
+    // Two tracks called "Interlude" pair in order. With three on one side, nothing says which is which.
+    if (ours.length !== theirs.length) return null;
+    theirs.forEach((s, i) => pair(s, ours[i]));
+  }
 
   const open = () => spotify.flatMap((_, s) => (result[s] === null ? [s] : []));
   const close = open().map((s) => ({ s, options: [...free].filter((a) => sameApartFromExtras(archive[a], spotify[s])) }));
