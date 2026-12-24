@@ -14,9 +14,11 @@ import {
   parseGroupParam,
   toggleGroupMember,
 } from "@/lib/groupCompare";
+import { visibleGroup } from "@/lib/compareVisibility";
 import { getAlbumHeading, titled } from "@/lib/page-metadata";
 import { hiddenText } from "@/lib/rate-together";
 import { loadPairings } from "@/lib/rate-together-data";
+import { paginate } from "@/lib/paginate";
 import { averageScore } from "@/lib/scoreTier";
 import { createClient } from "@/lib/supabase/server";
 import { trackScore } from "@/lib/albumStory";
@@ -53,7 +55,7 @@ export default async function GroupComparePage({
   if (!albumData) notFound();
   const album = albumData as Album;
 
-  const [{ data: tracksData }, { data: ratersData }, { data: myProfile }, pairings] = await Promise.all([
+  const [{ data: tracksData, error: tracksError }, { data: ratersData }, { data: myProfile }, pairings] = await Promise.all([
     supabase.from("tracks").select("*").eq("album_id", id).order("track_order"),
     supabase
       .from("ratings")
@@ -62,6 +64,8 @@ export default async function GroupComparePage({
     supabase.from("profiles").select("display_name, avatar_url").eq("id", me).maybeSingle(),
     loadPairings(supabase, id),
   ]);
+  // Without the tracks there is no telling what to hide, so show the error page instead.
+  if (tracksError) throw tracksError;
   const tracks = (tracksData ?? []) as Track[];
   const raters = (ratersData ?? []) as unknown as Rater[];
   const mine = raters.find((r) => r.user_id === me) ?? null;
@@ -76,20 +80,28 @@ export default async function GroupComparePage({
   const people = [me, ...selected];
 
   const trackIds = tracks.map((t) => t.id);
-  const { data: trData } =
+  // Every page of rows, or an error: a missing score would look like nothing to hide.
+  const trData =
     trackIds.length > 0
-      ? await supabase
-          .from("track_ratings")
-          .select("user_id, track_id, rating")
-          .in("user_id", people)
-          .in("track_id", trackIds)
-      : { data: [] };
-  const scores = new Map<string, Map<string, number>>();
-  for (const r of trData ?? []) {
-    const m = scores.get(r.user_id) ?? new Map<string, number>();
+      ? await paginate<{ user_id: string; track_id: string; rating: number | string }>((from, to) =>
+          supabase
+            .from("track_ratings")
+            .select("user_id, track_id, rating")
+            .in("user_id", people)
+            .in("track_id", trackIds)
+            .order("id")
+            .range(from, to),
+        )
+      : [];
+  const allScores = new Map<string, Map<string, number>>();
+  for (const r of trData) {
+    const m = allScores.get(r.user_id) ?? new Map<string, number>();
     m.set(r.track_id, Number(r.rating));
-    scores.set(r.user_id, m);
+    allScores.set(r.user_id, m);
   }
+  const allOverall = new Map(raters.flatMap((r) => (r.overall_rating != null ? [[r.user_id, Number(r.overall_rating)] as const] : [])));
+  // Render only from this: the maps above still hold the hidden scores.
+  const { scores, overall, hidden } = visibleGroup(me, people, allScores, allOverall);
 
   const rows = buildGroupRows(
     tracks.map((t) => ({ id: t.id, name: t.name, order: t.track_order })),
@@ -98,10 +110,6 @@ export default async function GroupComparePage({
   );
   const { divisive, consensus } = groupHighlights(rows);
   const byId = new Map(raters.map((r) => [r.user_id, r]));
-  const overall = people.map((p) => {
-    const v = byId.get(p)?.overall_rating;
-    return v != null ? Number(v) : null;
-  });
   const groupAverage = averageScore(overall);
   const columns = people.map((p) =>
     p === me
@@ -158,7 +166,11 @@ export default async function GroupComparePage({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="card">
               <p className="eyebrow">Group Average</p>
-              <ScoreBadge tier score={groupAverage} className="text-3xl" />
+              {groupAverage == null && hidden.size > 0 ? (
+                <span className="text-3xl font-bold text-muted">Hidden</span>
+              ) : (
+                <ScoreBadge tier score={groupAverage} className="text-3xl" />
+              )}
               <p className="text-sm text-muted">
                 {overall.filter((n) => n != null).length} of {people.length} album scores
               </p>
@@ -192,8 +204,17 @@ export default async function GroupComparePage({
             </div>
           </div>
 
-          <GroupTable caption={`Track scores for ${album.title}, by person`} columns={columns} rows={rows} overall={overall} groupAverage={groupAverage} highlightId={divisive?.id ?? null} />
-          {mine == null ? (
+          {hidden.size > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
+              <p className="text-sm text-muted">You see a track’s scores once you score it.</p>
+              <Link href={`/album/${id}`} className="btn btn-outline">
+                {scores.get(me)?.size ? "Keep Scoring" : "Start Scoring"}
+              </Link>
+            </div>
+          ) : null}
+
+          <GroupTable caption={`Track scores for ${album.title}, by person`} columns={columns} rows={rows} overall={overall} groupAverage={groupAverage} highlightId={divisive?.id ?? null} hidden={hidden} />
+          {mine == null && hidden.size === 0 ? (
             <p className="text-sm text-muted">
               You haven&apos;t rated this album yet.{" "}
               <Link href={`/album/${id}`} className="font-semibold text-accent-ink hover:underline">

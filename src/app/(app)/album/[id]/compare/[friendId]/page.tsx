@@ -76,7 +76,7 @@ export default async function ComparePage({
   const trackIds = tracks.map((t) => t.id);
   const inIds = trackIds.length ? trackIds : [NIL];
 
-  const [{ data: mineTR }, { data: theirsTR, error: theirsError }, { data: ratingRows }, pairings] =
+  const [{ data: mineTR, error: mineError }, { data: theirsTR, error: theirsError }, { data: ratingRows }, pairings] =
     await Promise.all([
       supabase
         .from("track_ratings")
@@ -98,7 +98,7 @@ export default async function ComparePage({
       loadPairings(supabase, id),
     ]);
   // Without these there is no telling what to hide, so show the error page instead.
-  if (tracksError || theirsError) throw tracksError ?? theirsError;
+  if (tracksError || mineError || theirsError) throw tracksError ?? mineError ?? theirsError;
 
   const toSide = (r: {
     rating: number | string | null;

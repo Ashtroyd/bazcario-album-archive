@@ -12,6 +12,7 @@ export function GroupTable({
   overall,
   groupAverage,
   highlightId,
+  hidden,
 }: {
   caption: string;
   columns: { id: string; name: string; avatar: string | null }[];
@@ -19,6 +20,8 @@ export function GroupTable({
   overall: (number | null)[];
   groupAverage: number | null;
   highlightId: string | null;
+  /** Per person, the tracks with a score the viewer can't see yet. The scores themselves are never passed in. */
+  hidden: ReadonlyMap<string, ReadonlySet<string>>;
 }) {
   return (
     <div role="region" aria-label={caption} tabIndex={0} className="surface-panel overflow-x-auto overscroll-x-contain">
@@ -59,7 +62,7 @@ export function GroupTable({
               </th>
               {r.scores.map((s, i) => (
                 <td key={columns[i].id} className={"px-2 py-2 text-center text-ink tabular-nums"}>
-                  {s != null ? trackScore(s) : <span className="text-muted">–</span>}
+                  {s != null ? trackScore(s) : <span className="text-muted">{hidden.get(columns[i].id)?.has(r.id) ? "Hidden" : "–"}</span>}
                 </td>
               ))}
               <td className={"px-3 py-2 pr-4 text-center font-semibold text-ink tabular-nums"}>
@@ -75,7 +78,7 @@ export function GroupTable({
             </th>
             {overall.map((s, i) => (
               <td key={columns[i].id} className={"px-2 py-2 text-center font-semibold text-ink tabular-nums"}>
-                {s != null ? albumScore(s) : <span className="text-muted">–</span>}
+                {s != null ? albumScore(s) : <span className="text-muted">{hidden.has(columns[i].id) ? "Hidden" : "–"}</span>}
               </td>
             ))}
             <td className={"px-3 py-2 pr-4 text-center font-bold text-ink tabular-nums"}>

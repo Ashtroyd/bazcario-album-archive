@@ -44,3 +44,35 @@ export function visibleFriend(
     viewerHasScored: [...mine.keys()].some(scored),
   };
 }
+
+export type VisibleGroup = {
+  /** Track scores per person, without the ones the viewer hasn't earned. */
+  scores: Map<string, Map<string, number>>;
+  /** Album scores in the order of `people`; null while any of that person's tracks is hidden. */
+  overall: (number | null)[];
+  /** Per friend, the tracks they have scored and the viewer hasn't. Friends with none are left out. */
+  hidden: Map<string, Set<string>>;
+};
+
+/** The same rule for a group: each friend's score for a track waits until the viewer has scored it. */
+export function visibleGroup(
+  viewer: string,
+  people: string[],
+  scores: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  overall: ReadonlyMap<string, number>,
+): VisibleGroup {
+  const mine = scores.get(viewer);
+  const visible: VisibleGroup["scores"] = new Map();
+  const hidden: VisibleGroup["hidden"] = new Map();
+  for (const person of people) {
+    const shown = new Map<string, number>();
+    const held = new Set<string>();
+    for (const [track, score] of scores.get(person) ?? []) {
+      if (person === viewer || mine?.has(track)) shown.set(track, score);
+      else held.add(track);
+    }
+    visible.set(person, shown);
+    if (held.size > 0) hidden.set(person, held);
+  }
+  return { scores: visible, overall: people.map((p) => (hidden.has(p) ? null : (overall.get(p) ?? null))), hidden };
+}

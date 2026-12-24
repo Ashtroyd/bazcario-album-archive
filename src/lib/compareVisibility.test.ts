@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { RatingRow, Side } from "@/components/compare/CompareParts";
-import { visibleFriend } from "./compareVisibility";
+import { visibleFriend, visibleGroup } from "./compareVisibility";
 
 const side = (rating: number | null): Side => ({ rating, replay: "High", notes: `note ${rating}` });
 const sides = (scores: Record<string, number | null>) =>
@@ -81,4 +81,23 @@ test("a favourite on a hidden track is left out, and the rest stays", () => {
 
 test("a friend with nothing on the album has no data", () => {
   assert.equal(visibleFriend(sides({ t1: 5 }), new Map(), null).hasData, false);
+});
+
+test("a group hides each friend's unearned tracks and their album score", () => {
+  const scores = new Map([
+    ["me", new Map([["t1", 0]])],
+    ["a", new Map([["t1", 8], ["t2", 4]])],
+    ["b", new Map([["t1", 7]])],
+  ]);
+  const group = visibleGroup("me", ["me", "a", "b", "c"], scores, new Map([["me", 0], ["a", 6], ["b", 7]]));
+  assert.deepEqual([...group.scores.get("a")!], [["t1", 8]]);
+  assert.deepEqual([...group.scores.get("me")!], [["t1", 0]]);
+  assert.deepEqual([...group.hidden], [["a", new Set(["t2"])]]);
+  assert.deepEqual(group.overall, [0, null, 7, null]);
+});
+
+test("a group hides everything a friend scored when the viewer has scored nothing", () => {
+  const group = visibleGroup("me", ["me", "a"], new Map([["a", new Map([["t1", 8]])]]), new Map([["a", 8]]));
+  assert.equal(group.scores.get("a")!.size, 0);
+  assert.deepEqual(group.overall, [null, null]);
 });
