@@ -588,8 +588,10 @@ begin
     where (f.user_id = me and f.friend_id = r.inviter_id) or (f.friend_id = me and f.user_id = r.inviter_id)
     order by f.id for share;
   select * into r from private.rate_together p where p.id = pairing and p.invitee_id = me for update;
-  if found and r.status = 'scoring' then
-    return; -- a second tap
+  -- A second tap. The same answer once revealed or left, or it would say whether
+  -- a friend who is now Private had finished.
+  if found and r.accepted_at is not null then
+    return;
   end if;
   if not found or r.status <> 'pending' or not public.are_friends(me, r.inviter_id) then
     raise exception 'no_invite';

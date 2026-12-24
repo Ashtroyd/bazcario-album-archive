@@ -509,6 +509,60 @@ begin
 end;
 $$;
 
+-- Accepting again answers the same whether it's scoring, revealed or left, so it
+-- never says whether a friend who is now Private had finished.
+do $$
+declare
+  dee uuid := gen_random_uuid(); eve uuid := gen_random_uuid();
+  pairings uuid[]; declined uuid; p uuid; album uuid; answer text; answers text[]; before text;
+  stored constant text := 'select concat((select string_agg(r::text, '','' order by r.id) from private.rate_together r), (select string_agg(h::text, '','' order by h.pairing_id, h.viewer_id) from private.rate_together_hidden h))';
+begin
+  perform pg_temp.friends(array[dee, eve]);
+  -- Dee invites eve to four albums: scoring, revealed, left and declined.
+  for i in 1..4 loop
+    album := pg_temp.album(dee, 1);
+    perform pg_temp.act_as(dee); p := public.invite_to_rate_together(album, eve);
+    perform pg_temp.act_as(eve);
+    if i = 4 then
+      perform public.decline_rate_together(p);
+      declined := p;
+    else
+      perform public.accept_rate_together(p);
+      pairings := pairings || p;
+      if i = 2 then
+        perform pg_temp.score_first(eve, album, 1);
+        perform pg_temp.act_as(dee); perform pg_temp.score_first(dee, album, 1);
+      elsif i = 3 then
+        perform public.leave_rate_together(p);
+      end if;
+    end if;
+    reset role;
+  end loop;
+  perform pg_temp.is((select string_agg(r.status::text, ' ' order by array_position(pairings, r.id)) from private.rate_together r where r.id = any(pairings)), 'scoring revealed left', 'The three pairings');
+  update public.profiles set visibility = 'private' where id = dee;
+  execute stored into before;
+
+  foreach p in array pairings loop
+    perform pg_temp.act_as(eve);
+    begin
+      perform public.accept_rate_together(p);
+      answer := 'accepted';
+    exception when others then answer := sqlstate || ' ' || sqlerrm;
+    end;
+    answers := answers || answer;
+    perform pg_temp.is(public.decline_rate_together(p), false, 'Declining after accepting');
+    perform pg_temp.act_as(dee);
+    perform pg_temp.is(public.cancel_rate_together(p), false, 'Cancelling after it was accepted');
+  end loop;
+  perform pg_temp.is(answers, array['accepted', 'accepted', 'accepted'], 'Accepting again when scoring, revealed and left');
+  perform pg_temp.act_as(eve);
+  perform pg_temp.refused(format('select public.accept_rate_together(%L)', declined), 'no_invite');
+  reset role;
+  execute stored into answer;
+  perform pg_temp.is(answer, before, 'Answering again changed something');
+end;
+$$;
+
 -- A waiting invite goes when both have finished.
 do $$
 declare

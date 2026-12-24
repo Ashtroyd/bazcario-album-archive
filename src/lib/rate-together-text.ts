@@ -49,7 +49,9 @@ export function failureText(action: PairAction | "invite", reason: RateTogetherR
     case "they_invited_you":
       return null;
     case "changed":
-      return action === "accept" || action === "decline" || action === "cancel" ? "This invite has ended." : null;
+      // Cancelling fails like this when the friend has just accepted, right above "Rating with Jo".
+      if (action === "cancel") return "This invite has already been answered.";
+      return action === "accept" || action === "decline" ? "This invite has ended." : null;
     case "other":
       return `${NOT_DONE[action]} Check your connection and try again.`;
   }

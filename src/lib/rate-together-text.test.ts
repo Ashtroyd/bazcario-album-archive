@@ -45,7 +45,8 @@ test("leaving explains who will see what", () => {
 test("failures are worded for what was tried", () => {
   assert.equal(failureText("invite", "limit", "Priya"), "You can send 10 invites a day. This one wasn’t sent.");
   assert.equal(failureText("accept", "friend_is_private", "Priya"), "Priya’s ratings are private, so this can’t start.");
-  for (const action of ["accept", "decline", "cancel"] as const) assert.equal(failureText(action, "changed", "Priya"), "This invite has ended.");
+  for (const action of ["accept", "decline"] as const) assert.equal(failureText(action, "changed", "Priya"), "This invite has ended.");
+  assert.equal(failureText("cancel", "changed", "Priya"), "This invite has already been answered.");
   assert.equal(failureText("leave", "changed", "Priya"), null);
   assert.equal(failureText("leave", "other", "Priya"), "You haven’t left. Check your connection and try again.");
   for (const reason of ["changed", "declined", "they_invited_you", "you_are_private"] as const) assert.equal(failureText("invite", reason, "Priya"), null);
