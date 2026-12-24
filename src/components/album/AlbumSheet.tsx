@@ -206,7 +206,7 @@ export function AlbumSheet({
               alt={`Cover of ${album.title}`}
               sizes="(max-width: 767px) 214px, 300px"
               priority
-              className="aspect-square w-full rounded-[0.75rem] shadow-[0_18px_44px_rgb(0_0_0/0.3)] md:shadow-[0_26px_64px_rgb(0_0_0/0.32)]"
+              className="aspect-square w-full rounded-[0.75rem] shadow-[var(--cover-shadow)]"
             />
           </div>
           <AlbumTitle album={album} />

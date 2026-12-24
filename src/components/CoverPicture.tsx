@@ -42,6 +42,7 @@ export function CoverPicture({
     ref: check,
     src: url,
     alt,
+    "data-cover": "",
     width: 640,
     height: 640,
     onError: () => setFailed(true),

@@ -58,11 +58,15 @@ Follow `src/components/album/useTrackScores.ts` and `SaveToast.tsx`:
 
 ## Transitions
 
-Read `node_modules/next/dist/docs/app/guides/view-transitions.md` first. For a cover
-moving between pages: one matching name per album, unique on the page (the same album can
-appear twice), a plain fade when there's no match, and nothing under reduced motion. Check
-it doesn't fight `animate-page-in` in `src/app/(app)/template.tsx`, and that going back
-and opening quickly twice both work.
+`CoverFlight` (in the app layout) moves an album's cover between a page and the album page,
+both ways. New pages get it for free: put a `CoverImage` inside the link to `/album/[id]`, or
+in the same `<li>`. It finds covers by `data-cover`, so a person's photo in the row is ignored,
+and it ends at `.sleeve-cover`, which the album page and its loading outline share.
+
+It isn't React's `<ViewTransition>`, which skips Back and needs the next page ready at once.
+For another kind of transition, read `node_modules/next/dist/docs/app/guides/view-transitions.md`
+first. Nothing moves under reduced motion. Check that it doesn't fight `animate-page-in` in
+`src/app/(app)/template.tsx`, and that going back and opening quickly twice both work.
 
 ## Speed
 
