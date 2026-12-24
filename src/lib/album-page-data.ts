@@ -4,6 +4,7 @@ import type { ListenRow } from "@/components/ListenLog";
 import { shortNames } from "./albumStory";
 import type { EarlierScore } from "./earlierScores";
 import type { QueueStatus } from "./listening-queue";
+import { findPairings } from "./rate-together-data";
 import type { Album, Rating, ReplayValue, Track } from "./types";
 
 type Person = { display_name: string | null; avatar_url: string | null } | null;
@@ -41,7 +42,7 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
     return { tracks, trackComments: (data ?? []) as unknown as (CommentRow & { target_id: string })[] };
   };
 
-  const [album, { tracks, trackComments }, overalls, scores, listens, queue, history] = await Promise.all([
+  const [album, { tracks, trackComments }, overalls, scores, listens, queue, history, foundPairings] = await Promise.all([
     client.from("albums").select("*, profiles!albums_created_by_fkey(display_name, avatar_url)").eq("id", id).maybeSingle(),
     tracksAndComments(),
     client.from("ratings").select("*, profiles(display_name, avatar_url)").eq("album_id", id),
@@ -60,6 +61,7 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
       .select("track_id, rating, scored_at, track:tracks!inner(album_id)")
       .eq("user_id", me)
       .eq("track.album_id", id),
+    findPairings(client, id),
   ]);
   if (!album.data) return null;
 
@@ -74,13 +76,18 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
   const overallRows = (overalls.data ?? []) as unknown as OverallRow[];
 
   const friendRows = overallRows.filter((r) => r.user_id !== me && r.overall_rating != null);
-  const names = shortNames(friendRows.map((r) => r.profiles?.display_name?.trim() || "Friend"));
+  const pairings = foundPairings ?? [];
+  // Everyone the page names, once each, so the same person is called the same thing throughout.
+  const people = new Map(friendRows.map((r) => [r.user_id, r.profiles?.display_name?.trim() || "Friend"]));
+  for (const { friend } of pairings) if (!people.has(friend.id)) people.set(friend.id, friend.name);
+  const short = shortNames([...people.values()]);
+  const names = new Map([...people.keys()].map((person, i) => [person, short[i]]));
   const friends: AlbumFriend[] = friendRows
-    .map((r, i) => {
+    .map((r) => {
       const own = scoreRows.filter((s) => s.user_id === r.user_id);
       return {
         id: r.user_id,
-        name: names[i],
+        name: names.get(r.user_id)!,
         avatar: r.profiles?.avatar_url ?? null,
         overall: Number(r.overall_rating),
         finished: tracks.length > 0 && own.length >= tracks.length,
@@ -92,7 +99,11 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
   return {
     album: album.data as unknown as Album & { profiles: Person },
     tracks,
+    /** Someone whose scores are hidden by a pairing is in `pairings` but not here. */
     friends,
+    pairings: pairings.map((p) => ({ ...p, friend: { ...p.friend, name: names.get(p.friend.id)! } })),
+    /** False until the database has Rate Together, and for an album with nothing to score. */
+    canRateTogether: foundPairings != null && tracks.length > 0,
     myRating: (overallRows.find((r) => r.user_id === me) as unknown as Rating | undefined) ?? null,
     myScores: tracks.map((t) => {
       const row = mine.get(t.id);

@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Pairing } from "./rate-together";
+import { failureText, leaveQuestion, updateText } from "./rate-together-text";
+
+const pairing = (over: Partial<Pairing> = {}): Pairing => ({
+  id: "p", album: { id: "a", title: "T", artist: "A", cover: null }, friend: { id: "f", name: "Priya", avatar: null }, isFriend: true,
+  invitedByMe: true, status: "scoring", leftBy: null, friendIsPrivate: false, friendFinished: false, iFinished: false, hidden: true,
+  alreadyScored: false, at: "2026-01-02T00:00:00Z", newsAt: null, ...over,
+});
+const says = (over: Partial<Pairing>) => {
+  const { before, after, second, href } = updateText(pairing(over));
+  return [`${before} T ${after}`.trim(), second, href];
+};
+
+test("Updates says what happened, from either side", () => {
+  const hidden = "Scores stay hidden until you both finish";
+  assert.deepEqual(says({ status: "pending" }), ["You invited Priya to rate T together", "Waiting for an answer", "/album/a"]);
+  assert.deepEqual(says({}), ["Priya accepted your invite to rate T together", hidden, "/album/a"]);
+  assert.deepEqual(says({ invitedByMe: false }), ["You’re rating T with Priya", hidden, "/album/a"]);
+  assert.deepEqual(says({ status: "declined" }), ["Priya declined your invite to rate T together", null, "/album/a"]);
+  assert.deepEqual(says({ iFinished: true }), ["You finished T", "Priya is still scoring", "/album/a"]);
+  assert.deepEqual(says({ friendFinished: true }), ["Priya finished T", "Finish yours to see both sets of scores", "/album/a"]);
+  assert.deepEqual(says({ status: "revealed", hidden: false }), ["Scores revealed for T", "You and Priya have both finished", "/album/a/compare/f"]);
+});
+
+test("after leaving, the row opens Compare only once the scores are earned", () => {
+  assert.deepEqual(says({ status: "left", leftBy: "me" }), ["You stopped rating T with Priya", "Finish the album to see their scores", "/album/a"]);
+  assert.deepEqual(says({ status: "left", leftBy: "them", hidden: false }), ["Priya stopped rating T with you", "You can see their scores", "/album/a/compare/f"]);
+  assert.equal(says({ status: "left", leftBy: null })[1], null);
+});
+
+test("a Private friend's row says only that, and never opens Compare", () => {
+  assert.deepEqual(says({ status: "private", friendIsPrivate: true, friendFinished: null, hidden: false }), ["You’re rating T with Priya", "Private", "/album/a"]);
+  assert.deepEqual(says({ status: "left", leftBy: "me", hidden: false, friendIsPrivate: true }).slice(1), ["Private", "/album/a"]);
+});
+
+test("leaving explains who will see what", () => {
+  const start = "Stop rating this album with Priya? You can’t start again. ";
+  assert.equal(leaveQuestion(pairing(), "Priya"), `${start}You’ll each need to score every track to see the other’s scores.`);
+  assert.equal(leaveQuestion(pairing({ iFinished: true }), "Priya"), `${start}You’ll see Priya’s scores now. Priya will see yours after scoring every track.`);
+  assert.equal(leaveQuestion(pairing({ friendFinished: true }), "Priya"), `${start}Priya will see your scores now. You’ll see Priya’s after scoring every track.`);
+  assert.doesNotMatch(leaveQuestion(pairing({ status: "private", iFinished: true, friendFinished: null }), "Priya"), /see Priya’s scores now/);
+});
+
+test("failures are worded for what was tried", () => {
+  assert.equal(failureText("invite", "limit", "Priya"), "You can send 10 invites a day. This one wasn’t sent.");
+  assert.equal(failureText("accept", "friend_is_private", "Priya"), "Priya’s ratings are private, so this can’t start.");
+  assert.equal(failureText("accept", "changed", "Priya"), "This invite was cancelled.");
+  assert.equal(failureText("leave", "other", "Priya"), "You haven’t left. Check your connection and try again.");
+  for (const reason of ["changed", "declined", "they_invited_you", "you_are_private"] as const) assert.equal(failureText("invite", reason, "Priya"), null);
+});

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Sleeve } from "@/components/album/Sleeve";
 import { Comments } from "@/components/Comments";
 import { trackScore } from "@/lib/albumStory";
+import { hiddenText } from "@/lib/rate-together";
+import { loadPairings } from "@/lib/rate-together-data";
 import {
   CompareHeading,
   DetailColumn,
@@ -73,7 +75,7 @@ export default async function ComparePage({
   const trackIds = tracks.map((t) => t.id);
   const inIds = trackIds.length ? trackIds : [NIL];
 
-  const [{ data: mineTR }, { data: theirsTR }, { data: ratingRows }] =
+  const [{ data: mineTR }, { data: theirsTR }, { data: ratingRows }, pairings] =
     await Promise.all([
       supabase
         .from("track_ratings")
@@ -92,6 +94,7 @@ export default async function ComparePage({
         )
         .eq("album_id", id)
         .in("user_id", [user!.id, friendId]),
+      loadPairings(supabase, id),
     ]);
 
   const toSide = (r: {
@@ -130,6 +133,7 @@ export default async function ComparePage({
     .sort((x, y) => y.gap! - x.gap!)[0];
 
   const friendName = friendProfile?.display_name ?? "Friend";
+  const hidden = hiddenText(pairings.find((p) => p.friend.id === friendId));
   const theyHaveData = (theirsTR ?? []).length > 0 || frRating != null;
 
   // Taste match on this album, from shared track ratings.
@@ -182,8 +186,7 @@ export default async function ComparePage({
         {!theyHaveData ? (
           <div className="card space-y-3 text-sm text-muted">
             <p>
-              Nothing to compare yet: {friendName}{" "}
-              hasn&apos;t rated this album (or you&apos;re not friends).
+              {hidden ?? `Nothing to compare yet: ${friendName} hasn't rated this album (or you're not friends).`}
             </p>
             <div className="flex flex-wrap gap-2">
               <Link href={`/album/${id}`} className="btn btn-outline">
