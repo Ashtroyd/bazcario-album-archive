@@ -34,17 +34,19 @@ export function CompareHeading({ cover, title, album, detail }: { cover: string 
   );
 }
 
-export function PersonHeader({ name, avatarUrl, avatarName, overall }: {
+export function PersonHeader({ name, avatarUrl, avatarName, overall, hidden = false }: {
   name: string;
   avatarUrl?: string | null;
   avatarName?: string | null;
   overall: number | null;
+  /** There is a score, but the viewer can't see it yet. */
+  hidden?: boolean;
 }) {
   return (
     <div className="card flex flex-col items-center gap-1 text-center">
       <Avatar url={avatarUrl} name={avatarName ?? name} size={44} />
       <span className="mt-1 max-w-full text-sm wrap-anywhere text-muted">{name}</span>
-      <span className={overall != null ? "stat" : "stat text-muted"}>{overall != null ? albumScore(overall) : "–"}</span>
+      <span className={overall != null ? "stat" : "stat text-muted"}>{overall != null ? albumScore(overall) : hidden ? "Hidden" : "–"}</span>
     </div>
   );
 }
@@ -75,14 +77,15 @@ export function DetailColumn({ rating, trackName }: { rating: RatingRow | null; 
   );
 }
 
-/** One person's half of a track row. The number gets a filled shape when you're 3 or more apart. */
-export function TrackSide({ side, label, far }: { side: Side; label: string; far: boolean }) {
+/** One person's half of a track row. The number gets a filled shape when you're 3 or more apart.
+ *  `hidden` says there is a score the viewer can't see yet; the score itself is never passed in. */
+export function TrackSide({ side, label, far, hidden = false }: { side: Side; label: string; far: boolean; hidden?: boolean }) {
   return (
     <div className="min-w-0">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
         <span className={cn("text-xl font-bold tabular-nums", side?.rating == null ? "text-muted" : "text-ink", far && "-ml-2 rounded-[0.625rem] bg-ivory px-2")}>
-          {side?.rating == null ? "–" : trackScore(side.rating)}
+          {side?.rating == null ? (hidden ? "Hidden" : "–") : trackScore(side.rating)}
         </span>
         <ReplayBadge value={side?.replay ?? null} />
       </p>
