@@ -11,7 +11,7 @@ type AlbumRow = {
   id: string; title: string; artist: string; release_year: number | null; genre: string | null;
   cover_image_url: string | null; cover_colors: CoverColors | null; created_at: string; tracks: { id: string; name: string }[];
 };
-type FollowRow = { name: string; spotify_artist_id: string | null; apple_artist_id: string | null };
+type FollowRow = { id: string; name: string; spotify_artist_id: string | null; apple_artist_id: string | null };
 type FriendRow = { album_id: string; profiles: { display_name: string | null } | null };
 export type ArtistNewRelease = Pick<ArtistRelease, "id" | "title" | "album_type" | "release_date" | "cover_url">;
 
@@ -26,7 +26,8 @@ export type ArtistPageData = {
   scoredBy: Map<string, string>;
   /** Your single-song scores, best first. */
   songs: ArtistSong[];
-  followed: boolean;
+  /** Your follows of this artist, usually one. */
+  followIds: string[];
   /** Cached releases that aren't in the archive. Empty unless followed. */
   releases: ArtistNewRelease[];
 };
@@ -54,7 +55,7 @@ export async function loadArtist(client: SupabaseClient, me: string, name: strin
       client.from("song_ratings").select("*, song:songs(*)")
         .eq("user_id", me).order("id").range(from, to).abortSignal(signal())),
     paginate<FollowRow>((from, to) =>
-      client.from("followed_artists").select("name, spotify_artist_id, apple_artist_id")
+      client.from("followed_artists").select("id, name, spotify_artist_id, apple_artist_id")
         .eq("user_id", me).order("id").range(from, to).abortSignal(signal())),
     loadFriendIds(),
   ]);
@@ -108,7 +109,7 @@ export async function loadArtist(client: SupabaseClient, me: string, name: strin
     songs: songs
       .map((s) => ({ id: s.id, title: s.title, album: s.album_title, cover: s.cover_image_url, score: s.my_rating.rating }))
       .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, "en")),
-    followed: follows.length > 0,
+    followIds: follows.map((f) => f.id),
     releases: notInArchive(releases, rows.map((a) => a.title)).slice(0, MAX_RELEASES),
   };
 }
