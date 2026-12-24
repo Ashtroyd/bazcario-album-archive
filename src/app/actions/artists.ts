@@ -2,17 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { normName, searchAppleArtists, type AppleArtist } from "@/lib/appleMusic";
+import { matchArtist, normName, searchAppleArtists, type AppleArtist } from "@/lib/appleMusic";
+import { isVariousArtists } from "@/lib/artist-link";
+import { sameArtist } from "@/lib/artist";
 import { lookupArtistMeta, type ArtistMeta } from "@/lib/musicbrainz";
 
 export type ArtistSearchResult = AppleArtist & { meta: ArtistMeta | null };
 export type ArtistActionResult = { ok: true } | { ok: false; error: string };
+/** `choose`: nothing is followed yet, because Apple Music has several by that name, only near matches, or (empty) none. */
+export type FollowByNameResult = { ok: true; choose?: AppleArtist[] } | { ok: false; error: string };
 
 const APPLE_ID = /^[0-9]{1,20}$/;
 
 function refresh() {
   revalidatePath("/announcements");
   revalidatePath("/activity");
+  revalidatePath("/artist");
 }
 
 export async function searchArtistsAction(query: string): Promise<ArtistSearchResult[]> {
@@ -73,6 +78,68 @@ export async function unfollowArtist(formData: FormData) {
 
   await supabase.from("followed_artists").delete().eq("id", id).eq("user_id", user.id);
   refresh();
+}
+
+/**
+ * Follow from an artist's page, which knows only the name. One exact match on Apple Music is
+ * followed straight away; otherwise the person picks, and the pick comes back as `appleArtistId`.
+ * The name is kept as the archive has it, so the page recognises the follow.
+ */
+export async function followArtistByName(rawName: string, appleArtistId?: string): Promise<FollowByNameResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sign in again to follow this artist." };
+
+  const name = String(rawName ?? "").trim().slice(0, 200);
+  if (!name || isVariousArtists(name)) return { ok: false, error: "That isn’t an artist you can follow." };
+  if (appleArtistId !== undefined && !APPLE_ID.test(appleArtistId)) return { ok: false, error: "That Apple Music artist isn’t valid." };
+
+  let id = appleArtistId;
+  if (!id) {
+    try {
+      const match = matchArtist(name, await searchAppleArtists(name, 5));
+      if (match.status !== "matched") return { ok: true, choose: match.candidates };
+      id = match.candidates[0].id;
+    } catch (err) {
+      console.error("Apple Music artist search failed", err);
+      return { ok: false, error: "Apple Music didn’t answer. Try again in a moment." };
+    }
+  }
+
+  const { error } = await supabase
+    .from("followed_artists")
+    .insert({ user_id: user.id, apple_artist_id: id, name, source: "apple" });
+  if (error?.code === "23505") {
+    const { data: twin } = await supabase
+      .from("followed_artists").select("name").eq("user_id", user.id).eq("apple_artist_id", id).maybeSingle();
+    if (twin && !sameArtist(name)(twin.name)) return { ok: false, error: `You already follow this artist as “${twin.name}”.` };
+  } else if (error) {
+    console.error("Follow artist failed", error);
+    return { ok: false, error: "Couldn’t follow this artist. Try again." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Stop following from an artist's page, which can cover more than one follow. */
+export async function unfollowArtists(ids: string[]): Promise<ArtistActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sign in again to unfollow this artist." };
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || !ids.every((id) => typeof id === "string"))
+    return { ok: false, error: "Couldn’t unfollow this artist." };
+
+  const { error } = await supabase.from("followed_artists").delete().eq("user_id", user.id).in("id", ids);
+  if (error) {
+    console.error("Unfollow artist failed", error);
+    return { ok: false, error: "You’re still following this artist. Try again." };
+  }
+  refresh();
+  return { ok: true };
 }
 
 /** Confirm an Apple Music match for a follow that used Spotify. */

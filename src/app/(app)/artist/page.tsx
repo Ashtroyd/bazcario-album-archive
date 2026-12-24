@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache, type ReactNode } from "react";
 import { albumScore } from "@/components/AlbumScore";
+import { ArtistFollowButton } from "@/components/ArtistFollowButton";
 import { CoverImage } from "@/components/CoverImage";
 import { LibraryItem } from "@/components/library/LibraryItem";
 import { ScoreStack } from "@/components/ScoreBadge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { albumCountLine, artistParam, artistSummary, topTracks, type ArtistSummary } from "@/lib/artist";
+import { isVariousArtists } from "@/lib/artist-link";
 import { loadArtist, type ArtistPageData } from "@/lib/artist-data";
 import { requireUser } from "@/lib/auth";
 import { LARGE_GRID } from "@/lib/library";
@@ -40,7 +42,10 @@ export default async function ArtistPage({ searchParams }: ArtistPageProps) {
 
   return (
     <div className="space-y-8">
-      <PageHeader title={artist.name} subtitle={albumCountLine(summary)} back={back} />
+      <PageHeader
+        title={artist.name} subtitle={albumCountLine(summary)} back={back}
+        actions={isVariousArtists(artist.name) ? null : <ArtistFollowButton name={artist.name} followIds={artist.followIds} />}
+      />
 
       {summary.tracksScored > 0 ? (
         <Summary summary={summary} />
@@ -95,12 +100,7 @@ export default async function ArtistPage({ searchParams }: ArtistPageProps) {
         </Section>
       ) : null}
 
-      {artist.followed ? <Releases releases={artist.releases} /> : (
-        <p className="text-sm text-muted">
-          Want to hear about new records?{" "}
-          <Link href={RELEASES} className="see-all text-sm">Follow on the Releases page</Link>
-        </p>
-      )}
+      {artist.followIds.length > 0 ? <Releases releases={artist.releases} /> : null}
     </div>
   );
 }
@@ -137,14 +137,11 @@ function Count({ label, n, of }: { label: string; n: number; of: number }) {
   );
 }
 
-function Section({ title, note, link, children }: { title: string; note?: string; link?: ReactNode; children: ReactNode }) {
+function Section({ title, link, children }: { title: string; link?: ReactNode; children: ReactNode }) {
   return (
     <section>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
-          <h2 className="section-title">{title}</h2>
-          {note ? <span className="text-sm text-muted">{note}</span> : null}
-        </div>
+        <h2 className="min-w-0 section-title">{title}</h2>
         {link}
       </div>
       {children}
@@ -166,9 +163,9 @@ function Row({ cover, title, detail }: { cover: string | null; title: string; de
 
 function Releases({ releases }: { releases: ArtistPageData["releases"] }) {
   return (
-    <Section title="New Releases" note="Following" link={<Link href={RELEASES} className="see-all">All Releases</Link>}>
+    <Section title="New Releases" link={<Link href={RELEASES} className="see-all">All Releases</Link>}>
       {releases.length === 0 ? (
-        <p className="card text-sm text-muted">Nothing new that isn’t already in the archive.</p>
+        <p className="card text-sm text-muted">Nothing new yet. Their next release will show up here.</p>
       ) : (
         <ul className="list-group [--row-inset:4.75rem]">
           {releases.map((r) => (
