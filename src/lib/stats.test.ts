@@ -71,3 +71,11 @@ test("computeRatingStats groups and ranks scored albums only", () => {
   assert.deepEqual(stats.worst, []);
   assert.equal(stats.replayValues.find((r) => r.label === "High")?.value, 2);
 });
+
+test("spellings of one genre are counted together", () => {
+  const { byGenre } = computeRatingStats(
+    [album({ title: "A", genre: "Folk", overall: 8 }), album({ title: "B", genre: "Folk", overall: 6 }), album({ title: "C", genre: " folk", overall: 7 })],
+    [],
+  );
+  assert.deepEqual(byGenre, [{ label: "Folk", count: 3, average: 7 }]);
+});

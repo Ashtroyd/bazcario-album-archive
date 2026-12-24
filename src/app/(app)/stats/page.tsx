@@ -10,9 +10,22 @@ import {
   type GroupStat,
   type StatsAlbumRow,
 } from "@/lib/stats";
+import { TrackBars } from "@/components/library/TrackBars";
 import { trackScore } from "@/lib/albumStory";
+import { coverTint } from "@/lib/coverTint";
+import {
+  lovedArtists,
+  lovedGenres,
+  openersAndClosers,
+  spreadAlbums,
+  type AlbumSpread,
+  type EndPattern,
+  type LovedGroups,
+  type OpenersAndClosers,
+} from "@/lib/ratingPatterns";
+import type { CoverColors } from "@/lib/types";
 import { UnfinishedNote } from "@/components/UnfinishedNote";
-import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
+import { loadNamedTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
 
 export const metadata: Metadata = { title: "Stats" };
 
@@ -24,6 +37,7 @@ type RatingRow = {
     artist: string;
     genre: string | null;
     release_year: number | null;
+    cover_colors: CoverColors | null;
   } & TrackTotal) | null;
 };
 
@@ -34,9 +48,9 @@ export default async function StatsPage() {
   const [{ data: ratingsData }, trackScores] = await Promise.all([
     supabase
       .from("ratings")
-      .select("overall_rating, album:albums(id, title, artist, genre, release_year, tracks(count))")
+      .select("overall_rating, album:albums(id, title, artist, genre, release_year, cover_colors, tracks(count))")
       .eq("user_id", user.id),
-    loadTrackScores(supabase, user.id),
+    loadNamedTrackScores(supabase, user.id),
   ]);
 
   // Averages and rankings only use albums with every track scored.
@@ -56,6 +70,22 @@ export default async function StatsPage() {
   }));
 
   const stats = computeRatingStats(albums, tracks);
+
+  // Patterns within albums, from finished albums only and in running order.
+  const tints = new Map(finished.map((r) => [r.album!.id, coverTint(r.album!.cover_colors)]));
+  const albumTracks = trackScores
+    .flatMap((t) => (t.track && tints.has(t.track.album_id) ? [{ id: t.track.id, name: t.track.name, albumId: t.track.album_id, trackOrder: t.track.track_order, rating: Number(t.rating) }] : []))
+    .sort((a, b) => a.trackOrder - b.trackOrder);
+  const genres = lovedGenres(albums);
+  const artists = lovedArtists(albums);
+  const ends = openersAndClosers(albumTracks);
+  const spreads = spreadAlbums(albums, albumTracks);
+  const spreadRows = (rows: AlbumSpread[]): SpreadRow[] =>
+    rows.map((row) => {
+      const { hue, strength } = tints.get(row.albumId)!;
+      const tracks = albumTracks.filter((t) => t.albumId === row.albumId).map((t) => ({ id: t.id, name: t.name, score: t.rating, friends: null }));
+      return { ...row, bars: { id: row.albumId, hue, tint: strength, tracks } };
+    });
 
   const headline = [
     { label: "Albums finished", value: String(stats.scoredAlbumCount) },
@@ -89,20 +119,47 @@ export default async function StatsPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+            <LovedPanel title="Genres You Score Highest" fallbackTitle="Average by Genre" loved={genres} all={stats.byGenre} one="genre" many="genres" empty="Add genres to your albums to see this." />
+            <LovedPanel title="Artists You Score Highest" fallbackTitle="Most-Rated Artists" loved={artists} all={stats.topArtists} one="artist" many="artists" empty="No artists yet." />
+          </div>
+
+          <Panel title="Openers and Closers">
+            <Ends ends={ends} />
+          </Panel>
+
+          {spreads.consistent.length > 0 || spreads.upAndDown.length > 0 ? (
+            <section className="space-y-3">
+              <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+                <Panel title="Most Consistent">
+                  <SpreadList rows={spreadRows(spreads.consistent)} />
+                </Panel>
+                <Panel title="Most Up and Down">
+                  <SpreadList rows={spreadRows(spreads.upAndDown)} />
+                </Panel>
+              </div>
+              <p className="text-xs text-muted">
+                ± is roughly how far a track usually lands from that album’s average. From {spreads.albums} finished albums with 6 or more tracks.
+              </p>
+            </section>
+          ) : null}
+
+          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+            <Panel title="Your Highest Scores">
+              <AlbumList rows={stats.best} />
+            </Panel>
+            {stats.worst.length > 0 && (
+              <Panel title="Your Lowest Scores">
+                <AlbumList rows={stats.worst} />
+              </Panel>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
             <Panel title="Album Scores">
               <StatBars data={stats.albumDistribution} />
             </Panel>
             <Panel title="Track Scores">
               <StatBars data={stats.trackDistribution} />
-            </Panel>
-          </div>
-
-          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-            <Panel title="Average by Genre">
-              <GroupTable rows={stats.byGenre} empty="Add genres to your albums to see this." />
-            </Panel>
-            <Panel title="Most-Rated Artists">
-              <GroupTable rows={stats.topArtists} empty="No artists yet." />
             </Panel>
           </div>
 
@@ -122,17 +179,6 @@ export default async function StatsPage() {
                 </p>
               )}
             </Panel>
-          </div>
-
-          <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-            <Panel title="Your Highest Scores">
-              <AlbumList rows={stats.best} />
-            </Panel>
-            {stats.worst.length > 0 && (
-              <Panel title="Your Lowest Scores">
-                <AlbumList rows={stats.worst} />
-              </Panel>
-            )}
           </div>
         </>
       )}
@@ -154,6 +200,111 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
       <h2 className="mb-3 section-title">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** How many genres or artists to rank. */
+const MAX_LOVED = 6;
+
+/** Ranked by liking once enough groups have a few albums each; until then, the plain averages. */
+function LovedPanel({ title, fallbackTitle, loved, all, one, many, empty }: { title: string; fallbackTitle: string; loved: LovedGroups; all: GroupStat[]; one: string; many: string; empty: string }) {
+  if (!loved.hasFavourite) {
+    return (
+      <Panel title={fallbackTitle}>
+        <GroupTable rows={all} empty={empty} />
+        {all.length > 0 && loved.groups.length < 2 ? (
+          <p className="mt-3 text-xs text-muted">
+            Finish {loved.minAlbums} albums {one === "artist" ? "by" : "in"} at least two {many} to see which you score highest.
+          </p>
+        ) : null}
+      </Panel>
+    );
+  }
+  return (
+    <Panel title={title}>
+      <ol>
+        {loved.groups.slice(0, MAX_LOVED).map((row) => (
+          <li key={row.label} className="flex items-center justify-between gap-3 border-t-[0.5px] border-line py-2 first:border-t-0">
+            <span className="min-w-0">
+              <span className="line-clamp-2 text-sm wrap-break-word text-ink">{row.label}</span>
+              <span className="block text-xs text-muted tabular-nums">{row.albums} albums, average {albumScore(row.average)}</span>
+            </span>
+            <span className="shrink-0 text-lg font-bold tracking-[-0.01em] text-ink tabular-nums">{signed(row.fromUsual)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-xs text-muted">
+        Points above or below your average album, {albumScore(loved.usual)}. The more albums, the more an average counts in the order.
+        {loved.smallGroups > 0 ? ` ${loved.smallGroups} ${loved.smallGroups === 1 ? `${one} with fewer than ${loved.minAlbums} finished albums isn’t` : `${many} with fewer than ${loved.minAlbums} finished albums aren’t`} shown.` : ""}
+      </p>
+    </Panel>
+  );
+}
+
+/** "+0.8", "−0.4" or "0.0". */
+const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}`;
+
+function Ends({ ends }: { ends: OpenersAndClosers }) {
+  if (!ends.opener || !ends.closer) {
+    return (
+      <p className="text-sm text-muted">
+        Finish {ends.missingAlbums} more {ends.missingAlbums === 1 ? "album" : "albums"} with 6 or more tracks to see whether you score first and last tracks differently.
+      </p>
+    );
+  }
+  return (
+    <>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+        <End name="First tracks" pattern={ends.opener} albums={ends.albums} />
+        <End name="Last tracks" pattern={ends.closer} albums={ends.albums} />
+      </dl>
+      <p className="mt-4 text-xs text-muted">Compared with the other tracks on the same album, across {ends.albums} finished albums with 6 or more tracks.</p>
+    </>
+  );
+}
+
+function End({ name, pattern, albums }: { name: string; pattern: EndPattern; albums: number }) {
+  const { verdict, gap } = pattern;
+  return (
+    <div>
+      <dt className="text-xs text-muted">{name}</dt>
+      <dd className="mt-0.5">
+        <span className="block text-lg font-bold tracking-[-0.015em]">
+          {verdict === "no pattern" ? "No clear pattern" : `You score them ${verdict}`}
+        </span>
+        <span className="mt-0.5 block text-sm text-body">
+          {albumScore(pattern.average)} on average, against {albumScore(pattern.restAverage)} for the rest.
+          {gap === 0 ? "" : ` ${gap > 0 ? "Higher" : "Lower"} on ${gap > 0 ? pattern.higherOn : pattern.lowerOn} of ${albums} albums.`}
+        </span>
+      </dd>
+    </div>
+  );
+}
+
+type SpreadRow = AlbumSpread & { bars: React.ComponentProps<typeof TrackBars>["album"] };
+
+function SpreadList({ rows }: { rows: SpreadRow[] }) {
+  if (!rows.length) return <p className="text-sm text-muted">Nothing stands out yet.</p>;
+  return (
+    <ol className="space-y-3">
+      {rows.map((row) => (
+        <li key={row.albumId}>
+          <Link href={`/album/${row.albumId}`} className="-mx-2 flex min-h-13 items-center justify-between gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-ivory">
+            <span className="min-w-0">
+              <span className="block truncate album-name text-sm">{row.title}</span>
+              <span className="block truncate text-xs text-muted">{row.artist}</span>
+            </span>
+            <span className="shrink-0 text-right tabular-nums">
+              <span className="block text-lg leading-6 font-bold tracking-[-0.01em] text-ink">±{row.spread.toFixed(1)}</span>
+              <span className="block text-xs text-muted">
+                {row.lowest === row.highest ? `All ${trackScore(row.lowest)}` : `${trackScore(row.lowest)} to ${trackScore(row.highest)}`}
+              </span>
+            </span>
+          </Link>
+          <TrackBars album={row.bars} className="pt-1" height="h-10" />
+        </li>
+      ))}
+    </ol>
   );
 }
 

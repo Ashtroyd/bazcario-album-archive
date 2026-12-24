@@ -13,12 +13,23 @@ export type TrackTotal = { tracks: { count: number }[] | null };
 
 export type TrackScoreRow = { rating: number | string; replay_value: string | null; track: { album_id: string } | null };
 
+export type NamedTrackScoreRow = TrackScoreRow & { track: { id: string; album_id: string; name: string; track_order: number } | null };
+
 /** Every track score of one person, with the album it belongs to. */
 export function loadTrackScores(client: SupabaseClient, userId: string): Promise<TrackScoreRow[]> {
-  return paginate<TrackScoreRow>((from, to) =>
+  return loadScores<TrackScoreRow>(client, userId, "album_id");
+}
+
+/** The same, with each track's name and place on its album. */
+export function loadNamedTrackScores(client: SupabaseClient, userId: string): Promise<NamedTrackScoreRow[]> {
+  return loadScores<NamedTrackScoreRow>(client, userId, "id, album_id, name, track_order");
+}
+
+function loadScores<T>(client: SupabaseClient, userId: string, trackColumns: string): Promise<T[]> {
+  return paginate<T>((from, to) =>
     client
       .from("track_ratings")
-      .select("rating, replay_value, track:tracks!inner(album_id)")
+      .select(`rating, replay_value, track:tracks!inner(${trackColumns})`)
       .eq("user_id", userId)
       .not("rating", "is", null)
       .order("id")

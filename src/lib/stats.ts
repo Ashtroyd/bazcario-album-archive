@@ -1,3 +1,5 @@
+import { lovedGroups } from "./ratingPatterns";
+
 /**
  * Pure aggregation helpers for the /stats page. Kept free of Supabase so they
  * can be unit tested with plain rows.
@@ -97,6 +99,10 @@ export function groupAverages(
   }));
 }
 
+/** The same for names people type, so "Folk" and "folk" are one group. */
+const mergedAverages = (rows: StatsAlbumRow[], keyOf: (row: StatsAlbumRow) => string | null): GroupStat[] =>
+  lovedGroups(rows, keyOf, 1).groups.map(({ label, albums, average }) => ({ label, count: albums, average }));
+
 export function computeRatingStats(
   albums: StatsAlbumRow[],
   tracks: StatsTrackRow[],
@@ -131,11 +137,11 @@ export function computeRatingStats(
     trackMedian: median(trackScores),
     albumDistribution: scoreBuckets(albumScores),
     trackDistribution: scoreBuckets(trackScores),
-    byGenre: groupAverages(scored, (a) => a.genre).sort(byCountThenAverage),
+    byGenre: mergedAverages(scored, (a) => a.genre).sort(byCountThenAverage),
     byDecade: groupAverages(scored, (a) => decadeLabel(a.releaseYear)).sort(
       (a, b) => b.label.localeCompare(a.label),
     ),
-    topArtists: groupAverages(scored, (a) => a.artist)
+    topArtists: mergedAverages(scored, (a) => a.artist)
       .sort(byCountThenAverage)
       .slice(0, 8),
     replayValues: REPLAY_ORDER.map((label) => ({
