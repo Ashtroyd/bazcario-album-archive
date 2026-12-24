@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## The team
 
-Specialist agents for this project are in `.claude/agents/`, each with its own skill: product manager, product designer, front-end developer, back-end developer, data analyst, content writer, QA tester, and security and hosting. **All work on the site goes through them; this is the owner's standing instruction.** Before starting any change, load the `team-workflow` skill (`.claude/skills/team-workflow/SKILL.md`) and follow it as the lead: it says who is needed for which kind of work, how to brief them and how to check the result. Even a small fix has one specialist make it and another check it. If you are one of those specialists, do your own part and don't start the team again.
+Specialist agents for this project are in `.claude/agents/`, each with its own skill: product manager, product designer, front-end developer, back-end developer, data analyst, content writer, QA tester, and security and hosting. **The owner's standing instruction is to size every task first and use the fewest of them that keep it safe.** Before starting any change, load the `team-workflow` skill (`.claude/skills/team-workflow/SKILL.md`) and follow it as the lead: it says how to size the task, who is needed, how to brief them and how to check the result. Small, clear changes need no specialists. Anything touching stored data or who can see what is always built and checked by different specialists. If you are one of those specialists, do your own part and don't start the team again.
 
 ## Standing rules
 
