@@ -6,18 +6,13 @@ import {
   type ReplayValue,
   type SongRatingResponse,
 } from "./api";
+import { stepScore } from "../../src/lib/scoreDraft";
 import { createEditor, type Changes, type Editor, type SaveOutcome, type Values } from "./editor";
+import { IconMinus, IconPlus } from "./icons";
 import type { ExtensionConfig } from "./storage";
-import type { ChangeEvent, KeyboardEvent } from "react";
+import type { ChangeEvent, KeyboardEvent, PointerEvent } from "react";
 
 const REPLAY_VALUES: ReplayValue[] = ["Low", "Medium", "High", "Very High"];
-const REPLAY_LABELS: Record<ReplayValue, string> = {
-  Low: "Low",
-  Medium: "Med",
-  High: "High",
-  "Very High": "V.High",
-};
-
 export function friendlyError(error: unknown): string {
   if (error instanceof ArchiveApiError) return error.message;
   if (error instanceof TypeError) return "Could not reach Album Archive. Check the site URL and your connection.";
@@ -112,19 +107,25 @@ export function useEditor<T>(editor: Editor<T>, onCleared: () => void) {
 }
 
 /** The score, replay value and note, the same for an album track and a standalone song. */
-export function ScoreFields<T>({ editor, id, name, notePlaceholder }: { editor: Editor<T>; id: string; name: string; notePlaceholder: string }) {
+export function ScoreFields<T>({ editor, id, name }: { editor: Editor<T>; id: string; name: string }) {
   const state = Spicetify.React.useSyncExternalStore(editor.subscribe, editor.getState);
-  const score = Math.max(0, Math.min(10, Number(state.rating) || 0));
+  const typed = state.rating.trim() ? Number(state.rating) : null;
+  const score = typed === null || Number.isNaN(typed) ? null : Math.max(0, Math.min(10, typed));
 
   function typeScore(event: ChangeEvent<HTMLInputElement>) {
     // The browser gives an empty value for something that isn't a number, which must not clear the score.
     if (!event.target.validity.badInput) editor.edit({ rating: event.target.value });
   }
+  function step(direction: 1 | -1) {
+    if (score === (direction > 0 ? 10 : 0)) return;
+    editor.edit({ rating: String(stepScore(score, direction)) });
+    editor.commit();
+  }
 
   return (
     <>
       <div className="baa-score-row">
-        <label className="baa-score-label" htmlFor={id}>Your score<br />out of ten</label>
+        <button className="baa-step" type="button" aria-label="Lower by a tenth" aria-disabled={score === 0} onClick={() => step(-1)}><IconMinus /></button>
         <input
           id={id}
           className="baa-score"
@@ -133,67 +134,79 @@ export function ScoreFields<T>({ editor, id, name, notePlaceholder }: { editor: 
           max="10"
           step="0.01"
           value={state.rating}
-          placeholder="—"
+          placeholder="–"
+          aria-label={`Score for ${name}, out of 10`}
+          data-long={state.rating.length > 3 || undefined}
           onChange={typeScore}
           onBlur={editor.commit}
           onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
         />
+        <button className="baa-step" type="button" aria-label="Raise by a tenth" aria-disabled={score === 10} onClick={() => step(1)}><IconPlus /></button>
       </div>
+      <p className="baa-status" role="status">{state.status === "saving" ? "Saving…" : state.status === "saved" ? "Saved" : ""}</p>
       <input
-        className="baa-range"
+        className="baa-slider"
         type="range"
         min="0"
         max="10"
         step="0.1"
-        value={score}
-        aria-label={name}
+        value={score ?? 5}
+        aria-label={`Score for ${name}`}
+        aria-valuetext={score === null ? "Not scored" : `${score} out of 10`}
+        style={{ "--baa-fill": `${(score ?? 0) * 10}%` }}
         onChange={typeScore}
-        onPointerUp={editor.commit}
+        onPointerUp={(event: PointerEvent<HTMLInputElement>) => {
+          // Pressing the thumb where it rests, at 5, scores a blank track but fires no change.
+          if (!editor.getState().rating) editor.edit({ rating: event.currentTarget.value });
+          editor.commit();
+        }}
         onKeyUp={(event: KeyboardEvent<HTMLInputElement>) => {
           if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) editor.commit();
         }}
       />
+      <div className="baa-ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
 
-      <div className="baa-section">
-        <span className="baa-section-label">Would replay?</span>
-        <div className="baa-replay">
-          {REPLAY_VALUES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              data-active={state.replayValue === value}
-              aria-pressed={state.replayValue === value}
-              onClick={() => {
-                editor.edit({ replayValue: state.replayValue === value ? null : value });
-                editor.commit();
-              }}
-            >
-              {REPLAY_LABELS[value]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label className="baa-section baa-section-label">
-        Listening note
-        <textarea
-          className="baa-notes"
-          value={state.notes}
-          maxLength={1000}
-          placeholder={notePlaceholder}
-          onChange={(event: ChangeEvent<HTMLTextAreaElement>) => editor.edit({ notes: event.target.value })}
-          onBlur={editor.commit}
-        />
-      </label>
-
-      {state.message && <div className="baa-error" role="status">{state.message}</div>}
+      {state.message && <p className="baa-error" role="alert">{state.message}</p>}
       {state.retry && (
-        <div className="baa-actions">
-          <button className="baa-button baa-button-secondary" type="button" onClick={editor.retry}>Try again</button>
+        <div className="baa-buttons">
+          <button className="baa-button baa-button-grey" type="button" onClick={editor.retry}>Try Again</button>
         </div>
       )}
+
+      <div className="baa-group">
+        <div className="baa-block">
+          <span className="baa-row-label" id={`${id}-replay`}>Replay Value</span>
+          <div className="baa-segments" role="group" aria-labelledby={`${id}-replay`}>
+            {REPLAY_VALUES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={state.replayValue === value}
+                onClick={() => {
+                  editor.edit({ replayValue: state.replayValue === value ? null : value });
+                  editor.commit();
+                }}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="baa-block">
+          <span className="baa-row-label">Note</span>
+          <textarea
+            className="baa-note"
+            rows={2}
+            value={state.notes}
+            maxLength={1000}
+            placeholder="Lyric or moment"
+            onChange={(event: ChangeEvent<HTMLTextAreaElement>) => editor.edit({ notes: event.target.value })}
+            onBlur={editor.commit}
+          />
+        </label>
+      </div>
     </>
   );
 }
