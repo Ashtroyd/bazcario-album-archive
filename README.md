@@ -77,8 +77,8 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
 - **Comments** — per album and per track (open "Comment" under any track).
 - **Artist pages** — tap an artist’s name on an album (or in Stats, or your
   followed artists) for all their albums, your average and top tracks, your
-  songs by them and, if you follow them, new releases. Friends are named, but
-  their scores never show here.
+  songs by them and a Follow button that adds their new releases. Friends are
+  named, but their scores never show here.
 - **Stats** — genres and artists you score highest, openers against closers, your
   steadiest and most uneven albums, score distributions, decades,
   replay-value mix, and your highest/lowest scores (Account menu →
