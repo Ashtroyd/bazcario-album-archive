@@ -1,5 +1,12 @@
 import type { TrackEntry } from "@/components/album/types";
 
+/** Whether this browser is still signed in as this person. */
+export async function signedInAs(userId: string): Promise<boolean> {
+  const { createClient } = await import("./supabase/client");
+  const { data } = await createClient().auth.getSession();
+  return data.session?.user.id === userId;
+}
+
 /** What the server holds for your score on a track right now. Throws if it can't be read. */
 export async function readMyScore(trackId: string, userId: string): Promise<TrackEntry> {
   // Loaded when it's first needed: the album page doesn't use it otherwise.

@@ -1018,6 +1018,14 @@ input[type="radio"] {
   animation: rating-toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* A reminder, so it waits while another message has its place. The page can scroll clear of it. */
+body:has(.rating-save-toast:not(.kept-scores-toast)) .kept-scores-toast {
+  display: none;
+}
+body:has(.kept-scores-toast) #main-content {
+  padding-bottom: calc(var(--tabbar-space) + 6rem);
+}
+
 .rating-save-toast-timer {
   animation: rating-toast-timer 6s linear both;
 }

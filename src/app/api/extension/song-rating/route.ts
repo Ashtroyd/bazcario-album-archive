@@ -5,7 +5,7 @@ import {
   extensionUnauthorized,
   isSpotifyId,
 } from "@/lib/extension/http";
-import { parseExtensionRatingInput } from "@/lib/extension/ratings";
+import { parseExtensionRatingInput, SCORE_CLEARED } from "@/lib/extension/ratingInput";
 import {
   getExtensionSongRating,
   saveExtensionSongRating,
@@ -24,9 +24,12 @@ export async function GET(request: Request) {
     return extensionJson({ error: "A valid Spotify track ID is required." }, { status: 400 });
   }
 
-  return extensionJson(
-    await getExtensionSongRating(auth.admin, auth.userId, spotifyTrackId),
-  );
+  try {
+    return extensionJson(await getExtensionSongRating(auth.admin, auth.userId, spotifyTrackId));
+  } catch (error) {
+    console.error("Spicetify standalone song rating read failed", error);
+    return extensionJson({ error: "Album Archive could not load this song." }, { status: 500 });
+  }
 }
 
 export async function PUT(request: Request) {
@@ -41,9 +44,9 @@ export async function PUT(request: Request) {
   }
 
   try {
-    return extensionJson(
-      await saveExtensionSongRating(auth.admin, auth.userId, spotifyTrackId, parsed),
-    );
+    const result = await saveExtensionSongRating(auth.admin, auth.userId, spotifyTrackId, parsed);
+    if (result.status === "cleared") return extensionJson({ error: SCORE_CLEARED }, { status: 409 });
+    return extensionJson(result);
   } catch (error) {
     console.error("Spicetify standalone song rating save failed", error);
     return extensionJson({ error: "Album Archive could not save this song rating." }, { status: 500 });

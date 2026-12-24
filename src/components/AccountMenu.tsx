@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { signout } from "@/app/actions/auth";
 import { Avatar } from "@/components/Avatar";
+import { SignOutForm } from "@/components/SignOutForm";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -113,9 +113,9 @@ export function AccountMenu({ variant = "button", className }: { variant?: "butt
           ))}
           <div className="menu-line" />
           <ThemeToggle variant="row" />
-          <form action={signout}>
+          <SignOutForm>
             <button type="submit" className="menu-item">Sign Out</button>
-          </form>
+          </SignOutForm>
         </div>
       ) : null}
     </div>

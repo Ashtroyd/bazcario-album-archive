@@ -204,6 +204,317 @@
     settle();
   }
 
+  // spicetify-extension/src/editor.ts
+  var SCORE_FIRST = "Add a score first. Your replay value and note will be saved with it.";
+  var BLANK = { rating: null, replayValue: null, notes: "" };
+  var isEmpty = (value) => Object.keys(value).length === 0;
+  function readScore(typed) {
+    if (!typed.trim()) return null;
+    const score = Number(typed);
+    return Number.isFinite(score) && score >= 0 && score <= 10 ? Math.round(score * 100) / 100 : void 0;
+  }
+  function apply(values, changes) {
+    const next = { ...values, ...changes };
+    return next.rating === null ? BLANK : next;
+  }
+  function createEditor({ values, data, send, onUnseenFailure }) {
+    let server = values;
+    let sending = null;
+    let owed = {};
+    let draft = {};
+    let version = 0;
+    let cleared = 0;
+    let status = "idle";
+    let message = null;
+    const listeners2 = /* @__PURE__ */ new Set();
+    let state = read();
+    function held() {
+      return apply(apply(server, sending ?? {}), owed);
+    }
+    function read() {
+      const base = held();
+      return {
+        rating: draft.rating ?? (base.rating === null ? "" : String(base.rating)),
+        replayValue: draft.replayValue === void 0 ? base.replayValue : draft.replayValue,
+        notes: draft.notes ?? base.notes,
+        data,
+        status,
+        message,
+        retry: !sending && !isEmpty(owed),
+        cleared
+      };
+    }
+    function publish() {
+      state = read();
+      listeners2.forEach((listener) => listener());
+    }
+    function finishDraft() {
+      const base = held();
+      const rating = draft.rating === void 0 ? base.rating : readScore(draft.rating);
+      if (rating === void 0) {
+        message = "Use a score from 0 to 10.";
+        return false;
+      }
+      if (rating === null) {
+        if (base.rating !== null) {
+          owed = BLANK;
+          draft = {};
+          return true;
+        }
+        draft = { ...draft, rating: void 0 };
+        if (draft.replayValue || draft.notes?.trim()) {
+          message = SCORE_FIRST;
+          return false;
+        }
+        draft = {};
+        return true;
+      }
+      if (rating !== base.rating) owed = { ...owed, rating };
+      if (draft.replayValue !== void 0 && draft.replayValue !== base.replayValue) owed = { ...owed, replayValue: draft.replayValue };
+      const notes = draft.notes?.trim();
+      if (notes !== void 0 && notes !== base.notes) owed = { ...owed, notes };
+      draft = {};
+      return true;
+    }
+    async function pump() {
+      if (sending || isEmpty(owed)) return;
+      sending = owed;
+      owed = {};
+      version += 1;
+      status = "saving";
+      message = null;
+      publish();
+      const sent = sending;
+      const outcome2 = await send(sent.rating === null ? { rating: null } : sent).catch(
+        () => ({ kind: "failed", message: "Album Archive could not complete that request." })
+      );
+      const next = !isEmpty(owed);
+      sending = null;
+      version += 1;
+      status = "idle";
+      if (outcome2.kind === "saved") {
+        server = outcome2.values;
+        data = outcome2.data;
+        status = "saved";
+      } else {
+        owed = { ...sent, ...owed };
+        message = outcome2.message;
+        if (outcome2.kind === "cleared") {
+          server = BLANK;
+          cleared += 1;
+          if (owed.rating === void 0) owed = {};
+        }
+        if (!next && listeners2.size === 0) onUnseenFailure?.(outcome2.message);
+      }
+      if (next && !isEmpty(owed)) void pump();
+      else publish();
+    }
+    return {
+      getState: () => state,
+      subscribe(listener) {
+        listeners2.add(listener);
+        return () => void listeners2.delete(listener);
+      },
+      /** Something was typed or picked. Nothing is sent yet. */
+      edit(change) {
+        draft = { ...draft, ...change };
+        publish();
+      },
+      /**
+       * Sends what changed, with anything on this track that didn't save before. Nothing changed
+       * sends nothing, even then: the server may hold something newer, so that waits for `retry`.
+       */
+      commit() {
+        message = isEmpty(owed) ? null : message;
+        const before = owed;
+        if (finishDraft() && owed !== before) void pump();
+        publish();
+      },
+      /** The person asked for what didn't save to be sent again. */
+      retry() {
+        if (finishDraft()) void pump();
+        publish();
+      },
+      /**
+       * The song changed or the panel closed. A score box left empty is more likely someone about to
+       * type than a clear, and a score that isn't valid can't be sent, so neither goes.
+       */
+      leave() {
+        if (draft.rating !== void 0 && readScore(draft.rating) == null) draft = { ...draft, rating: void 0 };
+        if (Object.values(draft).some((value) => value !== void 0)) {
+          const before = owed;
+          if (finishDraft() && owed !== before) void pump();
+        }
+        publish();
+      },
+      version: () => version,
+      /** Takes in what the server held, unless a save started or ended after `readAt` was noted. */
+      refresh(values2, next, readAt) {
+        if (sending || readAt !== version) return;
+        server = values2;
+        data = next;
+        if (server.rating === null && owed.rating === void 0 && !isEmpty(owed)) {
+          draft = { ...owed, rating: void 0, ...draft };
+          owed = {};
+          message = SCORE_FIRST;
+        }
+        publish();
+      },
+      /** The "saved" mark has been up long enough. */
+      settle() {
+        if (status !== "saved") return;
+        status = "idle";
+        publish();
+      }
+    };
+  }
+
+  // spicetify-extension/src/scoreFields.tsx
+  var REPLAY_VALUES = ["Low", "Medium", "High", "Very High"];
+  var REPLAY_LABELS = {
+    Low: "Low",
+    Medium: "Med",
+    High: "High",
+    "Very High": "V.High"
+  };
+  function friendlyError(error) {
+    if (error instanceof ArchiveApiError) return error.message;
+    if (error instanceof TypeError) return "Could not reach Album Archive. Check the site URL and your connection.";
+    return "Album Archive could not complete that request.";
+  }
+  var toValues = (stored) => ({ rating: stored?.rating ?? null, replayValue: stored?.replayValue ?? null, notes: stored?.notes ?? "" });
+  var albumEditors = /* @__PURE__ */ new Map();
+  var songEditors = /* @__PURE__ */ new Map();
+  var keyFor = (config, spotifyTrackId) => `${config.siteUrl}|${config.token}|${spotifyTrackId}`;
+  async function outcome(save, read) {
+    try {
+      const data = await save;
+      return { kind: "saved", values: toValues(read(data)), data };
+    } catch (caught) {
+      return { kind: caught instanceof ArchiveApiError && caught.status === 409 ? "cleared" : "failed", message: friendlyError(caught) };
+    }
+  }
+  async function saveTrack(config, spotifyTrackId, changes) {
+    const answer = await saveRating(config, { spotifyTrackId, ...changes });
+    if (answer.status !== "ready") throw new ArchiveApiError("This track is no longer linked to Album Archive.", 404);
+    return answer;
+  }
+  var sayUnsaved = (name) => () => Spicetify.showNotification(`${name} didn\u2019t save. Play it again to try once more.`, true);
+  var findAlbumEditor = (config, spotifyTrackId) => albumEditors.get(keyFor(config, spotifyTrackId));
+  var findSongEditor = (config, spotifyTrackId) => songEditors.get(keyFor(config, spotifyTrackId));
+  function takeAlbumTrack(config, spotifyTrackId, data, readAt) {
+    const found = findAlbumEditor(config, spotifyTrackId);
+    if (found) {
+      found.refresh(toValues(data.track), data, readAt);
+      return found;
+    }
+    const editor = createEditor({
+      values: toValues(data.track),
+      data,
+      send: (changes) => outcome(saveTrack(config, spotifyTrackId, changes), (answer) => answer.track),
+      onUnseenFailure: sayUnsaved(data.track.name)
+    });
+    albumEditors.set(keyFor(config, spotifyTrackId), editor);
+    return editor;
+  }
+  function takeSong(config, spotifyTrackId, name, data, readAt) {
+    const read = (answer) => answer.status === "ready" ? answer.song : null;
+    const found = findSongEditor(config, spotifyTrackId);
+    if (found) {
+      found.refresh(toValues(read(data)), data, readAt);
+      return found;
+    }
+    const editor = createEditor({
+      values: toValues(read(data)),
+      data,
+      send: (changes) => outcome(saveSongRating(config, { spotifyTrackId, ...changes }), read),
+      onUnseenFailure: sayUnsaved(name)
+    });
+    songEditors.set(keyFor(config, spotifyTrackId), editor);
+    return editor;
+  }
+  function useEditor(editor, onCleared) {
+    const { useEffect, useRef, useSyncExternalStore } = Spicetify.React;
+    const state = useSyncExternalStore(editor.subscribe, editor.getState);
+    const clearedRef = useRef(state.cleared);
+    useEffect(() => () => editor.leave(), [editor]);
+    useEffect(() => {
+      if (state.status !== "saved") return;
+      const timer = window.setTimeout(editor.settle, 1300);
+      return () => window.clearTimeout(timer);
+    }, [editor, state.status]);
+    useEffect(() => {
+      if (state.cleared === clearedRef.current) return;
+      clearedRef.current = state.cleared;
+      onCleared();
+    });
+    return state;
+  }
+  function ScoreFields({ editor, id, name, notePlaceholder }) {
+    const state = Spicetify.React.useSyncExternalStore(editor.subscribe, editor.getState);
+    const score = Math.max(0, Math.min(10, Number(state.rating) || 0));
+    function typeScore(event) {
+      if (!event.target.validity.badInput) editor.edit({ rating: event.target.value });
+    }
+    return /* @__PURE__ */ Spicetify.React.createElement(Spicetify.React.Fragment, null, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-score-row" }, /* @__PURE__ */ Spicetify.React.createElement("label", { className: "baa-score-label", htmlFor: id }, "Your score", /* @__PURE__ */ Spicetify.React.createElement("br", null), "out of ten"), /* @__PURE__ */ Spicetify.React.createElement(
+      "input",
+      {
+        id,
+        className: "baa-score",
+        type: "number",
+        min: "0",
+        max: "10",
+        step: "0.01",
+        value: state.rating,
+        placeholder: "\u2014",
+        onChange: typeScore,
+        onBlur: editor.commit,
+        onKeyDown: (event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }
+      }
+    )), /* @__PURE__ */ Spicetify.React.createElement(
+      "input",
+      {
+        className: "baa-range",
+        type: "range",
+        min: "0",
+        max: "10",
+        step: "0.1",
+        value: score,
+        "aria-label": name,
+        onChange: typeScore,
+        onPointerUp: editor.commit,
+        onKeyUp: (event) => {
+          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) editor.commit();
+        }
+      }
+    ), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-section" }, /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-section-label" }, "Would replay?"), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-replay" }, REPLAY_VALUES.map((value) => /* @__PURE__ */ Spicetify.React.createElement(
+      "button",
+      {
+        key: value,
+        type: "button",
+        "data-active": state.replayValue === value,
+        "aria-pressed": state.replayValue === value,
+        onClick: () => {
+          editor.edit({ replayValue: state.replayValue === value ? null : value });
+          editor.commit();
+        }
+      },
+      REPLAY_LABELS[value]
+    )))), /* @__PURE__ */ Spicetify.React.createElement("label", { className: "baa-section baa-section-label" }, "Listening note", /* @__PURE__ */ Spicetify.React.createElement(
+      "textarea",
+      {
+        className: "baa-notes",
+        value: state.notes,
+        maxLength: 1e3,
+        placeholder: notePlaceholder,
+        onChange: (event) => editor.edit({ notes: event.target.value }),
+        onBlur: editor.commit
+      }
+    )), state.message && /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-error", role: "status" }, state.message), state.retry && /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-actions" }, /* @__PURE__ */ Spicetify.React.createElement("button", { className: "baa-button baa-button-secondary", type: "button", onClick: editor.retry }, "Try again")));
+  }
+
   // spicetify-extension/src/styles.ts
   var PANEL_STYLES = `
 :root {
@@ -409,18 +720,7 @@
 
   // spicetify-extension/src/app.tsx
   var React;
-  var REPLAY_VALUES = ["Low", "Medium", "High", "Very High"];
-  var REPLAY_LABELS = {
-    Low: "Low",
-    Medium: "Med",
-    High: "High",
-    "Very High": "V.High"
-  };
-  function friendlyError(error) {
-    if (error instanceof ArchiveApiError) return error.message;
-    if (error instanceof TypeError) return "Could not reach Album Archive. Check the site URL and your connection.";
-    return "Album Archive could not complete that request.";
-  }
+  var refreshPanel = null;
   function ConnectionForm({ onConnect }) {
     const [siteUrl, setSiteUrl] = React.useState(DEFAULT_SITE_URL);
     const [token2, setToken] = React.useState("");
@@ -516,203 +816,37 @@
     return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-mode", role: "tablist", "aria-label": "Rating type" }, /* @__PURE__ */ Spicetify.React.createElement("button", { type: "button", role: "tab", "aria-selected": mode === "song", onClick: () => onChange("song") }, "Song"), /* @__PURE__ */ Spicetify.React.createElement("button", { type: "button", role: "tab", "aria-selected": mode === "album", onClick: () => onChange("album") }, "Album track"));
   }
   function RatingPanel({
-    data,
+    editor,
     playing,
-    config,
-    onSaved,
+    onCleared,
     onDisconnect,
     account,
     mode,
     onModeChange
   }) {
-    const [rating, setRating] = React.useState(data.track.rating == null ? "" : String(data.track.rating));
-    const [replay, setReplay] = React.useState(data.track.replayValue);
-    const [notes, setNotes] = React.useState(data.track.notes ?? "");
-    const [saveState, setSaveState] = React.useState("idle");
-    const [error, setError] = React.useState(null);
-    async function persist(overrides) {
-      const ratingValue = overrides.rating ?? rating;
-      const parsedRating = ratingValue === "" ? null : Number(ratingValue);
-      if (parsedRating != null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
-        setError("Use a score from 0 to 10.");
-        return;
-      }
-      setSaveState("saving");
-      setError(null);
-      try {
-        const next = await saveRating(config, {
-          spotifyTrackId: playing.spotifyTrackId,
-          rating: parsedRating,
-          replayValue: overrides.replay === void 0 ? replay : overrides.replay,
-          notes: overrides.notes === void 0 ? notes || null : overrides.notes || null
-        });
-        onSaved(next);
-        setSaveState("saved");
-        window.setTimeout(() => setSaveState("idle"), 1300);
-      } catch (caught) {
-        setSaveState("idle");
-        setError(friendlyError(caught));
-      }
-    }
-    function chooseReplay(value) {
-      const next = replay === value ? null : value;
-      setReplay(next);
-      void persist({ replay: next });
-    }
-    const score = rating === "" ? 0 : Math.max(0, Math.min(10, Number(rating) || 0));
-    return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-panel" }, /* @__PURE__ */ Spicetify.React.createElement(AccountCue, { account, onChange: onDisconnect }), /* @__PURE__ */ Spicetify.React.createElement(ModeSwitch, { mode, onChange: onModeChange }), /* @__PURE__ */ Spicetify.React.createElement("div", { style: { display: "flex", alignItems: "start", gap: "8px" } }, /* @__PURE__ */ Spicetify.React.createElement("div", { style: { minWidth: 0, flex: 1 } }, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-kicker" }, "Now rating"), /* @__PURE__ */ Spicetify.React.createElement("h2", { className: "baa-title" }, data.album.title), /* @__PURE__ */ Spicetify.React.createElement("p", { className: "baa-subtitle" }, data.album.artist))), playing.imageUrl && /* @__PURE__ */ Spicetify.React.createElement("img", { className: "baa-cover", src: playing.imageUrl, alt: "" }), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-trackline" }, /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-track-number" }, String(data.track.order).padStart(2, "0")), /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-track-name", title: data.track.name }, data.track.name)), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-score-row" }, /* @__PURE__ */ Spicetify.React.createElement("label", { className: "baa-score-label", htmlFor: "baa-score" }, "Your score", /* @__PURE__ */ Spicetify.React.createElement("br", null), "out of ten"), /* @__PURE__ */ Spicetify.React.createElement(
-      "input",
-      {
-        id: "baa-score",
-        className: "baa-score",
-        type: "number",
-        min: "0",
-        max: "10",
-        step: "0.01",
-        value: rating,
-        placeholder: "\u2014",
-        onChange: (event) => setRating(event.target.value),
-        onBlur: () => void persist({}),
-        onKeyDown: (event) => {
-          if (event.key === "Enter") {
-            event.currentTarget.blur();
-          }
-        }
-      }
-    )), /* @__PURE__ */ Spicetify.React.createElement(
-      "input",
-      {
-        className: "baa-range",
-        type: "range",
-        min: "0",
-        max: "10",
-        step: "0.1",
-        value: score,
-        "aria-label": `Rating for ${data.track.name}`,
-        onChange: (event) => setRating(event.target.value),
-        onPointerUp: (event) => void persist({ rating: event.currentTarget.value }),
-        onKeyUp: (event) => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-            void persist({ rating: event.currentTarget.value });
-          }
-        }
-      }
-    ), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-section" }, /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-section-label" }, "Would replay?"), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-replay" }, REPLAY_VALUES.map((value) => /* @__PURE__ */ Spicetify.React.createElement("button", { key: value, type: "button", "data-active": replay === value, onClick: () => chooseReplay(value) }, REPLAY_LABELS[value])))), /* @__PURE__ */ Spicetify.React.createElement("label", { className: "baa-section baa-section-label" }, "Listening note", /* @__PURE__ */ Spicetify.React.createElement(
-      "textarea",
-      {
-        className: "baa-notes",
-        value: notes,
-        maxLength: 1e3,
-        placeholder: "What stands out?",
-        onChange: (event) => setNotes(event.target.value),
-        onBlur: () => void persist({})
-      }
-    )), error && /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-error" }, error), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-overall" }, /* @__PURE__ */ Spicetify.React.createElement("span", null, "Album average"), /* @__PURE__ */ Spicetify.React.createElement("strong", null, data.album.overallRating == null ? "\u2014" : data.album.overallRating.toFixed(2).replace(/0+$/, "").replace(/\.$/, ""))), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-actions" }, /* @__PURE__ */ Spicetify.React.createElement("a", { className: "baa-link", href: data.album.archiveUrl, target: "_blank", rel: "noreferrer" }, "Open full album"), /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-status" }, saveState === "saving" ? "Saving\u2026" : saveState === "saved" ? "\u2713 Saved" : "")));
+    const { data, status } = useEditor(editor, onCleared);
+    return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-panel" }, /* @__PURE__ */ Spicetify.React.createElement(AccountCue, { account, onChange: onDisconnect }), /* @__PURE__ */ Spicetify.React.createElement(ModeSwitch, { mode, onChange: onModeChange }), /* @__PURE__ */ Spicetify.React.createElement("div", { style: { display: "flex", alignItems: "start", gap: "8px" } }, /* @__PURE__ */ Spicetify.React.createElement("div", { style: { minWidth: 0, flex: 1 } }, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-kicker" }, "Now rating"), /* @__PURE__ */ Spicetify.React.createElement("h2", { className: "baa-title" }, data.album.title), /* @__PURE__ */ Spicetify.React.createElement("p", { className: "baa-subtitle" }, data.album.artist))), playing.imageUrl && /* @__PURE__ */ Spicetify.React.createElement("img", { className: "baa-cover", src: playing.imageUrl, alt: "" }), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-trackline" }, /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-track-number" }, String(data.track.order).padStart(2, "0")), /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-track-name", title: data.track.name }, data.track.name)), /* @__PURE__ */ Spicetify.React.createElement(ScoreFields, { editor, id: "baa-score", name: `Rating for ${data.track.name}`, notePlaceholder: "What stands out?" }), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-overall" }, /* @__PURE__ */ Spicetify.React.createElement("span", null, "Album average"), /* @__PURE__ */ Spicetify.React.createElement("strong", null, data.album.overallRating == null ? "\u2014" : data.album.overallRating.toFixed(2).replace(/0+$/, "").replace(/\.$/, ""))), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-actions" }, /* @__PURE__ */ Spicetify.React.createElement("a", { className: "baa-link", href: data.album.archiveUrl, target: "_blank", rel: "noreferrer" }, "Open full album"), /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-status" }, status === "saving" ? "Saving\u2026" : status === "saved" ? "\u2713 Saved" : "")));
   }
   function SingleSongPanel({
-    data,
+    editor,
     playing,
     config,
-    onSaved,
+    onCleared,
     onDisconnect,
     account,
     mode,
     onModeChange
   }) {
+    const { data, status } = useEditor(editor, onCleared);
     const saved = data.status === "ready" ? data.song : null;
-    const [rating, setRating] = React.useState(saved?.rating == null ? "" : String(saved.rating));
-    const [replay, setReplay] = React.useState(saved?.replayValue ?? null);
-    const [notes, setNotes] = React.useState(saved?.notes ?? "");
-    const [saveState, setSaveState] = React.useState("idle");
-    const [error, setError] = React.useState(null);
-    async function persist(overrides) {
-      const ratingValue = overrides.rating ?? rating;
-      const parsedRating = ratingValue === "" ? null : Number(ratingValue);
-      if (parsedRating == null && !saved) {
-        setError("Choose a score before saving this song.");
-        return;
-      }
-      if (parsedRating != null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
-        setError("Use a score from 0 to 10.");
-        return;
-      }
-      setSaveState("saving");
-      setError(null);
-      try {
-        const next = await saveSongRating(config, {
-          spotifyTrackId: playing.spotifyTrackId,
-          rating: parsedRating,
-          replayValue: overrides.replay === void 0 ? replay : overrides.replay,
-          notes: overrides.notes === void 0 ? notes || null : overrides.notes || null
-        });
-        onSaved(next);
-        setSaveState("saved");
-        window.setTimeout(() => setSaveState("idle"), 1300);
-      } catch (caught) {
-        setSaveState("idle");
-        setError(friendlyError(caught));
-      }
-    }
-    function chooseReplay(value) {
-      const next = replay === value ? null : value;
-      setReplay(next);
-      void persist({ replay: next });
-    }
-    const score = rating === "" ? 0 : Math.max(0, Math.min(10, Number(rating) || 0));
-    return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-panel" }, /* @__PURE__ */ Spicetify.React.createElement(AccountCue, { account, onChange: onDisconnect }), /* @__PURE__ */ Spicetify.React.createElement(ModeSwitch, { mode, onChange: onModeChange }), /* @__PURE__ */ Spicetify.React.createElement("div", { style: { display: "flex", alignItems: "start", gap: "8px" } }, /* @__PURE__ */ Spicetify.React.createElement("div", { style: { minWidth: 0, flex: 1 } }, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-kicker" }, "Standalone song"), /* @__PURE__ */ Spicetify.React.createElement("h2", { className: "baa-title" }, saved?.title ?? playing.trackName), /* @__PURE__ */ Spicetify.React.createElement("p", { className: "baa-subtitle" }, saved?.artist ?? playing.artistName))), playing.imageUrl && /* @__PURE__ */ Spicetify.React.createElement("img", { className: "baa-cover", src: playing.imageUrl, alt: "" }), /* @__PURE__ */ Spicetify.React.createElement("p", { className: "baa-song-album" }, saved?.albumTitle ?? playing.albumName), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-score-row" }, /* @__PURE__ */ Spicetify.React.createElement("label", { className: "baa-score-label", htmlFor: "baa-song-score" }, "Your score", /* @__PURE__ */ Spicetify.React.createElement("br", null), "out of ten"), /* @__PURE__ */ Spicetify.React.createElement(
-      "input",
-      {
-        id: "baa-song-score",
-        className: "baa-score",
-        type: "number",
-        min: "0",
-        max: "10",
-        step: "0.01",
-        value: rating,
-        placeholder: "\u2014",
-        onChange: (event) => setRating(event.target.value),
-        onBlur: () => void persist({}),
-        onKeyDown: (event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }
-      }
-    )), /* @__PURE__ */ Spicetify.React.createElement(
-      "input",
-      {
-        className: "baa-range",
-        type: "range",
-        min: "0",
-        max: "10",
-        step: "0.1",
-        value: score,
-        "aria-label": `Standalone rating for ${playing.trackName}`,
-        onChange: (event) => setRating(event.target.value),
-        onPointerUp: (event) => void persist({ rating: event.currentTarget.value }),
-        onKeyUp: (event) => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-            void persist({ rating: event.currentTarget.value });
-          }
-        }
-      }
-    ), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-section" }, /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-section-label" }, "Would replay?"), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-replay" }, REPLAY_VALUES.map((value) => /* @__PURE__ */ Spicetify.React.createElement("button", { key: value, type: "button", "data-active": replay === value, onClick: () => chooseReplay(value) }, REPLAY_LABELS[value])))), /* @__PURE__ */ Spicetify.React.createElement("label", { className: "baa-section baa-section-label" }, "Listening note", /* @__PURE__ */ Spicetify.React.createElement(
-      "textarea",
-      {
-        className: "baa-notes",
-        value: notes,
-        maxLength: 1e3,
-        placeholder: "What makes this song stick?",
-        onChange: (event) => setNotes(event.target.value),
-        onBlur: () => void persist({})
-      }
-    )), error && /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-error" }, error), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-actions" }, /* @__PURE__ */ Spicetify.React.createElement("a", { className: "baa-link", href: `${config.siteUrl}/songs`, target: "_blank", rel: "noreferrer" }, "Open song library"), /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-status" }, saveState === "saving" ? "Saving\u2026" : saveState === "saved" ? "\u2713 Saved" : "")));
+    return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-panel" }, /* @__PURE__ */ Spicetify.React.createElement(AccountCue, { account, onChange: onDisconnect }), /* @__PURE__ */ Spicetify.React.createElement(ModeSwitch, { mode, onChange: onModeChange }), /* @__PURE__ */ Spicetify.React.createElement("div", { style: { display: "flex", alignItems: "start", gap: "8px" } }, /* @__PURE__ */ Spicetify.React.createElement("div", { style: { minWidth: 0, flex: 1 } }, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-kicker" }, "Standalone song"), /* @__PURE__ */ Spicetify.React.createElement("h2", { className: "baa-title" }, saved?.title ?? playing.trackName), /* @__PURE__ */ Spicetify.React.createElement("p", { className: "baa-subtitle" }, saved?.artist ?? playing.artistName))), playing.imageUrl && /* @__PURE__ */ Spicetify.React.createElement("img", { className: "baa-cover", src: playing.imageUrl, alt: "" }), /* @__PURE__ */ Spicetify.React.createElement("p", { className: "baa-song-album" }, saved?.albumTitle ?? playing.albumName), /* @__PURE__ */ Spicetify.React.createElement(ScoreFields, { editor, id: "baa-song-score", name: `Standalone rating for ${playing.trackName}`, notePlaceholder: "What makes this song stick?" }), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-actions" }, /* @__PURE__ */ Spicetify.React.createElement("a", { className: "baa-link", href: `${config.siteUrl}/songs`, target: "_blank", rel: "noreferrer" }, "Open song library"), /* @__PURE__ */ Spicetify.React.createElement("span", { className: "baa-status" }, status === "saving" ? "Saving\u2026" : status === "saved" ? "\u2713 Saved" : "")));
   }
   function ArchivePanel() {
     const [config, setConfig] = React.useState(() => loadConfig());
     const [account, setAccount] = React.useState(null);
     const [showSettings, setShowSettings] = React.useState(false);
     const [playing, setPlaying] = React.useState(() => readPlayingTrack());
-    const [current, setCurrent] = React.useState(null);
-    const [songCurrent, setSongCurrent] = React.useState(null);
+    const [answer, setAnswer] = React.useState(null);
     const [mode, setMode] = React.useState("album");
     const [loading, setLoading] = React.useState(false);
     const [importing, setImporting] = React.useState(false);
@@ -720,26 +854,48 @@
     const [accountError, setAccountError] = React.useState(null);
     const [accountAttempt, setAccountAttempt] = React.useState(0);
     const requestVersionRef = React.useRef(0);
-    async function load(track, activeConfig) {
+    const loaded = playing && answer?.spotifyTrackId === playing.spotifyTrackId && answer.config === config ? answer : null;
+    async function load(track, activeConfig, again = false) {
+      const { spotifyTrackId } = track;
       requestVersionRef.current += 1;
       const version = requestVersionRef.current;
+      const readAt = {
+        track: findAlbumEditor(activeConfig, spotifyTrackId)?.version() ?? 0,
+        song: findSongEditor(activeConfig, spotifyTrackId)?.version() ?? 0
+      };
       setLoading(true);
-      setError(null);
+      if (!again) setError(null);
       try {
         const [albumResult, songResult] = await Promise.all([
-          getCurrent(activeConfig, track.spotifyAlbumId, track.spotifyTrackId),
-          getSongRating(activeConfig, track.spotifyTrackId)
+          getCurrent(activeConfig, track.spotifyAlbumId, spotifyTrackId),
+          getSongRating(activeConfig, spotifyTrackId)
         ]);
         if (version === requestVersionRef.current) {
-          setCurrent(albumResult);
-          setSongCurrent(songResult);
+          setAnswer({
+            spotifyTrackId,
+            config: activeConfig,
+            track: albumResult.status === "ready" ? takeAlbumTrack(activeConfig, spotifyTrackId, albumResult, readAt.track) : null,
+            song: takeSong(activeConfig, spotifyTrackId, track.trackName, songResult, readAt.song)
+          });
+          setError(null);
         }
       } catch (caught) {
-        if (version === requestVersionRef.current) setError(friendlyError(caught));
+        if (version === requestVersionRef.current && !again) setError(friendlyError(caught));
       } finally {
         if (version === requestVersionRef.current) setLoading(false);
       }
     }
+    const refresh = () => {
+      if (loaded && playing && config && !loading) void load(playing, config, true);
+    };
+    React.useEffect(() => {
+      refreshPanel = refresh;
+      window.addEventListener("focus", refresh);
+      return () => {
+        if (refreshPanel === refresh) refreshPanel = null;
+        window.removeEventListener("focus", refresh);
+      };
+    });
     React.useEffect(() => {
       const listener = () => setPlaying(readPlayingTrack());
       Spicetify.Player.addEventListener("songchange", listener);
@@ -763,9 +919,10 @@
       };
     }, [config, account, accountAttempt]);
     React.useEffect(() => {
-      setCurrent(null);
-      setSongCurrent(null);
       if (playing && config) void load(playing, config);
+      return () => {
+        requestVersionRef.current += 1;
+      };
     }, [playing, config]);
     async function connect(next) {
       const nextAccount = await getAccount(next);
@@ -782,8 +939,7 @@
       setConfig(null);
       setAccount(null);
       setAccountError(null);
-      setCurrent(null);
-      setSongCurrent(null);
+      setAnswer(null);
       setShowSettings(true);
     }
     async function addAlbum() {
@@ -808,20 +964,20 @@
       } }, "Try again"), /* @__PURE__ */ Spicetify.React.createElement("button", { className: "baa-button baa-button-secondary", type: "button", onClick: disconnect }, "Reconnect"))));
     }
     if (!playing) return /* @__PURE__ */ Spicetify.React.createElement(EmptyState, { title: "Play an album", body: "The current track will appear here when Spotify starts playing an album.", account, onChangeAccount: () => setShowSettings(true) });
-    if (loading && !current) return /* @__PURE__ */ Spicetify.React.createElement(EmptyState, { title: "Finding this track", body: `${playing.trackName} \xB7 ${playing.artistName}`, account, onChangeAccount: () => setShowSettings(true) });
-    if (error && !current) {
+    if (loading && !loaded) return /* @__PURE__ */ Spicetify.React.createElement(EmptyState, { title: "Finding this track", body: `${playing.trackName} \xB7 ${playing.artistName}`, account, onChangeAccount: () => setShowSettings(true) });
+    if (error && !loaded) {
       return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-panel" }, account && /* @__PURE__ */ Spicetify.React.createElement(AccountCue, { account, onChange: () => setShowSettings(true) }), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-empty" }, /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-empty-mark" }, "!"), /* @__PURE__ */ Spicetify.React.createElement("h2", { className: "baa-title" }, "Connection interrupted"), /* @__PURE__ */ Spicetify.React.createElement("p", null, error), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-actions", style: { justifyContent: "center" } }, /* @__PURE__ */ Spicetify.React.createElement("button", { className: "baa-button", type: "button", onClick: () => void load(playing, config) }, "Try again"), /* @__PURE__ */ Spicetify.React.createElement("button", { className: "baa-button baa-button-secondary", type: "button", onClick: disconnect }, "Reconnect"))));
     }
-    if (mode === "song" && songCurrent) {
+    if (mode === "song" && loaded) {
       if (!account) return /* @__PURE__ */ Spicetify.React.createElement(EmptyState, { title: "Confirming your account", body: "Checking where your ratings will be saved\u2026" });
       return /* @__PURE__ */ Spicetify.React.createElement(
         SingleSongPanel,
         {
-          key: playing.spotifyTrackId,
-          data: songCurrent,
+          key: `song ${playing.spotifyTrackId}`,
+          editor: loaded.song,
           playing,
           config,
-          onSaved: setSongCurrent,
+          onCleared: refresh,
           onDisconnect: () => setShowSettings(true),
           account,
           mode,
@@ -829,20 +985,19 @@
         }
       );
     }
-    if (current?.status === "album_missing" || current?.status === "track_missing") {
+    if (loaded && !loaded.track) {
       if (!account) return /* @__PURE__ */ Spicetify.React.createElement(EmptyState, { title: "Confirming your account", body: "Checking where your ratings will be saved\u2026" });
       return /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-panel" }, /* @__PURE__ */ Spicetify.React.createElement(AccountCue, { account, onChange: () => setShowSettings(true) }), /* @__PURE__ */ Spicetify.React.createElement(ModeSwitch, { mode, onChange: setMode }), playing.imageUrl && /* @__PURE__ */ Spicetify.React.createElement("img", { className: "baa-cover", src: playing.imageUrl, alt: "" }), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-kicker" }, "Not linked yet"), /* @__PURE__ */ Spicetify.React.createElement("h2", { className: "baa-title" }, playing.albumName), /* @__PURE__ */ Spicetify.React.createElement("p", { className: "baa-subtitle" }, playing.artistName), /* @__PURE__ */ Spicetify.React.createElement("p", { style: { marginTop: "16px", color: "var(--baa-muted)", fontSize: "12px", lineHeight: 1.5 } }, "Add this Spotify edition to rate its tracks in Album Archive. An exact existing album will be linked automatically."), error && /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-error" }, error), /* @__PURE__ */ Spicetify.React.createElement("div", { className: "baa-actions" }, /* @__PURE__ */ Spicetify.React.createElement("button", { className: "baa-button", type: "button", disabled: importing, onClick: () => void addAlbum() }, importing ? "Adding\u2026" : "Add to Archive")));
     }
-    if (current?.status === "ready") {
+    if (loaded?.track) {
       if (!account) return /* @__PURE__ */ Spicetify.React.createElement(EmptyState, { title: "Confirming your account", body: "Checking where your ratings will be saved\u2026" });
       return /* @__PURE__ */ Spicetify.React.createElement(
         RatingPanel,
         {
-          key: current.track.id,
-          data: current,
+          key: `track ${playing.spotifyTrackId}`,
+          editor: loaded.track,
           playing,
-          config,
-          onSaved: setCurrent,
+          onCleared: refresh,
           onDisconnect: () => setShowSettings(true),
           account,
           mode,
@@ -875,7 +1030,10 @@
         label: "Album Archive",
         children: /* @__PURE__ */ Spicetify.React.createElement(ArchivePanel, null)
       });
-      new Spicetify.Topbar.Button("Album Archive", icon, () => panel.toggle(), false, true);
+      new Spicetify.Topbar.Button("Album Archive", icon, () => {
+        void panel.toggle();
+        refreshPanel?.();
+      }, false, true);
       return;
     }
     const host = document.createElement("div");

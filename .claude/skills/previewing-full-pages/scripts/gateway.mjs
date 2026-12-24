@@ -76,6 +76,8 @@ http.createServer(async (req, res) => {
   if (url.pathname.startsWith("/auth/v1/")) { log(); return json({}); }
   if (url.pathname.startsWith("/rest/v1/")) {
     const headers = { ...req.headers, host: `127.0.0.1:${rest}` };
+    // The server's own key, which gets past row level security. Local only: this database is made up.
+    if (headers.authorization === "Bearer preview-service") headers.authorization = `Bearer ${sign({ role: "service_role", exp: Math.floor(Date.now() / 1000) + 60 })}`;
     // The public key isn't a token; without this PostgREST would reject it.
     if ((headers.authorization ?? "").split(".").length !== 3) delete headers.authorization;
     const up = http.request({ host: "127.0.0.1", port: rest, method: req.method, path: url.pathname.slice("/rest/v1".length) + url.search, headers }, (r) => {
