@@ -14,6 +14,7 @@ const PREFIXES: [string, NavSection][] = [
   ["/announcements", "activity"],
   ["/notifications", "activity"],
   ["/stats", "home"],
+  ["/listening", "home"],
   ["/recap", "home"],
   ["/favourites", "home"],
 ];

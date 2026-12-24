@@ -20,6 +20,7 @@ export function AccountProvider({ account, children }: { account: Account; child
 const LINKS = [
   { href: "/profile", label: "Profile", sidebar: false },
   { href: "/stats", label: "Stats", sidebar: true },
+  { href: "/listening", label: "Listening", sidebar: true },
   { href: "/diary", label: "Diary", sidebar: true },
   { href: "/lists", label: "Lists", sidebar: true },
   { href: "/charts", label: "Charts", sidebar: true },

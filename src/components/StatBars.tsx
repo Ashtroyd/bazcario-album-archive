@@ -4,9 +4,14 @@ import { cn } from "@/lib/utils";
 export function StatBars({
   data,
   labelWidth = "w-14",
+  valueWidth = "w-7",
+  format = String,
 }: {
   data: { label: string; value: number }[];
   labelWidth?: string;
+  valueWidth?: string;
+  /** How each value reads beside its bar. */
+  format?: (value: number) => string;
 }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
@@ -18,7 +23,7 @@ export function StatBars({
             <span aria-hidden className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-ivory">
               <span className="block h-full rounded-full bg-accent" style={{ width: `${(d.value / max) * 100}%` }} />
             </span>
-            <span className="w-7 shrink-0 text-right text-muted tabular-nums">{d.value}</span>
+            <span className={cn("shrink-0 text-right text-muted tabular-nums", valueWidth)}>{format(d.value)}</span>
           </dd>
         </div>
       ))}

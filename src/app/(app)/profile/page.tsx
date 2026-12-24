@@ -9,7 +9,7 @@ import { PasswordSettingsCard } from "@/components/PasswordSettingsCard";
 import { SpotifyExtensionCard } from "@/components/SpotifyExtensionCard";
 import { MonthlyFavoritesMonthSection } from "@/components/MonthlyFavoritesMonthSection";
 import { AlbumScore, albumScore } from "@/components/AlbumScore";
-import { IconCalendar, IconChart, IconChevronRight, IconHeart, IconList, IconMusic, IconPie, IconStar } from "@/components/icons";
+import { IconCalendar, IconChart, IconChevronRight, IconHeadphones, IconHeart, IconList, IconMusic, IconPie, IconStar } from "@/components/icons";
 import { StatBars } from "@/components/StatBars";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { loadTrackScores, scoredPerAlbum, splitFinished, type TrackTotal } from "@/lib/finished";
@@ -21,6 +21,7 @@ export const metadata: Metadata = { title: "Profile" };
 
 const LINKS = [
   { href: "/stats", label: "Stats", Icon: IconPie },
+  { href: "/listening", label: "Listening", Icon: IconHeadphones },
   { href: "/diary", label: "Diary", Icon: IconCalendar },
   { href: "/lists", label: "Lists", Icon: IconList },
   { href: "/charts", label: "Charts", Icon: IconChart },

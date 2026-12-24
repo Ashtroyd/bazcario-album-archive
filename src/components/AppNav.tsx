@@ -11,6 +11,7 @@ import {
   IconCalendar,
   IconChart,
   IconGrid,
+  IconHeadphones,
   IconHeart,
   IconHome,
   IconList,
@@ -42,6 +43,7 @@ const LIBRARY: Item[] = [
 ];
 const YOU: Item[] = [
   { href: "/stats", label: "Stats", Icon: IconPie },
+  { href: "/listening", label: "Listening", Icon: IconHeadphones },
   { href: "/favourites", label: "Monthly Favourites", Icon: IconHeart },
   { href: "/recap", label: "Recap", Icon: IconReplay },
 ];
