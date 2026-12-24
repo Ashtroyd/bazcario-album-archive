@@ -4,7 +4,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { sameSong } from "@/lib/appleMusic";
 import { getSpotifyTrack } from "@/lib/spotify";
 import type { ReplayValue } from "@/lib/types";
-import type { ExtensionRatingInput } from "@/lib/extension/ratings";
+import { detailColumns, type ExtensionRatingInput } from "@/lib/extension/ratingInput";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 type SpotifyTrack = Awaited<ReturnType<typeof getSpotifyTrack>>;
@@ -13,21 +13,24 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /** Link a song first saved from Apple Music (same title and artist) instead of duplicating it. */
 async function reuseAppleSong(admin: AdminClient, track: SpotifyTrack): Promise<string | null> {
-  const { data: candidates } = await admin
+  const { data: candidates, error } = await admin
     .from("songs")
     .select("id, title, artist")
     .ilike("artist", escapeLike(track.artist))
     .is("spotify_track_id", null)
     .limit(50);
+  if (error) throw error;
   const same = (candidates ?? []).find((row) => sameSong(row as { title: string; artist: string }, track));
   if (!same) return null;
-  const { data: linked } = await admin
+  const { data: linked, error: linkError } = await admin
     .from("songs")
     .update({ spotify_track_id: track.id, spotify_album_id: track.albumId, spotify_url: track.spotifyUrl })
     .eq("id", same.id)
     .is("spotify_track_id", null)
     .select("id")
     .maybeSingle();
+  // 23505: someone else has just added this song, so the upsert below finds it.
+  if (linkError && linkError.code !== "23505") throw linkError;
   return linked?.id ? String(linked.id) : null;
 }
 
@@ -36,19 +39,22 @@ export async function getExtensionSongRating(
   userId: string,
   spotifyTrackId: string,
 ) {
-  const { data: song } = await admin
+  const { data: song, error: songError } = await admin
     .from("songs")
     .select("id, spotify_track_id, title, artist, album_title, cover_image_url, spotify_url")
     .eq("spotify_track_id", spotifyTrackId)
     .maybeSingle();
+  // A score that couldn't be read must not look like no score.
+  if (songError) throw songError;
   if (!song) return { status: "song_missing" as const };
 
-  const { data: rating } = await admin
+  const { data: rating, error: ratingError } = await admin
     .from("song_ratings")
     .select("rating, replay_value, notes")
     .eq("song_id", song.id)
     .eq("user_id", userId)
     .maybeSingle();
+  if (ratingError) throw ratingError;
 
   return {
     status: "ready" as const,
@@ -67,6 +73,7 @@ export async function getExtensionSongRating(
   };
 }
 
+/** As `saveExtensionTrackRating`. Only a score adds a song that isn't here yet. */
 export async function saveExtensionSongRating(
   admin: AdminClient,
   userId: string,
@@ -74,7 +81,18 @@ export async function saveExtensionSongRating(
   input: ExtensionRatingInput,
 ) {
   const existing = await getExtensionSongRating(admin, userId, spotifyTrackId);
-  if (input.rating == null) {
+  if (input.rating === undefined) {
+    if (existing.status === "song_missing") return { status: "cleared" as const };
+    const { data, error } = await admin
+      .from("song_ratings")
+      .update({ ...detailColumns(input), updated_at: new Date().toISOString() })
+      .eq("song_id", existing.song.id)
+      .eq("user_id", userId)
+      .select("song_id");
+    if (error) throw error;
+    return data.length > 0 ? getExtensionSongRating(admin, userId, spotifyTrackId) : { status: "cleared" as const };
+  }
+  if (input.rating === null) {
     if (existing.status === "song_missing") return existing;
     const { error } = await admin
       .from("song_ratings")
@@ -126,8 +144,7 @@ export async function saveExtensionSongRating(
       song_id: songId,
       user_id: userId,
       rating: input.rating,
-      replay_value: input.replayValue,
-      notes: input.notes,
+      ...detailColumns(input),
       updated_at: new Date().toISOString(),
     },
     { onConflict: "song_id,user_id" },

@@ -3,6 +3,7 @@ import { AccountMenu, AccountProvider } from "@/components/AccountMenu";
 import { AppNav, type SidebarFriend } from "@/components/AppNav";
 import { BottomNav } from "@/components/BottomNav";
 import { FeatureTour } from "@/components/FeatureTour";
+import { KeptScoresToast } from "@/components/KeptScoresToast";
 import { TourStarter } from "@/components/TourStarter";
 import { UnreadProvider } from "@/components/UnreadBadge";
 import { getMyProfile, requireUser } from "@/lib/auth";
@@ -67,6 +68,7 @@ export default async function AppLayout({
             className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)*1.2)] bg-linear-to-b from-paper from-45% to-transparent lg:hidden"
           />
           <BottomNav />
+          <KeptScoresToast key={user.id} userId={user.id} />
           <TourStarter />
           <FeatureTour />
         </div>

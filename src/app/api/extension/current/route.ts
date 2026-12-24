@@ -22,21 +22,27 @@ export async function GET(request: Request) {
     return extensionJson({ error: "Valid Spotify track and album IDs are required." }, { status: 400 });
   }
 
-  const result = await getExtensionTrack(
-    auth.admin,
-    auth.userId,
-    spotifyTrackId,
-    url.origin,
-  );
-  if (result.status === "track_missing") {
-    const { data: albumMapping } = await auth.admin
-      .from("spotify_album_mappings")
-      .select("album_id")
-      .eq("spotify_album_id", spotifyAlbumId)
-      .maybeSingle();
-    return extensionJson({
-      status: albumMapping ? "track_missing" : "album_missing",
-    });
+  try {
+    const result = await getExtensionTrack(
+      auth.admin,
+      auth.userId,
+      spotifyTrackId,
+      url.origin,
+    );
+    if (result.status === "track_missing") {
+      const { data: albumMapping, error } = await auth.admin
+        .from("spotify_album_mappings")
+        .select("album_id")
+        .eq("spotify_album_id", spotifyAlbumId)
+        .maybeSingle();
+      if (error) throw error;
+      return extensionJson({
+        status: albumMapping ? "track_missing" : "album_missing",
+      });
+    }
+    return extensionJson(result);
+  } catch (error) {
+    console.error("Spicetify track read failed", error);
+    return extensionJson({ error: "Album Archive could not load this track." }, { status: 500 });
   }
-  return extensionJson(result);
 }

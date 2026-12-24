@@ -1,47 +1,10 @@
 import "server-only";
 
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { detailColumns, type ExtensionRatingInput } from "@/lib/extension/ratingInput";
 import type { ReplayValue } from "@/lib/types";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
-
-const REPLAY_VALUES = new Set<ReplayValue>([
-  "Low",
-  "Medium",
-  "High",
-  "Very High",
-]);
-
-export type ExtensionRatingInput = {
-  rating: number | null;
-  replayValue: ReplayValue | null;
-  notes: string | null;
-};
-
-export function parseExtensionRatingInput(value: unknown): ExtensionRatingInput | null {
-  if (!value || typeof value !== "object") return null;
-  const input = value as Record<string, unknown>;
-
-  let rating: number | null = null;
-  if (input.rating !== null && input.rating !== undefined && input.rating !== "") {
-    rating = Number(input.rating);
-    if (!Number.isFinite(rating) || rating < 0 || rating > 10) return null;
-    rating = Math.round(rating * 100) / 100;
-  }
-
-  const replayValue =
-    input.replayValue == null || input.replayValue === ""
-      ? null
-      : REPLAY_VALUES.has(input.replayValue as ReplayValue)
-        ? (input.replayValue as ReplayValue)
-        : undefined;
-  if (replayValue === undefined) return null;
-
-  const notes = input.notes == null ? null : String(input.notes).trim() || null;
-  if (notes && notes.length > 1000) return null;
-
-  return { rating, replayValue, notes };
-}
 
 export async function getExtensionTrack(
   admin: AdminClient,
@@ -49,17 +12,19 @@ export async function getExtensionTrack(
   spotifyTrackId: string,
   siteOrigin: string,
 ) {
-  const { data: mapping } = await admin
+  const { data: mapping, error: mappingError } = await admin
     .from("spotify_track_mappings")
     .select("track_id, spotify_album_id")
     .eq("spotify_track_id", spotifyTrackId)
     .maybeSingle();
+  // A score that couldn't be read must not look like no score.
+  if (mappingError) throw mappingError;
 
   if (!mapping) {
     return { status: "track_missing" as const };
   }
 
-  const [{ data: track }, { data: trackRating }] = await Promise.all([
+  const [{ data: track, error: trackError }, { data: trackRating, error: ratingError }] = await Promise.all([
     admin
       .from("tracks")
       .select("id, album_id, name, track_order, albums(id, title, artist, cover_image_url)")
@@ -73,6 +38,7 @@ export async function getExtensionTrack(
       .maybeSingle(),
   ]);
 
+  if (trackError ?? ratingError) throw trackError ?? ratingError;
   if (!track?.albums) return { status: "track_missing" as const };
   const album = track.albums as unknown as {
     id: string;
@@ -80,12 +46,13 @@ export async function getExtensionTrack(
     artist: string;
     cover_image_url: string | null;
   };
-  const { data: albumRating } = await admin
+  const { data: albumRating, error: albumError } = await admin
     .from("ratings")
     .select("overall_rating")
     .eq("album_id", album.id)
     .eq("user_id", userId)
     .maybeSingle();
+  if (albumError) throw albumError;
 
   return {
     status: "ready" as const,
@@ -110,38 +77,47 @@ export async function getExtensionTrack(
   };
 }
 
+/**
+ * Changes only what was sent, by the same rules as `saveTrackRating` on the site. "cleared" means
+ * there was no score left to add a note or replay value to. This client skips row level security,
+ * so every write names the user.
+ */
 export async function saveExtensionTrackRating(
   admin: AdminClient,
   userId: string,
   spotifyTrackId: string,
   input: ExtensionRatingInput,
-) {
-  const { data: mapping } = await admin
+): Promise<"saved" | "missing" | "cleared"> {
+  const { data: mapping, error: mappingError } = await admin
     .from("spotify_track_mappings")
     .select("track_id")
     .eq("spotify_track_id", spotifyTrackId)
     .maybeSingle();
-  if (!mapping) return null;
+  if (mappingError) throw mappingError;
+  if (!mapping) return "missing";
 
-  if (input.rating == null) {
-    await admin
+  if (input.rating === undefined) {
+    // An update that finds no row isn't an error, so ask which rows it changed.
+    const { data, error } = await admin
       .from("track_ratings")
-      .delete()
+      .update(detailColumns(input))
       .eq("track_id", mapping.track_id)
-      .eq("user_id", userId);
-  } else {
-    const { error } = await admin.from("track_ratings").upsert(
-      {
-        track_id: mapping.track_id,
-        user_id: userId,
-        rating: input.rating,
-        replay_value: input.replayValue,
-        notes: input.notes,
-      },
-      { onConflict: "track_id,user_id" },
-    );
+      .eq("user_id", userId)
+      .select("id");
     if (error) throw error;
+    return data.length > 0 ? "saved" : "cleared";
   }
 
-  return mapping.track_id as string;
+  // On a conflict only the columns given here change.
+  const { error } =
+    input.rating === null
+      ? await admin.from("track_ratings").delete().eq("track_id", mapping.track_id).eq("user_id", userId)
+      : await admin
+          .from("track_ratings")
+          .upsert(
+            { track_id: mapping.track_id, user_id: userId, rating: input.rating, ...detailColumns(input) },
+            { onConflict: "track_id,user_id" },
+          );
+  if (error) throw error;
+  return "saved";
 }

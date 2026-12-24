@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { signout } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/auth";
 import { FavoriteTrackPicker } from "@/components/FavoriteTrackPicker";
+import { SignOutForm } from "@/components/SignOutForm";
 import { ProfileSettingsCard } from "@/components/ProfileSettingsCard";
 import { PasswordSettingsCard } from "@/components/PasswordSettingsCard";
 import { SpotifyExtensionCard } from "@/components/SpotifyExtensionCard";
@@ -256,9 +256,9 @@ export default async function ProfilePage() {
             <a href="/api/export?format=xlsx" download className="form-action">Export Ratings as Excel</a>
             <TourButton />
           </div>
-          <form action={signout} className="list-group">
+          <SignOutForm className="list-group">
             <button type="submit" className="list-row justify-center text-danger">Sign Out</button>
-          </form>
+          </SignOutForm>
         </section>
       </div>
     </div>

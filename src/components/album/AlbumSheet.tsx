@@ -51,8 +51,17 @@ export function AlbumSheet({
 }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
-  const notify = useCallback((notice: SaveNotice | null) => setToast((now) => (notice ? { ...notice, id: ++toastId.current } : now?.kind === "error" ? null : now)), []);
-  const { entries, save, undo, saving, revealed } = useTrackScores(album.id, viewer.id, tracks, readAt, notify);
+  const notify = useCallback(
+    (notice: SaveNotice | null) =>
+      setToast((now) => {
+        if (!notice) return now?.kind === "error" ? null : now;
+        // Something else still isn't saved, and that matters more than an Undo.
+        if (notice.kind !== "error" && now?.kind === "error" && now.retry) return now;
+        return { ...notice, id: ++toastId.current };
+      }),
+    [],
+  );
+  const { entries, save, undo, saving, revealed } = useTrackScores(album, viewer.id, tracks, readAt, notify);
 
   const scores = tracks.map((t) => entries[t.id].rating);
   const scored = scores.filter((s) => s != null).length;

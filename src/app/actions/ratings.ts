@@ -36,6 +36,9 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again to save ratings." };
+  // Someone else may have signed in from another tab since the page opened.
+  const openedBy = formData.get("user_id");
+  if (openedBy !== null && openedBy !== user.id) return { ok: false, error: "You’re signed in as someone else now. Reload the page to score as them." };
 
   const track_id = String(formData.get("track_id") || "");
   const album_id = String(formData.get("album_id") || "");

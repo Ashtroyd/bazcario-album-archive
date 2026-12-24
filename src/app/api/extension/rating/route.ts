@@ -7,9 +7,9 @@ import {
 } from "@/lib/extension/http";
 import {
   getExtensionTrack,
-  parseExtensionRatingInput,
   saveExtensionTrackRating,
 } from "@/lib/extension/ratings";
+import { parseExtensionRatingInput, SCORE_CLEARED } from "@/lib/extension/ratingInput";
 
 export function OPTIONS() {
   return extensionOptions();
@@ -27,15 +27,16 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const trackId = await saveExtensionTrackRating(
+    const saved = await saveExtensionTrackRating(
       auth.admin,
       auth.userId,
       spotifyTrackId,
       parsed,
     );
-    if (!trackId) {
+    if (saved === "missing") {
       return extensionJson({ error: "This Spotify track is not linked yet." }, { status: 404 });
     }
+    if (saved === "cleared") return extensionJson({ error: SCORE_CLEARED }, { status: 409 });
     const result = await getExtensionTrack(
       auth.admin,
       auth.userId,

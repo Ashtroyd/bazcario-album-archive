@@ -1,7 +1,8 @@
+import type { ReplayValue } from "./editor";
 import type { PlayingTrack } from "./player";
 import type { ExtensionConfig } from "./storage";
 
-export type ReplayValue = "Low" | "Medium" | "High" | "Very High";
+export type { ReplayValue };
 
 export type ExtensionAccount = {
   displayName: string;
@@ -53,6 +54,14 @@ export type ReadySong = {
 };
 
 export type SongRatingResponse = ReadySong | { status: "song_missing" };
+
+/** Only what changed: a field left out stays as it is. A null rating clears all three. */
+export type RatingChange = {
+  spotifyTrackId: string;
+  rating?: number | null;
+  replayValue?: ReplayValue | null;
+  notes?: string | null;
+};
 
 export class ArchiveApiError extends Error {
   constructor(
@@ -108,13 +117,8 @@ export function importAlbum(
 
 export function saveRating(
   config: ExtensionConfig,
-  input: {
-    spotifyTrackId: string;
-    rating: number | null;
-    replayValue: ReplayValue | null;
-    notes: string | null;
-  },
-): Promise<ReadyTrack> {
+  input: RatingChange,
+): Promise<CurrentResponse> {
   return archiveRequest(config, "/api/extension/rating", {
     method: "PUT",
     body: JSON.stringify(input),
@@ -131,12 +135,7 @@ export function getSongRating(
 
 export function saveSongRating(
   config: ExtensionConfig,
-  input: {
-    spotifyTrackId: string;
-    rating: number | null;
-    replayValue: ReplayValue | null;
-    notes: string | null;
-  },
+  input: RatingChange,
 ): Promise<SongRatingResponse> {
   return archiveRequest(config, "/api/extension/song-rating", {
     method: "PUT",

@@ -30,7 +30,7 @@ It applies every file in `supabase/migrations`, adds the sample data and serves 
 stand-in Supabase API on port 54321. Build and start the app against it:
 
 ```bash
-export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=preview SUPABASE_SERVICE_ROLE_KEY=preview
+export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=preview SUPABASE_SERVICE_ROLE_KEY=preview-service
 export SPOTIFY_CLIENT_ID= SPOTIFY_CLIENT_SECRET=
 npm run -s build
 npx next start -p 3300

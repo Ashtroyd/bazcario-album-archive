@@ -4,12 +4,8 @@ import {
   getCurrent,
   getSongRating,
   importAlbum,
-  saveRating,
-  saveSongRating,
-  type CurrentResponse,
   type ExtensionAccount,
   type ReadyTrack,
-  type ReplayValue,
   type SongRatingResponse,
 } from "./api";
 import { changeSharing, getSharing, noteAccount, onSharingChange, startSharing } from "./listening";
@@ -21,23 +17,14 @@ import {
   saveConfig,
   type ExtensionConfig,
 } from "./storage";
+import type { Editor } from "./editor";
+import { findAlbumEditor, findSongEditor, friendlyError, ScoreFields, takeAlbumTrack, takeSong, useEditor } from "./scoreFields";
 import { PANEL_STYLES } from "./styles";
-import type { ChangeEvent, FormEvent, KeyboardEvent, PointerEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 
 let React: typeof import("react");
-const REPLAY_VALUES: ReplayValue[] = ["Low", "Medium", "High", "Very High"];
-const REPLAY_LABELS: Record<ReplayValue, string> = {
-  Low: "Low",
-  Medium: "Med",
-  High: "High",
-  "Very High": "V.High",
-};
-
-function friendlyError(error: unknown): string {
-  if (error instanceof ArchiveApiError) return error.message;
-  if (error instanceof TypeError) return "Could not reach Album Archive. Check the site URL and your connection.";
-  return "Album Archive could not complete that request.";
-}
+/** Reads the playing track again, while a panel is up. */
+let refreshPanel: (() => void) | null = null;
 
 function ConnectionForm({ onConnect }: { onConnect: (config: ExtensionConfig) => Promise<void> }) {
   const [siteUrl, setSiteUrl] = React.useState(DEFAULT_SITE_URL);
@@ -229,63 +216,23 @@ function ModeSwitch({
 }
 
 function RatingPanel({
-  data,
+  editor,
   playing,
-  config,
-  onSaved,
+  onCleared,
   onDisconnect,
   account,
   mode,
   onModeChange,
 }: {
-  data: ReadyTrack;
+  editor: Editor<ReadyTrack>;
   playing: PlayingTrack;
-  config: ExtensionConfig;
-  onSaved: (next: ReadyTrack) => void;
+  onCleared: () => void;
   onDisconnect: () => void;
   account: ExtensionAccount;
   mode: "song" | "album";
   onModeChange: (mode: "song" | "album") => void;
 }) {
-  const [rating, setRating] = React.useState(data.track.rating == null ? "" : String(data.track.rating));
-  const [replay, setReplay] = React.useState<ReplayValue | null>(data.track.replayValue);
-  const [notes, setNotes] = React.useState(data.track.notes ?? "");
-  const [saveState, setSaveState] = React.useState<"idle" | "saving" | "saved">("idle");
-  const [error, setError] = React.useState<string | null>(null);
-
-  async function persist(overrides: Partial<{ rating: string; replay: ReplayValue | null; notes: string }>) {
-    const ratingValue = overrides.rating ?? rating;
-    const parsedRating = ratingValue === "" ? null : Number(ratingValue);
-    if (parsedRating != null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
-      setError("Use a score from 0 to 10.");
-      return;
-    }
-
-    setSaveState("saving");
-    setError(null);
-    try {
-      const next = await saveRating(config, {
-        spotifyTrackId: playing.spotifyTrackId,
-        rating: parsedRating,
-        replayValue: overrides.replay === undefined ? replay : overrides.replay,
-        notes: overrides.notes === undefined ? notes || null : overrides.notes || null,
-      });
-      onSaved(next);
-      setSaveState("saved");
-      window.setTimeout(() => setSaveState("idle"), 1300);
-    } catch (caught) {
-      setSaveState("idle");
-      setError(friendlyError(caught));
-    }
-  }
-
-  function chooseReplay(value: ReplayValue) {
-    const next = replay === value ? null : value;
-    setReplay(next);
-    void persist({ replay: next });
-  }
-
-  const score = rating === "" ? 0 : Math.max(0, Math.min(10, Number(rating) || 0));
+  const { data, status } = useEditor(editor, onCleared);
   return (
     <div className="baa-panel">
       <AccountCue account={account} onChange={onDisconnect} />
@@ -305,142 +252,41 @@ function RatingPanel({
         <span className="baa-track-name" title={data.track.name}>{data.track.name}</span>
       </div>
 
-      <div className="baa-score-row">
-        <label className="baa-score-label" htmlFor="baa-score">Your score<br />out of ten</label>
-        <input
-          id="baa-score"
-          className="baa-score"
-          type="number"
-          min="0"
-          max="10"
-          step="0.01"
-          value={rating}
-          placeholder="—"
-          onChange={(event: ChangeEvent<HTMLInputElement>) => setRating(event.target.value)}
-          onBlur={() => void persist({})}
-          onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === "Enter") {
-              event.currentTarget.blur();
-            }
-          }}
-        />
-      </div>
-      <input
-        className="baa-range"
-        type="range"
-        min="0"
-        max="10"
-        step="0.1"
-        value={score}
-        aria-label={`Rating for ${data.track.name}`}
-        onChange={(event: ChangeEvent<HTMLInputElement>) => setRating(event.target.value)}
-        onPointerUp={(event: PointerEvent<HTMLInputElement>) => void persist({ rating: event.currentTarget.value })}
-        onKeyUp={(event: KeyboardEvent<HTMLInputElement>) => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-            void persist({ rating: event.currentTarget.value });
-          }
-        }}
-      />
-
-      <div className="baa-section">
-        <span className="baa-section-label">Would replay?</span>
-        <div className="baa-replay">
-          {REPLAY_VALUES.map((value) => (
-            <button key={value} type="button" data-active={replay === value} onClick={() => chooseReplay(value)}>
-              {REPLAY_LABELS[value]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label className="baa-section baa-section-label">
-        Listening note
-        <textarea
-          className="baa-notes"
-          value={notes}
-          maxLength={1000}
-          placeholder="What stands out?"
-          onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setNotes(event.target.value)}
-          onBlur={() => void persist({})}
-        />
-      </label>
-
-      {error && <div className="baa-error">{error}</div>}
+      <ScoreFields editor={editor} id="baa-score" name={`Rating for ${data.track.name}`} notePlaceholder="What stands out?" />
       <div className="baa-overall">
         <span>Album average</span>
         <strong>{data.album.overallRating == null ? "—" : data.album.overallRating.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}</strong>
       </div>
       <div className="baa-actions">
         <a className="baa-link" href={data.album.archiveUrl} target="_blank" rel="noreferrer">Open full album</a>
-        <span className="baa-status">{saveState === "saving" ? "Saving…" : saveState === "saved" ? "✓ Saved" : ""}</span>
+        <span className="baa-status">{status === "saving" ? "Saving…" : status === "saved" ? "✓ Saved" : ""}</span>
       </div>
     </div>
   );
 }
 
 function SingleSongPanel({
-  data,
+  editor,
   playing,
   config,
-  onSaved,
+  onCleared,
   onDisconnect,
   account,
   mode,
   onModeChange,
 }: {
-  data: SongRatingResponse;
+  editor: Editor<SongRatingResponse>;
   playing: PlayingTrack;
   config: ExtensionConfig;
-  onSaved: (next: SongRatingResponse) => void;
+  onCleared: () => void;
   onDisconnect: () => void;
   account: ExtensionAccount;
   mode: "song" | "album";
   onModeChange: (mode: "song" | "album") => void;
 }) {
+  const { data, status } = useEditor(editor, onCleared);
   const saved = data.status === "ready" ? data.song : null;
-  const [rating, setRating] = React.useState(saved?.rating == null ? "" : String(saved.rating));
-  const [replay, setReplay] = React.useState<ReplayValue | null>(saved?.replayValue ?? null);
-  const [notes, setNotes] = React.useState(saved?.notes ?? "");
-  const [saveState, setSaveState] = React.useState<"idle" | "saving" | "saved">("idle");
-  const [error, setError] = React.useState<string | null>(null);
 
-  async function persist(overrides: Partial<{ rating: string; replay: ReplayValue | null; notes: string }>) {
-    const ratingValue = overrides.rating ?? rating;
-    const parsedRating = ratingValue === "" ? null : Number(ratingValue);
-    if (parsedRating == null && !saved) {
-      setError("Choose a score before saving this song.");
-      return;
-    }
-    if (parsedRating != null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
-      setError("Use a score from 0 to 10.");
-      return;
-    }
-
-    setSaveState("saving");
-    setError(null);
-    try {
-      const next = await saveSongRating(config, {
-        spotifyTrackId: playing.spotifyTrackId,
-        rating: parsedRating,
-        replayValue: overrides.replay === undefined ? replay : overrides.replay,
-        notes: overrides.notes === undefined ? notes || null : overrides.notes || null,
-      });
-      onSaved(next);
-      setSaveState("saved");
-      window.setTimeout(() => setSaveState("idle"), 1300);
-    } catch (caught) {
-      setSaveState("idle");
-      setError(friendlyError(caught));
-    }
-  }
-
-  function chooseReplay(value: ReplayValue) {
-    const next = replay === value ? null : value;
-    setReplay(next);
-    void persist({ replay: next });
-  }
-
-  const score = rating === "" ? 0 : Math.max(0, Math.min(10, Number(rating) || 0));
   return (
     <div className="baa-panel">
       <AccountCue account={account} onChange={onDisconnect} />
@@ -456,80 +302,30 @@ function SingleSongPanel({
       {playing.imageUrl && <img className="baa-cover" src={playing.imageUrl} alt="" />}
       <p className="baa-song-album">{saved?.albumTitle ?? playing.albumName}</p>
 
-      <div className="baa-score-row">
-        <label className="baa-score-label" htmlFor="baa-song-score">Your score<br />out of ten</label>
-        <input
-          id="baa-song-score"
-          className="baa-score"
-          type="number"
-          min="0"
-          max="10"
-          step="0.01"
-          value={rating}
-          placeholder="—"
-          onChange={(event: ChangeEvent<HTMLInputElement>) => setRating(event.target.value)}
-          onBlur={() => void persist({})}
-          onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-        />
-      </div>
-      <input
-        className="baa-range"
-        type="range"
-        min="0"
-        max="10"
-        step="0.1"
-        value={score}
-        aria-label={`Standalone rating for ${playing.trackName}`}
-        onChange={(event: ChangeEvent<HTMLInputElement>) => setRating(event.target.value)}
-        onPointerUp={(event: PointerEvent<HTMLInputElement>) => void persist({ rating: event.currentTarget.value })}
-        onKeyUp={(event: KeyboardEvent<HTMLInputElement>) => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-            void persist({ rating: event.currentTarget.value });
-          }
-        }}
-      />
-
-      <div className="baa-section">
-        <span className="baa-section-label">Would replay?</span>
-        <div className="baa-replay">
-          {REPLAY_VALUES.map((value) => (
-            <button key={value} type="button" data-active={replay === value} onClick={() => chooseReplay(value)}>
-              {REPLAY_LABELS[value]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label className="baa-section baa-section-label">
-        Listening note
-        <textarea
-          className="baa-notes"
-          value={notes}
-          maxLength={1000}
-          placeholder="What makes this song stick?"
-          onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setNotes(event.target.value)}
-          onBlur={() => void persist({})}
-        />
-      </label>
-
-      {error && <div className="baa-error">{error}</div>}
+      <ScoreFields editor={editor} id="baa-song-score" name={`Standalone rating for ${playing.trackName}`} notePlaceholder="What makes this song stick?" />
       <div className="baa-actions">
         <a className="baa-link" href={`${config.siteUrl}/songs`} target="_blank" rel="noreferrer">Open song library</a>
-        <span className="baa-status">{saveState === "saving" ? "Saving…" : saveState === "saved" ? "✓ Saved" : ""}</span>
+        <span className="baa-status">{status === "saving" ? "Saving…" : status === "saved" ? "✓ Saved" : ""}</span>
       </div>
     </div>
   );
 }
+
+/** What the archive said about one track. It never stands in for another track or connection. */
+type Loaded = {
+  spotifyTrackId: string;
+  config: ExtensionConfig;
+  /** Null when the album or track isn't linked yet. */
+  track: Editor<ReadyTrack> | null;
+  song: Editor<SongRatingResponse>;
+};
 
 function ArchivePanel() {
   const [config, setConfig] = React.useState<ExtensionConfig | null>(() => loadConfig());
   const [account, setAccount] = React.useState<ExtensionAccount | null>(null);
   const [showSettings, setShowSettings] = React.useState(false);
   const [playing, setPlaying] = React.useState<PlayingTrack | null>(() => readPlayingTrack());
-  const [current, setCurrent] = React.useState<CurrentResponse | null>(null);
-  const [songCurrent, setSongCurrent] = React.useState<SongRatingResponse | null>(null);
+  const [answer, setAnswer] = React.useState<Loaded | null>(null);
   const [mode, setMode] = React.useState<"song" | "album">("album");
   const [loading, setLoading] = React.useState(false);
   const [importing, setImporting] = React.useState(false);
@@ -538,26 +334,53 @@ function ArchivePanel() {
   const [accountAttempt, setAccountAttempt] = React.useState(0);
   const requestVersionRef = React.useRef(0);
 
-  async function load(track: PlayingTrack, activeConfig: ExtensionConfig) {
+  const loaded = playing && answer?.spotifyTrackId === playing.spotifyTrackId && answer.config === config ? answer : null;
+
+  /** `again`: the panel already shows this track, so a failed read leaves it as it is. */
+  async function load(track: PlayingTrack, activeConfig: ExtensionConfig, again = false) {
+    const { spotifyTrackId } = track;
     requestVersionRef.current += 1;
     const version = requestVersionRef.current;
+    const readAt = {
+      track: findAlbumEditor(activeConfig, spotifyTrackId)?.version() ?? 0,
+      song: findSongEditor(activeConfig, spotifyTrackId)?.version() ?? 0,
+    };
     setLoading(true);
-    setError(null);
+    if (!again) setError(null);
     try {
       const [albumResult, songResult] = await Promise.all([
-        getCurrent(activeConfig, track.spotifyAlbumId, track.spotifyTrackId),
-        getSongRating(activeConfig, track.spotifyTrackId),
+        getCurrent(activeConfig, track.spotifyAlbumId, spotifyTrackId),
+        getSongRating(activeConfig, spotifyTrackId),
       ]);
       if (version === requestVersionRef.current) {
-        setCurrent(albumResult);
-        setSongCurrent(songResult);
+        setAnswer({
+          spotifyTrackId,
+          config: activeConfig,
+          track: albumResult.status === "ready" ? takeAlbumTrack(activeConfig, spotifyTrackId, albumResult, readAt.track) : null,
+          song: takeSong(activeConfig, spotifyTrackId, track.trackName, songResult, readAt.song),
+        });
+        setError(null);
       }
     } catch (caught) {
-      if (version === requestVersionRef.current) setError(friendlyError(caught));
+      if (version === requestVersionRef.current && !again) setError(friendlyError(caught));
     } finally {
       if (version === requestVersionRef.current) setLoading(false);
     }
   }
+
+  const refresh = () => {
+    if (loaded && playing && config && !loading) void load(playing, config, true);
+  };
+
+  // Scores may have changed on another device while Spotify was in the background or the panel was closed.
+  React.useEffect(() => {
+    refreshPanel = refresh;
+    window.addEventListener("focus", refresh);
+    return () => {
+      if (refreshPanel === refresh) refreshPanel = null;
+      window.removeEventListener("focus", refresh);
+    };
+  });
 
   React.useEffect(() => {
     const listener = () => setPlaying(readPlayingTrack());
@@ -586,9 +409,11 @@ function ArchivePanel() {
   }, [config, account, accountAttempt]);
 
   React.useEffect(() => {
-    setCurrent(null);
-    setSongCurrent(null);
     if (playing && config) void load(playing, config);
+    return () => {
+      // A late answer for the last track is dropped.
+      requestVersionRef.current += 1;
+    };
   }, [playing, config]);
 
   async function connect(next: ExtensionConfig) {
@@ -607,8 +432,7 @@ function ArchivePanel() {
     setConfig(null);
     setAccount(null);
     setAccountError(null);
-    setCurrent(null);
-    setSongCurrent(null);
+    setAnswer(null);
     setShowSettings(true);
   }
 
@@ -644,8 +468,8 @@ function ArchivePanel() {
     );
   }
   if (!playing) return <EmptyState title="Play an album" body="The current track will appear here when Spotify starts playing an album." account={account} onChangeAccount={() => setShowSettings(true)} />;
-  if (loading && !current) return <EmptyState title="Finding this track" body={`${playing.trackName} · ${playing.artistName}`} account={account} onChangeAccount={() => setShowSettings(true)} />;
-  if (error && !current) {
+  if (loading && !loaded) return <EmptyState title="Finding this track" body={`${playing.trackName} · ${playing.artistName}`} account={account} onChangeAccount={() => setShowSettings(true)} />;
+  if (error && !loaded) {
     return (
       <div className="baa-panel">
         {account && <AccountCue account={account} onChange={() => setShowSettings(true)} />}
@@ -661,15 +485,15 @@ function ArchivePanel() {
       </div>
     );
   }
-  if (mode === "song" && songCurrent) {
+  if (mode === "song" && loaded) {
     if (!account) return <EmptyState title="Confirming your account" body="Checking where your ratings will be saved…" />;
     return (
       <SingleSongPanel
-        key={playing.spotifyTrackId}
-        data={songCurrent}
+        key={`song ${playing.spotifyTrackId}`}
+        editor={loaded.song}
         playing={playing}
         config={config}
-        onSaved={setSongCurrent}
+        onCleared={refresh}
         onDisconnect={() => setShowSettings(true)}
         account={account}
         mode={mode}
@@ -677,7 +501,7 @@ function ArchivePanel() {
       />
     );
   }
-  if (current?.status === "album_missing" || current?.status === "track_missing") {
+  if (loaded && !loaded.track) {
     if (!account) return <EmptyState title="Confirming your account" body="Checking where your ratings will be saved…" />;
     return (
       <div className="baa-panel">
@@ -699,15 +523,14 @@ function ArchivePanel() {
       </div>
     );
   }
-  if (current?.status === "ready") {
+  if (loaded?.track) {
     if (!account) return <EmptyState title="Confirming your account" body="Checking where your ratings will be saved…" />;
     return (
       <RatingPanel
-        key={current.track.id}
-        data={current}
+        key={`track ${playing.spotifyTrackId}`}
+        editor={loaded.track}
         playing={playing}
-        config={config}
-        onSaved={setCurrent}
+        onCleared={refresh}
         onDisconnect={() => setShowSettings(true)}
         account={account}
         mode={mode}
@@ -755,7 +578,10 @@ function Drawer({ onClose }: { onClose: () => void }) {
       label: "Album Archive",
       children: <ArchivePanel />,
     });
-    new Spicetify.Topbar.Button("Album Archive", icon, () => panel.toggle(), false, true);
+    new Spicetify.Topbar.Button("Album Archive", icon, () => {
+      void panel.toggle();
+      refreshPanel?.();
+    }, false, true);
     return;
   }
 
