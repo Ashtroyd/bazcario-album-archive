@@ -151,27 +151,27 @@ export default async function ComparePage({
     );
   }
 
-  // Taste match on this album, from shared track ratings.
-  let matchSum = 0;
-  let matchN = 0;
+  // One album is too little for a taste match, so say how far apart the scores are.
+  let gapSum = 0;
+  let gapN = 0;
   for (const r of trackRows) {
     if (r.mine?.rating != null && r.theirs?.rating != null) {
-      matchSum += Math.abs(r.mine.rating - r.theirs.rating);
-      matchN += 1;
+      gapSum += Math.abs(r.mine.rating - r.theirs.rating);
+      gapN += 1;
     }
   }
-  const albumMatch =
-    matchN > 0 ? Math.round(100 * (1 - matchSum / matchN / 10)) : null;
+  // A small gap still shows as 0.1, so that 0.0 always means the same scores.
+  const averageGap = gapN > 0 ? (gapSum > 0 ? Math.max(0.1, Math.round((gapSum / gapN) * 10) / 10) : 0) : null;
 
   return (
     <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} title={a.title} className="space-y-7">
       <CompareHeading cover={a.cover_image_url} title={a.title} album="Your scores" detail={`next to ${friendName}’s`} />
 
       <div className="space-y-7">
-        {albumMatch != null ? (
-          <p className="text-center text-sm text-muted">
-            <span className="stat block">{albumMatch}%</span>
-            taste match on this album
+        {averageGap != null ? (
+          <p className="text-center text-sm text-balance text-muted">
+            <span className="stat block">{averageGap.toFixed(1)}</span>
+            {averageGap === 1 ? "point" : "points"} apart on average, over {gapN} {gapN === 1 ? "track" : "tracks"} you’ve both scored
           </p>
         ) : null}
 
