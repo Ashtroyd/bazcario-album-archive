@@ -9,6 +9,14 @@ import {
 import type { SentItem } from "@/lib/album-sends";
 import { countNewSends, loadSentToMe } from "@/lib/album-sends-data";
 import { getFriendProfiles } from "@/lib/ghost";
+import {
+  commentCoveredByPairing,
+  countUnreadPairings,
+  ratingCoveredByPairing,
+  toPairingItems,
+  type PairingItem,
+} from "@/lib/rate-together";
+import { loadPairings } from "@/lib/rate-together-data";
 
 export type NotifItem = {
   id: string;
@@ -196,20 +204,26 @@ export async function getUnreadCount(supabase: any, me: string): Promise<number>
   if (!lastSeen) return reqCount ?? 0;
 
   const { relevant, myScores } = await myAlbumContext(supabase, me);
-  const [comments, ratings, reactions, sends] = await Promise.all([
+  const [comments, ratings, reactions, sends, pairings] = await Promise.all([
     recentRelevantComments(supabase, me, relevant, lastSeen),
     recentFriendRatings(supabase, me, myScores, lastSeen),
     countNewReactions(supabase, me, lastSeen),
     countNewSends(supabase, me, lastSeen),
+    loadPairings(supabase),
   ]);
-  return (reqCount ?? 0) + comments.length + ratings.length + reactions + sends;
+  const newComments = comments.filter((c) => !commentCoveredByPairing(pairings, c.user_id, c.albumId, c.created_at));
+  const newRatings = ratings.filter((r) => !ratingCoveredByPairing(pairings, r.user_id, r.album_id));
+  return (
+    (reqCount ?? 0) + newComments.length + newRatings.length + reactions + sends +
+    countUnreadPairings(pairings, new Date(lastSeen).getTime())
+  );
 }
 
 /** Full notification data for the Activity → Notifications tab. */
 export async function getNotifications(
   supabase: any,
   me: string,
-): Promise<{ requests: FriendRequestItem[]; sent: SentItem[]; items: NotifItem[] }> {
+): Promise<{ requests: FriendRequestItem[]; sent: SentItem[]; pairings: PairingItem[]; items: NotifItem[] }> {
   const lastSeen = await myLastSeen(supabase, me);
   const seenTs = lastSeen ? new Date(lastSeen).getTime() : 0;
 
@@ -232,11 +246,12 @@ export async function getNotifications(
   }));
 
   const { relevant, myScores } = await myAlbumContext(supabase, me);
-  const [comments, ratings, reactions, sent] = await Promise.all([
+  const [comments, ratings, reactions, sent, pairings] = await Promise.all([
     recentRelevantComments(supabase, me, relevant, null),
     recentFriendRatings(supabase, me, myScores, null),
     recentReactions(supabase, me, null),
     loadSentToMe(supabase, me, seenTs),
+    loadPairings(supabase),
   ]);
 
   // Album details for comment items (ratings already join their album).
@@ -266,12 +281,12 @@ export async function getNotifications(
       album: al ? { id: al.id, title: al.title, cover: al.cover_image_url } : null,
       text: c.body,
       trackName: c.trackName,
-      unread: new Date(c.created_at).getTime() > seenTs,
+      unread: new Date(c.created_at).getTime() > seenTs && !commentCoveredByPairing(pairings, c.user_id, c.albumId, c.created_at),
     });
   }
 
   for (const r of ratings) {
-    if (!r.albums) continue;
+    if (!r.albums || ratingCoveredByPairing(pairings, r.user_id, r.album_id)) continue;
     const score = Number(r.overall_rating);
     const myScore = myScores.get(r.album_id) ?? null;
     items.push({
@@ -326,5 +341,5 @@ export async function getNotifications(
   }
 
   items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-  return { requests, sent, items: items.slice(0, 30) };
+  return { requests, sent, pairings: toPairingItems(pairings, seenTs), items: items.slice(0, 30) };
 }

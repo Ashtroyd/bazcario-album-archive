@@ -58,5 +58,21 @@ add("public.now_playing", "user_id,spotify_track_id,spotify_album_id,track_name,
 const longNote = "Start with Mile Marker and let it run. The lighthouse song sounds like a joke for two minutes, then it isn't. Play it on a long drive, not at your desk, then tell me about the ending.";
 [[2, 0, 7, "For a quiet evening.", 0.2], [1, 0, 11, longNote, 0.5], [3, 0, 2, null, 1], [4, 0, 0, "You'll like side B.", 3], [5, 0, 12, null, 6], [3, 0, 7, null, 8], [0, 1, 3, "Made me think of you.", 2]].forEach(([from, to, a, note, days], i) =>
   add("public.album_sends", "id,sender_id,recipient_id,album_id,note,created_at", [q(id(5, i)), q(user(from)), q(user(to)), q(album(a)), q(note), ago(days)]));
+// Rate Together, for the first person, one state each. Everything goes through the
+// real functions, so the hiding is real too. Not on album:0, 2 or 11, which other checks use.
+const as = (u, sql) => out.push(`select set_config('request.jwt.claims','{"sub":"${user(u)}"}',false);`, sql);
+const pairing = (a, x, y) => `(select id from private.rate_together where album_id=${q(album(a))} and least(inviter_id,invitee_id)=${q(user(Math.min(x, y)))} and greatest(inviter_id,invitee_id)=${q(user(Math.max(x, y)))} and status<>'declined')`;
+const invite = (from, to, a, answer) => { as(from, `select public.invite_to_rate_together(${q(album(a))},${q(user(to))});`); if (answer) as(to, `select public.${answer}_rate_together(${pairing(a, from, to)});`); };
+const scoreAll = (u, a, upTo = Infinity) => albums[a][7].slice(0, upTo).forEach((_, t) => add("public.track_ratings", "track_id,user_id,rating", [q(track(a, t)), q(user(u)), 6 + ((t * 7 + u) % 8) / 2]));
+invite(1, 0, 13);                                        // waiting for the first person's answer
+invite(0, 5, 13);                                        // waiting for a friend's
+invite(0, 4, 12, "decline");                             // declined
+invite(0, 1, 7, "accept"); scoreAll(1, 7, 3); // both still scoring
+invite(3, 0, 12, "accept");                              // the friend has finished
+invite(0, 5, 9, "accept"); scoreAll(5, 9);               // both finished: revealed
+invite(4, 0, 13, "accept"); as(4, `select public.leave_rate_together(${pairing(13, 0, 4)});`); // the friend left
+// The decline and the leaving were seen on the last visit; the rest is new.
+out.push(`update private.rate_together set created_at=${ago(3)}, accepted_at=${ago(2)}, ended_at=${ago(1)} where status in ('declined','left');`);
+out.push("select set_config('request.jwt.claims','',false);");
 out.push(`update public.profiles set last_seen_notifications=${ago(0.75)} where id=${q(user(0))};`);
 console.log(out.join("\n"));

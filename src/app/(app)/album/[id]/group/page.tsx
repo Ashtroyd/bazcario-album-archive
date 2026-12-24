@@ -15,6 +15,8 @@ import {
   toggleGroupMember,
 } from "@/lib/groupCompare";
 import { getAlbumHeading, titled } from "@/lib/page-metadata";
+import { hiddenText } from "@/lib/rate-together";
+import { loadPairings } from "@/lib/rate-together-data";
 import { averageScore } from "@/lib/scoreTier";
 import { createClient } from "@/lib/supabase/server";
 import { trackScore } from "@/lib/albumStory";
@@ -51,13 +53,14 @@ export default async function GroupComparePage({
   if (!albumData) notFound();
   const album = albumData as Album;
 
-  const [{ data: tracksData }, { data: ratersData }, { data: myProfile }] = await Promise.all([
+  const [{ data: tracksData }, { data: ratersData }, { data: myProfile }, pairings] = await Promise.all([
     supabase.from("tracks").select("*").eq("album_id", id).order("track_order"),
     supabase
       .from("ratings")
       .select("user_id, overall_rating, profiles(display_name, avatar_url)")
       .eq("album_id", id),
     supabase.from("profiles").select("display_name, avatar_url").eq("id", me).maybeSingle(),
+    loadPairings(supabase, id),
   ]);
   const tracks = (tracksData ?? []) as Track[];
   const raters = (ratersData ?? []) as unknown as Rater[];
@@ -65,6 +68,9 @@ export default async function GroupComparePage({
   const candidates = raters
     .filter((r) => r.user_id !== me)
     .sort((a, b) => (a.profiles?.display_name ?? "").localeCompare(b.profiles?.display_name ?? ""));
+  // Not among the candidates: the database leaves them out until their scores can be seen, or while they're Private.
+  const hiddenFriends = pairings.filter((p) => hiddenText(p));
+  const hiddenLines = hiddenFriends.map((p) => <p key={p.id} className="text-sm wrap-anywhere text-muted">{p.friend.name}: {hiddenText(p)}</p>);
   const candidateIds = candidates.map((c) => c.user_id);
   const selected = parseGroupParam(withParam, candidateIds) ?? candidateIds.slice(0, GROUP_MAX_FRIENDS);
   const people = [me, ...selected];
@@ -109,7 +115,7 @@ export default async function GroupComparePage({
       <CompareHeading cover={album.cover_image_url} title="Group Compare" album={album.title} detail={album.artist} />
 
       {candidates.length === 0 ? (
-        <p className="card text-center text-sm text-muted">No friends have rated this album yet.</p>
+        <div className="card text-center text-sm text-muted">{hiddenFriends.length > 0 ? hiddenLines : <p>No friends have rated this album yet.</p>}</div>
       ) : (
         <>
           <section aria-label="Who's in the group" className="space-y-2.5 text-center">
@@ -146,6 +152,7 @@ export default async function GroupComparePage({
                 );
               })}
             </div>
+            {hiddenLines}
           </section>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

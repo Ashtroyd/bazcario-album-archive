@@ -302,7 +302,11 @@ export function ScoreSheet({ open, openKey, track, total, entry, friends, reveal
             entry={entry}
             notes={draft.notes ?? entry.notes}
             onNotes={(notes) => update({ notes })}
-            onDetails={onDetails}
+            onDetails={(change) => {
+              onDetails(change);
+              // It's in the entry now, so a newer note from another device can show.
+              if (change.notes != null) update({ notes: null });
+            }}
             viewer={viewer}
             revalidate={revalidate}
           />

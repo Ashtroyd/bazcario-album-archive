@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import { deleteAlbum, updateAlbumCover } from "@/app/actions/albums";
+import { RateTogetherSheet } from "@/components/album/RateTogetherSheet";
 import { SendSheet } from "@/components/album/SendSheet";
 import {
   IconEllipsis,
@@ -10,26 +11,31 @@ import {
   IconShare,
   IconImage,
   IconTrash,
+  IconUsers,
 } from "@/components/icons";
 import { PopupMenu } from "@/components/ui/PopupMenu";
 import { lostConnection } from "@/lib/lostConnection";
 
 /**
- * Quiet "⋯" menu for album actions (Send / Share card / Change cover / Delete),
+ * Quiet "⋯" menu for album actions (Send / Rate together / Share card / Change cover / Delete),
  * keeping destructive actions out of the hero per platform conventions.
  */
 export function AlbumActionsMenu({
   albumId,
   title,
   isOwner,
+  canRateTogether,
 }: {
   albumId: string;
   title: string;
   isOwner: boolean;
+  /** False for an album without tracks, or before the database has Rate Together. */
+  canRateTogether: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   /** Null until the send sheet is first opened: see SendSheet. */
   const [sending, setSending] = useState<boolean | null>(null);
+  const [pairing, setPairing] = useState<boolean | null>(null);
   const [toast, setToast] = useState<{ text: string } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -100,6 +106,12 @@ export function AlbumActionsMenu({
           <IconSend size={20} className="shrink-0" />
           Send to a Friend
         </button>
+        {canRateTogether ? (
+          <button type="button" onClick={() => setPairing(true)} className="menu-item">
+            <IconUsers size={20} className="shrink-0" />
+            Rate Together
+          </button>
+        ) : null}
         <button type="button" onClick={shareCard} disabled={busy} className="menu-item">
           <IconShare size={20} className="shrink-0" />
           {busy ? "Preparing…" : "Share Card"}
@@ -124,6 +136,15 @@ export function AlbumActionsMenu({
           open={sending}
           album={{ id: albumId, title }}
           onClose={() => setSending(false)}
+          onToast={(text) => setToast({ text })}
+          returnFocus={buttonRef}
+        />
+      ) : null}
+      {pairing != null ? (
+        <RateTogetherSheet
+          open={pairing}
+          album={{ id: albumId, title }}
+          onClose={() => setPairing(false)}
           onToast={(text) => setToast({ text })}
           returnFocus={buttonRef}
         />

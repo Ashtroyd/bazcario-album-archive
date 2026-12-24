@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Sleeve } from "@/components/album/Sleeve";
 import { Comments } from "@/components/Comments";
 import { trackScore } from "@/lib/albumStory";
+import { compareHidden } from "@/lib/rate-together-text";
+import { loadPairings } from "@/lib/rate-together-data";
 import {
   CompareHeading,
   DetailColumn,
@@ -73,7 +75,7 @@ export default async function ComparePage({
   const trackIds = tracks.map((t) => t.id);
   const inIds = trackIds.length ? trackIds : [NIL];
 
-  const [{ data: mineTR }, { data: theirsTR }, { data: ratingRows }] =
+  const [{ data: mineTR }, { data: theirsTR }, { data: ratingRows }, pairings] =
     await Promise.all([
       supabase
         .from("track_ratings")
@@ -92,6 +94,7 @@ export default async function ComparePage({
         )
         .eq("album_id", id)
         .in("user_id", [user!.id, friendId]),
+      loadPairings(supabase, id),
     ]);
 
   const toSide = (r: {
@@ -130,7 +133,23 @@ export default async function ComparePage({
     .sort((x, y) => y.gap! - x.gap!)[0];
 
   const friendName = friendProfile?.display_name ?? "Friend";
+  const hidden = compareHidden(pairings.find((p) => p.friend.id === friendId), friendName);
   const theyHaveData = (theirsTR ?? []).length > 0 || frRating != null;
+
+  if (hidden) {
+    return (
+      <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} title={a.title} className="space-y-7">
+        <CompareHeading cover={a.cover_image_url} title={a.title} album={`You and ${friendName}`} />
+        <section className="card flex flex-col items-center gap-1 py-10 text-center">
+          <h2>{hidden.title}</h2>
+          <p className="text-sm text-balance wrap-anywhere text-muted">{hidden.body}</p>
+          <Link href={`/album/${id}`} className={`btn mt-4 ${hidden.keepScoring ? "btn-primary" : "btn-outline"}`}>
+            {hidden.keepScoring ? (myTR.size > 0 ? "Keep Scoring" : "Start Scoring") : "View Album"}
+          </Link>
+        </section>
+      </Sleeve>
+    );
+  }
 
   // Taste match on this album, from shared track ratings.
   let matchSum = 0;
@@ -182,8 +201,7 @@ export default async function ComparePage({
         {!theyHaveData ? (
           <div className="card space-y-3 text-sm text-muted">
             <p>
-              Nothing to compare yet: {friendName}{" "}
-              hasn&apos;t rated this album (or you&apos;re not friends).
+              {`Nothing to compare yet: ${friendName} hasn't rated this album (or you're not friends).`}
             </p>
             <div className="flex flex-wrap gap-2">
               <Link href={`/album/${id}`} className="btn btn-outline">
