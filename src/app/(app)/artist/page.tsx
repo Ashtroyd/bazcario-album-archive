@@ -13,6 +13,8 @@ import { LARGE_GRID } from "@/lib/library";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 
+type ArtistPageProps = { searchParams: Promise<{ name?: string | string[] }> };
+
 /** Once per request: the title and the page need the same rows. */
 const getArtist = cache(async (name: string) => {
   const user = await requireUser();
@@ -22,12 +24,12 @@ const getArtist = cache(async (name: string) => {
 const back = { href: "/albums", label: "Library", previous: true };
 const RELEASES = "/activity?view=releases";
 
-export async function generateMetadata({ searchParams }: PageProps<"/artist">): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: ArtistPageProps): Promise<Metadata> {
   const name = artistParam((await searchParams).name);
   return { title: (await getArtist(name))?.name ?? "Artist" };
 }
 
-export default async function ArtistPage({ searchParams }: PageProps<"/artist">) {
+export default async function ArtistPage({ searchParams }: ArtistPageProps) {
   const name = artistParam((await searchParams).name);
   const artist = await getArtist(name);
   if (!artist) return <Unknown name={name} />;
