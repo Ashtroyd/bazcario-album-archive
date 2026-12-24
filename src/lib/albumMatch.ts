@@ -7,11 +7,26 @@ import { cleanTitle } from "./albumProvider";
  * track, so every archive track must find its own partner.
  */
 
+// Apple Music writes "(2023 Version)" where Spotify writes "(2023 Ver.)".
+const SHORT_FORMS: Record<string, string> = {
+  version: "ver",
+  versions: "ver",
+  part: "pt",
+  volume: "vol",
+  remastered: "remaster",
+  instrumental: "inst",
+  featuring: "feat",
+  ft: "feat",
+};
+
 /** "Its Me" is "It's Me" and "REM" is "R.E.M.". Names made only of symbols are compared as written. */
 function key(name: string): string {
   const joined = name.replace(/['’‘`´]/g, "").replace(/(?<!\p{L})(\p{L})\.(?=\p{L}(?!\p{L}))/gu, "$1");
-  return normName(joined) || name.trim().toLowerCase();
+  const words = normName(joined).split(" ").map((word) => (Object.hasOwn(SHORT_FORMS, word) ? SHORT_FORMS[word] : word));
+  return words.join(" ") || name.trim().toLowerCase();
 }
+
+export type MatchTrack = { name: string; durationMs?: number | null };
 
 const FEATURE = /^(feat|ft|featuring|with)\b/i;
 // "(Live)" or "(English Version)" is a different recording, so those words are never dropped.
@@ -19,7 +34,6 @@ const RECORDING =
   /\b(ver|version|remix|mix|edit|live|acoustic|instrumental|inst|demo|sped|slowed|speed|unplugged|remaster|remastered|reprise|part|pt|karaoke|acapella|a cappella|cover|extended|orchestral|interlude|intro|outro|stripped|piano|club|radio|dub|session|english|korean|japanese|chinese|mandarin|cantonese|spanish|french|german|italian|portuguese|thai)\b|\d/i;
 // "(한국어 버전)": what it says can't be checked, so it counts as a different recording too.
 const OTHER_SCRIPT = /(?!\p{Script=Latin})\p{L}/u;
-
 
 const stripBrackets = (name: string, drop: (inside: string) => boolean) =>
   name.replace(/[([]([^)\]]*)[)\]]/g, (whole, inside: string) => (drop(inside.trim()) ? " " : whole));
@@ -69,6 +83,21 @@ function looksLikeTypo(a: string, b: string): boolean {
   return changed.length === 1 && Math.min(changed[0][0].length, changed[0][1].length) >= 5 && typos(changed[0][0], changed[0][1]) === 1;
 }
 
+const SAME_LENGTH_MS = 2000;
+
+/** What marks a recording: "ver", "live", "2023". An instrumental is exactly as long as the song. */
+const recordingMarks = (name: string) =>
+  (key(name).match(new RegExp(RECORDING.source.replace("|\\d", "|\\d+"), "gi")) ?? []).sort().join(" ");
+
+const BRACKETS = /[([]([^)\]]*)[)\]]/g;
+
+/** The same recording under another name, such as a Korean title on one side and an English one on the other. */
+function sameLength(a: MatchTrack, b: MatchTrack): boolean {
+  if (!a.durationMs || !b.durationMs || Math.abs(a.durationMs - b.durationMs) > SAME_LENGTH_MS) return false;
+  const unreadable = [a.name, b.name].some((name) => [...name.matchAll(BRACKETS)].some((m) => OTHER_SCRIPT.test(m[1])));
+  return !unreadable && recordingMarks(a.name) === recordingMarks(b.name);
+}
+
 /** "Ana & Bea", "Ana feat. Bea" and Spotify's "Ana, Bea" are the same people. */
 const people = (artist: string) => key(artist).replace(/(^|\s)(and|x|feat|ft|featuring|with)(?=\s)/g, "").trim();
 
@@ -89,7 +118,9 @@ export function sameAlbumName(
  * archive doesn't have. Returns null when the lists aren't the same album. Both lists must be
  * in running order.
  */
-export function matchTracks(archive: string[], spotify: string[]): (number | null)[] | null {
+export function matchTracks(archiveTracks: MatchTrack[], spotifyTracks: MatchTrack[]): (number | null)[] | null {
+  const archive = archiveTracks.map((track) => track.name);
+  const spotify = spotifyTracks.map((track) => track.name);
   if (archive.length === 0 || archive.length > spotify.length) return null;
   // A single isn't the album it came from; one or two bonus tracks still are.
   if (archive.length < spotify.length * 0.8) return null;
@@ -119,6 +150,13 @@ export function matchTracks(archive: string[], spotify: string[]): (number | nul
 
   for (const s of open()) {
     if (free.has(s) && looksLikeTypo(archive[s], spotify[s])) pair(s, s);
+  }
+
+  // Lengths only settle a few leftovers, in lists that otherwise agree track by track.
+  if (archive.length === spotify.length && free.size <= archive.length / 2) {
+    for (const s of open()) {
+      if (free.has(s) && sameLength(archiveTracks[s], spotifyTracks[s])) pair(s, s);
+    }
   }
 
   return free.size === 0 ? result : null;
