@@ -70,6 +70,7 @@ export default async function GroupComparePage({
     .sort((a, b) => (a.profiles?.display_name ?? "").localeCompare(b.profiles?.display_name ?? ""));
   // Not among the candidates: the database leaves them out until their scores can be seen.
   const hiddenFriends = pairings.filter((p) => p.hidden);
+  const hiddenLines = hiddenFriends.map((p) => <p key={p.id} className="text-sm wrap-anywhere text-muted">{p.friend.name}: {hiddenText(p)}</p>);
   const candidateIds = candidates.map((c) => c.user_id);
   const selected = parseGroupParam(withParam, candidateIds) ?? candidateIds.slice(0, GROUP_MAX_FRIENDS);
   const people = [me, ...selected];
@@ -114,7 +115,7 @@ export default async function GroupComparePage({
       <CompareHeading cover={album.cover_image_url} title="Group Compare" album={album.title} detail={album.artist} />
 
       {candidates.length === 0 ? (
-        <p className="card text-center text-sm text-muted">{hiddenText(hiddenFriends[0]) ?? "No friends have rated this album yet."}</p>
+        <div className="card text-center text-sm text-muted">{hiddenFriends.length > 0 ? hiddenLines : <p>No friends have rated this album yet.</p>}</div>
       ) : (
         <>
           <section aria-label="Who's in the group" className="space-y-2.5 text-center">
@@ -151,6 +152,7 @@ export default async function GroupComparePage({
                 );
               })}
             </div>
+            {hiddenLines}
           </section>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

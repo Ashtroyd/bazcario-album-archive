@@ -68,6 +68,9 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
 - **Send to a friend** — send an album to one or more friends, with an optional
   note, from the ⋯ menu on its page. It shows under **Sent to You** in their
   Activity → Updates, where only they see it. You can take it back at any time.
+- **Rate together** — invite a friend from the ⋯ menu on an album. Once they accept,
+  you can’t see each other’s scores, notes or comments on it until you’ve both
+  scored every track. Then both sets appear.
 - **Compare** — you vs. a friend, track-by-track, with the biggest rating gaps
   highlighted.
 - **Comments** — per album and per track (open "Comment" under any track).

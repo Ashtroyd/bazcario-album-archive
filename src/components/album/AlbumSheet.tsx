@@ -8,17 +8,22 @@ import { CoverImage } from "@/components/CoverImage";
 import { IconChevronRight } from "@/components/icons";
 import type { AlbumFriend } from "@/lib/album-page-data";
 import { albumStory, trackScore } from "@/lib/albumStory";
+import type { Pairing } from "@/lib/rate-together";
+import { waitingText } from "@/lib/rate-together-text";
 import { albumChanges } from "@/lib/earlierScores";
 import { nextUnscored, resumeIndex } from "@/lib/scoreDraft";
 import { averageScore, scoreTier, weightedAverage } from "@/lib/scoreTier";
 import { cn } from "@/lib/utils";
 import { AlbumTitle, BigScore } from "./AlbumTop";
+import { FinishedCard } from "./FinishedCard";
+import { PairRows } from "./PairRows";
 import { SaveToast } from "./SaveToast";
 import { ScoreDetails } from "./ScoreDetails";
 import { ScoreShape } from "./ScoreShape";
 import { ScoreSheet, type ScoreChange } from "./ScoreSheet";
 import { MAX_COLUMNS, TrackLine } from "./TrackLine";
 import type { SaveNotice, SheetTrack, Toast, TrackEntry, Viewer } from "./types";
+import { useReveal } from "./useReveal";
 import { useTrackScores } from "./useTrackScores";
 
 const word = (score: number) => scoreTier(score)?.toLowerCase() ?? null;
@@ -28,12 +33,15 @@ export function AlbumSheet({
   album,
   tracks,
   friends,
+  pairings,
   viewer,
   queue,
 }: {
   album: { id: string; title: string; artist: string; cover: string | null; facts: string };
   tracks: SheetTrack[];
   friends: AlbumFriend[];
+  /** Rate Together on this album. Someone whose scores are hidden is here and not in `friends`. */
+  pairings: Pairing[];
   viewer: Viewer;
   /** Want to listen / Listening buttons, shown until you score something. */
   queue: ReactNode;
@@ -64,6 +72,9 @@ export function AlbumSheet({
   const celebrated = useRef(false);
   const finish = useRef<HTMLElement>(null);
   const finished = complete && !startedComplete && !sheet.open;
+  const unveiled = useReveal(pairings, friends);
+  /** Friends may also open up while you look at an album you finished earlier. */
+  const showFinish = finished || (complete && unveiled.length > 0 && !sheet.open);
 
   const open = useCallback(
     (id: string) => {
@@ -248,7 +259,8 @@ export function AlbumSheet({
       {tracks.length === 0 ? (
         <p className="text-center text-muted">This album has no tracks yet.</p>
       ) : (
-        <section aria-label="Tracks" className="album-panel space-y-3">
+        <section id="tracks" tabIndex={-1} aria-label="Tracks" className="album-panel space-y-3 outline-none">
+          <PairRows pairings={pairings} />
           {friends.length > 0 && !allRevealed ? (
             <p className="flex flex-wrap items-center justify-center gap-x-3 px-4 text-center text-sm text-muted">
               <span>
@@ -293,15 +305,23 @@ export function AlbumSheet({
             <p className={cn("album-strip-key px-4 text-xs text-muted", friendColumns && "md:hidden")}>The bar is you and the circles are your friends.</p>
           ) : null}
 
-          {finished && overall != null ? (
-            <section ref={finish} tabIndex={-1} aria-label="Finished" className="card py-7 text-center outline-none sm:py-8">
-              <div className="mx-auto flex max-w-md justify-center gap-4 [&>p]:flex-1">
-                <BigScore score={overall} who="You" detail={word(overall)} />
-                {allRevealed && friendAverage != null ? <BigScore score={friendAverage} who={friendsLabel} detail={word(friendAverage)} quiet late /> : null}
-              </div>
-              {story ? <p className="mx-auto mt-5 max-w-[44ch] text-sm text-balance text-ink md:text-base">{story}</p> : null}
-            </section>
+          {showFinish && overall != null ? (
+            <FinishedCard
+              ref={finish}
+              albumId={album.id}
+              overall={overall}
+              friends={allRevealed ? friendAverage : null}
+              friendsLabel={friendsLabel}
+              revealed={unveiled}
+              waiting={waitingText(pairings)}
+              story={story}
+            />
           ) : null}
+          <p role="status" className="sr-only">
+            {showFinish && overall != null && unveiled.length > 0
+              ? `Scores revealed. ${[`You ${albumScore(overall)}`, ...unveiled.map((f) => `${f.name} ${albumScore(f.overall!)}`)].join(", ")}.`
+              : ""}
+          </p>
 
           {overall != null ? <ScoreDetails overall={overall} scored={scored} weighted={weighted} changes={changes} /> : null}
           <p aria-live="polite" className="sr-only">{saving ? "Saving" : ""}</p>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Pairing } from "./rate-together";
-import { failureText, leaveQuestion, updateText } from "./rate-together-text";
+import { failureText, leaveQuestion, pairRow, pairRows, updateText, waitingText } from "./rate-together-text";
 
 const pairing = (over: Partial<Pairing> = {}): Pairing => ({
   id: "p", album: { id: "a", title: "T", artist: "A", cover: null }, friend: { id: "f", name: "Priya", avatar: null }, isFriend: true,
@@ -49,4 +49,31 @@ test("failures are worded for what was tried", () => {
   assert.equal(failureText("accept", "changed", "Priya"), "This invite was cancelled.");
   assert.equal(failureText("leave", "other", "Priya"), "You haven’t left. Check your connection and try again.");
   for (const reason of ["changed", "declined", "they_invited_you", "you_are_private"] as const) assert.equal(failureText("invite", reason, "Priya"), null);
+});
+
+test("the album page shows invites, active, waiting, then ended, and nothing for the rest", () => {
+  const list = [
+    pairing({ id: "revealed", status: "revealed", hidden: false }), pairing({ id: "ended", status: "left" }),
+    pairing({ id: "earned", status: "left", hidden: false }), pairing({ id: "declined", status: "declined", hidden: false }),
+    pairing({ id: "waiting", status: "pending", hidden: false }), pairing({ id: "active" }),
+    pairing({ id: "invite", status: "pending", hidden: false, invitedByMe: false }), pairing({ id: "private", status: "private", hidden: false }),
+  ];
+  assert.deepEqual(pairRows(list).map((p) => p.id), ["invite", "active", "private", "waiting", "ended"]);
+});
+
+test("a row on the album page never says more than the state", () => {
+  const status = (over: Partial<Pairing>) => pairRow(pairing(over)).status;
+  assert.equal(status({}), "Still scoring");
+  assert.equal(status({ friendFinished: true }), "Finished");
+  assert.equal(status({ iFinished: true }), "You’ve finished. They’re still scoring.");
+  assert.equal(status({ status: "private", friendFinished: null, friendIsPrivate: true }), "Private");
+  assert.deepEqual(pairRow(pairing({ status: "left" })), { line: "Priya", status: "Hidden until you finish", actions: [] });
+});
+
+test("finishing first says who is still scoring only once the server has the last score", () => {
+  const theo = { id: "t", name: "Theo", avatar: null };
+  assert.equal(waitingText([]), null);
+  assert.equal(waitingText([pairing({ friendFinished: true })]), "Hidden until you both finish.");
+  assert.equal(waitingText([pairing({ iFinished: true })]), "Hidden until you both finish. Priya is still scoring.");
+  assert.equal(waitingText([pairing({ iFinished: true }), pairing({ iFinished: true, friend: theo })]), "Hidden until you both finish. Priya and Theo are still scoring.");
 });

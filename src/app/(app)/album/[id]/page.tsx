@@ -28,7 +28,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
   if (!data) notFound();
   if (!profile) redirect("/login");
 
-  const { album, tracks, friends, myRating, myScores, trackComments, listens, queueStatus } = data;
+  const { album, tracks, friends, pairings, canRateTogether, myRating, myScores, trackComments, listens, queueStatus } = data;
   const isOwner = album.created_by === user.id;
   const unscored = myScores.every((s) => s.rating == null);
 
@@ -52,7 +52,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
       colors={album.cover_colors}
       back="/albums"
       title={album.title}
-      actions={<AlbumActionsMenu albumId={album.id} title={album.title} isOwner={isOwner} />}
+      actions={<AlbumActionsMenu albumId={album.id} title={album.title} isOwner={isOwner} canRateTogether={canRateTogether} />}
       width={sheetWidth(friends.length)}
       className="space-y-8 md:space-y-10"
     >
@@ -61,6 +61,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
         album={{ id: album.id, title: album.title, artist: album.artist, cover: album.cover_image_url, facts }}
         tracks={sheetTracks}
         friends={friends}
+        pairings={pairings}
         viewer={{ id: user.id, name: profile.display_name, avatar: profile.avatar_url }}
         queue={unscored ? <ListeningQueueControl albumId={id} initialStatus={queueStatus} /> : null}
       />

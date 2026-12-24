@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Sleeve } from "@/components/album/Sleeve";
 import { Comments } from "@/components/Comments";
 import { trackScore } from "@/lib/albumStory";
-import { hiddenText } from "@/lib/rate-together";
+import { compareHidden } from "@/lib/rate-together-text";
 import { loadPairings } from "@/lib/rate-together-data";
 import {
   CompareHeading,
@@ -133,8 +133,23 @@ export default async function ComparePage({
     .sort((x, y) => y.gap! - x.gap!)[0];
 
   const friendName = friendProfile?.display_name ?? "Friend";
-  const hidden = hiddenText(pairings.find((p) => p.friend.id === friendId));
+  const hidden = compareHidden(pairings.find((p) => p.friend.id === friendId), friendName);
   const theyHaveData = (theirsTR ?? []).length > 0 || frRating != null;
+
+  if (hidden) {
+    return (
+      <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} title={a.title} className="space-y-7">
+        <CompareHeading cover={a.cover_image_url} title={a.title} album="Your scores" detail={`next to ${friendName}’s`} />
+        <section className="card flex flex-col items-center gap-1 py-10 text-center">
+          <h2>{hidden.title}</h2>
+          <p className="text-sm text-balance wrap-anywhere text-muted">{hidden.body}</p>
+          <Link href={`/album/${id}`} className={`btn mt-4 ${hidden.keepScoring ? "btn-primary" : "btn-outline"}`}>
+            {hidden.keepScoring ? "Keep Scoring" : "View Album"}
+          </Link>
+        </section>
+      </Sleeve>
+    );
+  }
 
   // Taste match on this album, from shared track ratings.
   let matchSum = 0;
@@ -186,7 +201,7 @@ export default async function ComparePage({
         {!theyHaveData ? (
           <div className="card space-y-3 text-sm text-muted">
             <p>
-              {hidden ?? `Nothing to compare yet: ${friendName} hasn't rated this album (or you're not friends).`}
+              {`Nothing to compare yet: ${friendName} hasn't rated this album (or you're not friends).`}
             </p>
             <div className="flex flex-wrap gap-2">
               <Link href={`/album/${id}`} className="btn btn-outline">
