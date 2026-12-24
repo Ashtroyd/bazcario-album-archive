@@ -27,8 +27,8 @@ export default async function FriendsPage() {
     .from("friendships")
     .select(
       `id, user_id, friend_id, status, created_at,
-       requester:profiles!friendships_user_id_fkey(id, display_name, avatar_url, email),
-       recipient:profiles!friendships_friend_id_fkey(id, display_name, avatar_url, email)`,
+       requester:profiles!friendships_user_id_fkey(id, display_name, avatar_url),
+       recipient:profiles!friendships_friend_id_fkey(id, display_name, avatar_url)`,
     )
     .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`)
     .order("created_at", { ascending: false });

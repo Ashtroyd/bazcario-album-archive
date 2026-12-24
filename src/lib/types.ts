@@ -15,9 +15,9 @@ export const REPLAY_VALUES: ReplayValue[] = [
   "Very High",
 ];
 
+/** The profile details pages use. Your own email comes from `getUser`. */
 export interface Profile {
   id: string;
-  email: string | null;
   display_name: string | null;
   avatar_url: string | null;
   visibility: Visibility;
