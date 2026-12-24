@@ -166,11 +166,11 @@ export function CoverFlight() {
   const opened = useRef<{ id: string; box: Box } | null>(null);
 
   useEffect(() => {
-    let clicked = -Infinity;
+    let pressedBack = -Infinity;
     const onClick = (e: MouseEvent) => {
-      clicked = e.timeStamp;
       const link = e.target instanceof Element ? e.target.closest("a") : null;
       if (!link) return;
+      if (link.getAttribute("aria-label") === "Back") pressedBack = e.timeStamp;
       start.current = null;
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target || link.origin !== window.location.origin) return;
       const id = albumId(link.pathname);
@@ -183,7 +183,7 @@ export function CoverFlight() {
       start.current = null;
       // A swipe back already slides the whole page. Browsers that can't tell us about that
       // only get the movement from our own button.
-      if (e.hasUAVisualTransition !== false && e.timeStamp - clicked > 1000) return;
+      if (e.hasUAVisualTransition ?? e.timeStamp - pressedBack > 1000) return;
       if (reducedMotion() || document.querySelector("dialog[open]")) return;
       const from = albumId(shown.current);
       const to = albumId(going);
