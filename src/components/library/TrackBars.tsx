@@ -8,7 +8,7 @@ import type { LibraryAlbum } from "@/lib/library";
 import { cn } from "@/lib/utils";
 
 /** One bar per track in running order, in the cover's colour. Unscored tracks are stubs, so it also shows progress. */
-export function TrackBars({ album, className }: { album: Pick<LibraryAlbum, "id" | "tracks" | "hue" | "tint">; className?: string }) {
+export function TrackBars({ album, className, height = "h-5" }: { album: Pick<LibraryAlbum, "id" | "tracks" | "hue" | "tint">; className?: string; height?: string }) {
   const router = useRouter();
   const { tracks } = album;
   return (
@@ -19,7 +19,7 @@ export function TrackBars({ album, className }: { album: Pick<LibraryAlbum, "id"
       style={{ "--hue": album.hue, "--tint": album.tint } as CSSProperties}
     >
       {(active) => (
-        <div aria-hidden="true" className={cn("flex h-5 items-end", tracks.length > 40 ? "gap-px" : "gap-0.5")}>
+        <div aria-hidden="true" className={cn("flex items-end", height, tracks.length > 40 ? "gap-px" : "gap-0.5")}>
           {tracks.map((t, i) => (
             <span
               key={t.id}

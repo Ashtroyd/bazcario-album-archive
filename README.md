@@ -75,8 +75,9 @@ Built with **Next.js 16 (App Router) + React 19 + TypeScript**, **Supabase**
 - **Compare** — you vs. a friend, track-by-track, with the biggest rating gaps
   highlighted.
 - **Comments** — per album and per track (open "Comment" under any track).
-- **Stats** — score distributions, averages by genre and decade, most-rated
-  artists, replay-value mix, and your highest/lowest scores (Account menu →
+- **Stats** — genres and artists you score highest, openers against closers, your
+  steadiest and most uneven albums, score distributions, decades,
+  replay-value mix, and your highest/lowest scores (Account menu →
   Stats).
 - **Export** — download your own ratings as CSV (one row per track) or Excel
   (Albums, Tracks and Songs sheets) from the Stats page.
