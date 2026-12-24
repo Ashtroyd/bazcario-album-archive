@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Sleeve } from "@/components/album/Sleeve";
 import { Comments } from "@/components/Comments";
 import { trackScore } from "@/lib/albumStory";
+import { visibleFriend } from "@/lib/compareVisibility";
 import { compareHidden } from "@/lib/rate-together-text";
 import { loadPairings } from "@/lib/rate-together-data";
 import {
@@ -66,7 +67,7 @@ export default async function ComparePage({
       .maybeSingle(),
   ]);
 
-  const { data: tracksData } = await supabase
+  const { data: tracksData, error: tracksError } = await supabase
     .from("tracks")
     .select("*")
     .eq("album_id", id)
@@ -75,7 +76,7 @@ export default async function ComparePage({
   const trackIds = tracks.map((t) => t.id);
   const inIds = trackIds.length ? trackIds : [NIL];
 
-  const [{ data: mineTR }, { data: theirsTR }, { data: ratingRows }, pairings] =
+  const [{ data: mineTR }, { data: theirsTR, error: theirsError }, { data: ratingRows }, pairings] =
     await Promise.all([
       supabase
         .from("track_ratings")
@@ -96,6 +97,8 @@ export default async function ComparePage({
         .in("user_id", [user!.id, friendId]),
       loadPairings(supabase, id),
     ]);
+  // Without these there is no telling what to hide, so show the error page instead.
+  if (tracksError || theirsError) throw tracksError ?? theirsError;
 
   const toSide = (r: {
     rating: number | string | null;
@@ -109,24 +112,26 @@ export default async function ComparePage({
   const myTR = new Map<string, Side>(
     (mineTR ?? []).map((r) => [r.track_id as string, toSide(r)]),
   );
-  const frTR = new Map<string, Side>(
-    (theirsTR ?? []).map((r) => [r.track_id as string, toSide(r)]),
-  );
 
   const rows = (ratingRows ?? []) as RatingRow[];
   const myRating = rows.find((r) => r.user_id === user!.id) ?? null;
-  const frRating = rows.find((r) => r.user_id === friendId) ?? null;
+  // Render the friend's side only from this: the raw rows still hold the hidden scores.
+  const friend = visibleFriend(
+    myTR,
+    new Map((theirsTR ?? []).map((r) => [r.track_id as string, toSide(r)])),
+    rows.find((r) => r.user_id === friendId) ?? null,
+  );
   const trackName = (tid: string | null) =>
     tracks.find((t) => t.id === tid)?.name ?? null;
 
   const trackRows = tracks.map((t) => {
     const mine = myTR.get(t.id) ?? null;
-    const theirs = frTR.get(t.id) ?? null;
+    const theirs = friend.sides.get(t.id) ?? null;
     const gap =
       mine?.rating != null && theirs?.rating != null
         ? Math.abs(mine.rating - theirs.rating)
         : null;
-    return { id: t.id, name: t.name, order: t.track_order, mine, theirs, gap };
+    return { id: t.id, name: t.name, order: t.track_order, mine, theirs, theirsHidden: friend.hiddenTrackIds.has(t.id), gap };
   });
   const biggest = [...trackRows]
     .filter((r) => r.gap != null)
@@ -134,7 +139,6 @@ export default async function ComparePage({
 
   const friendName = friendProfile?.display_name ?? "Friend";
   const hidden = compareHidden(pairings.find((p) => p.friend.id === friendId), friendName);
-  const theyHaveData = (theirsTR ?? []).length > 0 || frRating != null;
 
   if (hidden) {
     return (
@@ -191,14 +195,15 @@ export default async function ComparePage({
             name={friendName}
             avatarUrl={friendProfile?.avatar_url}
             overall={
-              frRating?.overall_rating != null
-                ? Number(frRating.overall_rating)
+              friend.rating?.overall_rating != null
+                ? Number(friend.rating.overall_rating)
                 : null
             }
+            hidden={friend.overallHidden}
           />
         </div>
 
-        {!theyHaveData ? (
+        {!friend.hasData ? (
           <div className="card space-y-3 text-sm text-muted">
             <p>
               {`Nothing to compare yet: ${friendName} hasn't rated this album (or you're not friends).`}
@@ -221,7 +226,7 @@ export default async function ComparePage({
               <h2 className="px-1">Album Details</h2>
               <div className="grid grid-cols-2 gap-3">
                 <DetailColumn rating={myRating} trackName={trackName} />
-                <DetailColumn rating={frRating} trackName={trackName} />
+                <DetailColumn rating={friend.rating} trackName={trackName} />
               </div>
             </section>
 
@@ -233,6 +238,14 @@ export default async function ComparePage({
                   {trackScore(biggest.theirs.rating)}.
                 </p>
               ) : null}
+              {friend.hiddenTrackIds.size > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
+                  <p className="text-sm text-muted">You see a track’s scores once you score it.</p>
+                  <Link href={`/album/${id}`} className="btn btn-outline">
+                    {friend.viewerHasScored ? "Keep Scoring" : "Start Scoring"}
+                  </Link>
+                </div>
+              ) : null}
               <ol className="list-group">
                 {trackRows.map((r) => (
                   <li key={r.id} className="px-4 py-3">
@@ -243,7 +256,7 @@ export default async function ComparePage({
                     </p>
                     <div className="mt-1.5 grid grid-cols-2 gap-4">
                       <TrackSide side={r.mine} label="You" far={r.gap != null && r.gap >= 3} />
-                      <TrackSide side={r.theirs} label={friendName} far={r.gap != null && r.gap >= 3} />
+                      <TrackSide side={r.theirs} label={friendName} far={r.gap != null && r.gap >= 3} hidden={r.theirsHidden} />
                     </div>
                   </li>
                 ))}
