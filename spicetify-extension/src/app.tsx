@@ -19,14 +19,19 @@ import {
 } from "./storage";
 import type { Editor } from "./editor";
 import { findAlbumEditor, findSongEditor, friendlyError, ScoreFields, takeAlbumTrack, takeSong, useEditor } from "./scoreFields";
-import { PANEL_STYLES } from "./styles";
-import type { ChangeEvent, FormEvent } from "react";
+import { IconAlert, IconChevron, IconClose, IconMusic } from "./icons";
+import { addStyles } from "./styles";
+import type { ChangeEvent, FormEvent, ReactNode } from "react";
 
 let React: typeof import("react");
 /** Reads the playing track again, while a panel is up. */
 let refreshPanel: (() => void) | null = null;
 
-function ConnectionForm({ onConnect }: { onConnect: (config: ExtensionConfig) => Promise<void> }) {
+function ConnectionForm({ onConnect, onCancel }: {
+  onConnect: (config: ExtensionConfig) => Promise<void>;
+  /** Only when there is a connection to go back to. */
+  onCancel?: () => void;
+}) {
   const [siteUrl, setSiteUrl] = React.useState(DEFAULT_SITE_URL);
   const [token, setToken] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -57,43 +62,56 @@ function ConnectionForm({ onConnect }: { onConnect: (config: ExtensionConfig) =>
 
   return (
     <div className="baa-panel">
-      <div className="baa-empty">
-        <div className="baa-empty-mark">A</div>
-        <div className="baa-kicker">One-time setup</div>
-        <h2 className="baa-title">Connect your archive</h2>
-        <p>Create a Spotify extension token from your Album Archive profile, then paste it here.</p>
-      </div>
+      <Message icon={<IconMusic />} title="Connect Your Archive">
+        Create a Spotify extension token on your Album Archive profile, then paste it here.
+      </Message>
       <form onSubmit={submit}>
-        <label className="baa-section-label">
-          Album Archive URL
-          <input
-            className="baa-config-input"
-            value={siteUrl}
-            onChange={(event: ChangeEvent<HTMLInputElement>) => setSiteUrl(event.target.value)}
-            inputMode="url"
-          />
-        </label>
-        <label className="baa-section-label baa-section">
-          Connection token
-          <input
-            className="baa-config-input"
-            type="password"
-            value={token}
-            onChange={(event: ChangeEvent<HTMLInputElement>) => setToken(event.target.value)}
-            placeholder="baa_ext_…"
-            autoComplete="off"
-          />
-        </label>
-        {error && <div className="baa-error">{error}</div>}
-        <div className="baa-actions">
-          <button className="baa-button" type="submit" disabled={connecting}>
-            {connecting ? "Checking…" : "Connect"}
-          </button>
-          <a className="baa-link" href={`${siteUrl.replace(/\/$/, "")}/profile`} target="_blank" rel="noreferrer">
-            Open profile
-          </a>
+        <div className="baa-group">
+          <label className="baa-row">
+            <span className="baa-row-label">Site</span>
+            <input
+              className="baa-field"
+              value={siteUrl}
+              onChange={(event: ChangeEvent<HTMLInputElement>) => setSiteUrl(event.target.value)}
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+          <label className="baa-row">
+            <span className="baa-row-label">Token</span>
+            <input
+              className="baa-field"
+              type="password"
+              value={token}
+              onChange={(event: ChangeEvent<HTMLInputElement>) => setToken(event.target.value)}
+              placeholder="baa_ext_…"
+              autoComplete="off"
+            />
+          </label>
         </div>
+        {error && <p className="baa-error" role="alert">{error}</p>}
+        <div className="baa-buttons">
+          <button className="baa-button" type="submit" disabled={connecting}>
+            {connecting ? "Connecting…" : "Connect"}
+          </button>
+          {onCancel && <button className="baa-button baa-button-grey" type="button" onClick={onCancel}>Cancel</button>}
+        </div>
+        <a className="baa-link" href={`${siteUrl.replace(/\/$/, "")}/profile`} target="_blank" rel="noreferrer">
+          Open Your Profile
+        </a>
       </form>
+    </div>
+  );
+}
+
+/** A picture, a title and a sentence, for when there is nothing to score. */
+function Message({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+  return (
+    <div className="baa-message">
+      <div className="baa-message-icon">{icon}</div>
+      <h2 className="baa-title">{title}</h2>
+      <p>{children}</p>
     </div>
   );
 }
@@ -128,20 +146,18 @@ function ShareSwitch() {
   }
 
   return (
-    <div className="baa-share">
-      <label>
-        <input type="checkbox" role="switch" checked={sharing.on} disabled={saving} onChange={toggle} />
-        <span>
-          <strong>Share what I’m playing</strong>
-          <small>
-            {sharing.on && sharing.activityHidden
-              ? "Paused: “Hide my activity” is on in your profile."
-              : "Friends see your current or last track on Album Archive."}
-          </small>
-        </span>
+    <>
+      <label className="baa-row">
+        <span className="baa-row-label baa-row-grow">Share What I’m Playing</span>
+        <input className="baa-switch" type="checkbox" role="switch" checked={sharing.on} disabled={saving} onChange={toggle} />
       </label>
-      {error && <div className="baa-error">{error}</div>}
-    </div>
+      <p className="baa-row-foot">
+        {sharing.on && sharing.activityHidden
+          ? "Paused: “Hide My Activity” is on in your profile."
+          : "Friends see your current or last track on Album Archive."}
+      </p>
+      {error && <p className="baa-error baa-row-foot" role="alert">{error}</p>}
+    </>
   );
 }
 
@@ -153,22 +169,22 @@ function AccountCue({
   onChange: () => void;
 }) {
   return (
-    <>
-      <div className="baa-account" aria-label={`Ratings save to ${account.displayName}`}>
-        <div className="baa-account-avatar" aria-hidden="true">
+    <div className="baa-group baa-account">
+      <div className="baa-row">
+        <div className="baa-avatar" aria-hidden="true">
           <span>{accountInitials(account.displayName)}</span>
           {account.avatarUrl && <img src={account.avatarUrl} alt="" />}
         </div>
-        <div className="baa-account-copy">
+        <div className="baa-account-name">
           <span>Saving to</span>
           <strong title={account.displayName}>{account.displayName}</strong>
         </div>
-        <button type="button" onClick={onChange} aria-label={`Change from ${account.displayName}`}>
+        <button className="baa-text-button" type="button" onClick={onChange} aria-label={`Change from ${account.displayName}`}>
           Change
         </button>
       </div>
       <ShareSwitch />
-    </>
+    </div>
   );
 }
 
@@ -185,13 +201,20 @@ function EmptyState({
 }) {
   return (
     <div className="baa-panel">
+      <Message icon={<IconMusic />} title={title}>{body}</Message>
       {account && onChangeAccount && <AccountCue account={account} onChange={onChangeAccount} />}
-      <div className="baa-empty">
-        <div className="baa-empty-mark">♪</div>
-        <div className="baa-kicker">Album Archive</div>
-        <h2 className="baa-title">{title}</h2>
-        <p>{body}</p>
-      </div>
+    </div>
+  );
+}
+
+/** What the scores below are for, centred under its cover as on the album page. */
+function Subject({ imageUrl, title, artist, detail }: { imageUrl: string | null; title: string; artist: string; detail: string | null }) {
+  return (
+    <div className="baa-subject">
+      {imageUrl && <img className="baa-cover" src={imageUrl} alt="" />}
+      <h2 className="baa-title" title={title}>{title}</h2>
+      <p className="baa-artist">{artist}</p>
+      {detail && <p className="baa-detail" title={detail}>{detail}</p>}
     </div>
   );
 }
@@ -204,12 +227,12 @@ function ModeSwitch({
   onChange: (mode: "song" | "album") => void;
 }) {
   return (
-    <div className="baa-mode" role="tablist" aria-label="Rating type">
+    <div className="baa-segments baa-mode" role="tablist" aria-label="Rating type">
       <button type="button" role="tab" aria-selected={mode === "song"} onClick={() => onChange("song")}>
         Song
       </button>
       <button type="button" role="tab" aria-selected={mode === "album"} onClick={() => onChange("album")}>
-        Album track
+        Album Track
       </button>
     </div>
   );
@@ -232,35 +255,28 @@ function RatingPanel({
   mode: "song" | "album";
   onModeChange: (mode: "song" | "album") => void;
 }) {
-  const { data, status } = useEditor(editor, onCleared);
+  const { data } = useEditor(editor, onCleared);
   return (
     <div className="baa-panel">
-      <AccountCue account={account} onChange={onDisconnect} />
       <ModeSwitch mode={mode} onChange={onModeChange} />
-      <div style={{ display: "flex", alignItems: "start", gap: "8px" }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="baa-kicker">Now rating</div>
-          <h2 className="baa-title">{data.album.title}</h2>
-          <p className="baa-subtitle">{data.album.artist}</p>
+      <Subject
+        imageUrl={playing.imageUrl}
+        title={data.track.name}
+        artist={data.album.artist}
+        detail={`Track ${data.track.order} on ${data.album.title}`}
+      />
+      <ScoreFields editor={editor} id="baa-score" name={data.track.name} />
+      <div className="baa-group">
+        <div className="baa-row">
+          <span className="baa-row-label baa-row-grow">Album Average</span>
+          <strong className="baa-average">{data.album.overallRating == null ? "–" : data.album.overallRating === 10 ? "10" : data.album.overallRating.toFixed(1)}</strong>
         </div>
+        <a className="baa-row baa-row-link" href={data.album.archiveUrl} target="_blank" rel="noreferrer">
+          <span className="baa-row-grow">Open Full Album</span>
+          <IconChevron />
+        </a>
       </div>
-
-      {playing.imageUrl && <img className="baa-cover" src={playing.imageUrl} alt="" />}
-
-      <div className="baa-trackline">
-        <span className="baa-track-number">{String(data.track.order).padStart(2, "0")}</span>
-        <span className="baa-track-name" title={data.track.name}>{data.track.name}</span>
-      </div>
-
-      <ScoreFields editor={editor} id="baa-score" name={`Rating for ${data.track.name}`} notePlaceholder="What stands out?" />
-      <div className="baa-overall">
-        <span>Album average</span>
-        <strong>{data.album.overallRating == null ? "—" : data.album.overallRating.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}</strong>
-      </div>
-      <div className="baa-actions">
-        <a className="baa-link" href={data.album.archiveUrl} target="_blank" rel="noreferrer">Open full album</a>
-        <span className="baa-status">{status === "saving" ? "Saving…" : status === "saved" ? "✓ Saved" : ""}</span>
-      </div>
+      <AccountCue account={account} onChange={onDisconnect} />
     </div>
   );
 }
@@ -284,29 +300,26 @@ function SingleSongPanel({
   mode: "song" | "album";
   onModeChange: (mode: "song" | "album") => void;
 }) {
-  const { data, status } = useEditor(editor, onCleared);
+  const { data } = useEditor(editor, onCleared);
   const saved = data.status === "ready" ? data.song : null;
 
   return (
     <div className="baa-panel">
-      <AccountCue account={account} onChange={onDisconnect} />
       <ModeSwitch mode={mode} onChange={onModeChange} />
-      <div style={{ display: "flex", alignItems: "start", gap: "8px" }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="baa-kicker">Standalone song</div>
-          <h2 className="baa-title">{saved?.title ?? playing.trackName}</h2>
-          <p className="baa-subtitle">{saved?.artist ?? playing.artistName}</p>
-        </div>
+      <Subject
+        imageUrl={playing.imageUrl}
+        title={saved?.title ?? playing.trackName}
+        artist={saved?.artist ?? playing.artistName}
+        detail={saved?.albumTitle ?? playing.albumName}
+      />
+      <ScoreFields editor={editor} id="baa-song-score" name={playing.trackName} />
+      <div className="baa-group">
+        <a className="baa-row baa-row-link" href={`${config.siteUrl}/songs`} target="_blank" rel="noreferrer">
+          <span className="baa-row-grow">Open Song Library</span>
+          <IconChevron />
+        </a>
       </div>
-
-      {playing.imageUrl && <img className="baa-cover" src={playing.imageUrl} alt="" />}
-      <p className="baa-song-album">{saved?.albumTitle ?? playing.albumName}</p>
-
-      <ScoreFields editor={editor} id="baa-song-score" name={`Standalone rating for ${playing.trackName}`} notePlaceholder="What makes this song stick?" />
-      <div className="baa-actions">
-        <a className="baa-link" href={`${config.siteUrl}/songs`} target="_blank" rel="noreferrer">Open song library</a>
-        <span className="baa-status">{status === "saving" ? "Saving…" : status === "saved" ? "✓ Saved" : ""}</span>
-      </div>
+      <AccountCue account={account} onChange={onDisconnect} />
     </div>
   );
 }
@@ -451,42 +464,34 @@ function ArchivePanel() {
     }
   }
 
-  if (!config || showSettings) return <ConnectionForm onConnect={connect} />;
+  if (!config || showSettings) return <ConnectionForm onConnect={connect} onCancel={config ? () => setShowSettings(false) : undefined} />;
   if (accountError && !account) {
     return (
       <div className="baa-panel">
-        <div className="baa-empty">
-          <div className="baa-empty-mark">!</div>
-          <h2 className="baa-title">Account check failed</h2>
-          <p>{accountError}</p>
-          <div className="baa-actions" style={{ justifyContent: "center" }}>
-            <button className="baa-button" type="button" onClick={() => { setAccountError(null); setAccountAttempt((value) => value + 1); }}>Try again</button>
-            <button className="baa-button baa-button-secondary" type="button" onClick={disconnect}>Reconnect</button>
-          </div>
+        <Message icon={<IconAlert />} title="Account Check Failed">{accountError}</Message>
+        <div className="baa-buttons">
+          <button className="baa-button" type="button" onClick={() => { setAccountError(null); setAccountAttempt((value) => value + 1); }}>Try Again</button>
+          <button className="baa-button baa-button-grey" type="button" onClick={disconnect}>Reconnect</button>
         </div>
       </div>
     );
   }
-  if (!playing) return <EmptyState title="Play an album" body="The current track will appear here when Spotify starts playing an album." account={account} onChangeAccount={() => setShowSettings(true)} />;
-  if (loading && !loaded) return <EmptyState title="Finding this track" body={`${playing.trackName} · ${playing.artistName}`} account={account} onChangeAccount={() => setShowSettings(true)} />;
+  if (!playing) return <EmptyState title="Play an Album" body="The current track will appear here when Spotify starts playing an album." account={account} onChangeAccount={() => setShowSettings(true)} />;
+  if (loading && !loaded) return <EmptyState title="Finding This Track" body={`${playing.trackName} · ${playing.artistName}`} account={account} onChangeAccount={() => setShowSettings(true)} />;
   if (error && !loaded) {
     return (
       <div className="baa-panel">
-        {account && <AccountCue account={account} onChange={() => setShowSettings(true)} />}
-        <div className="baa-empty">
-          <div className="baa-empty-mark">!</div>
-          <h2 className="baa-title">Connection interrupted</h2>
-          <p>{error}</p>
-          <div className="baa-actions" style={{ justifyContent: "center" }}>
-            <button className="baa-button" type="button" onClick={() => void load(playing, config)}>Try again</button>
-            <button className="baa-button baa-button-secondary" type="button" onClick={disconnect}>Reconnect</button>
-          </div>
+        <Message icon={<IconAlert />} title="Connection Interrupted">{error}</Message>
+        <div className="baa-buttons">
+          <button className="baa-button" type="button" onClick={() => void load(playing, config)}>Try Again</button>
+          <button className="baa-button baa-button-grey" type="button" onClick={disconnect}>Reconnect</button>
         </div>
+        {account && <AccountCue account={account} onChange={() => setShowSettings(true)} />}
       </div>
     );
   }
   if (mode === "song" && loaded) {
-    if (!account) return <EmptyState title="Confirming your account" body="Checking where your ratings will be saved…" />;
+    if (!account) return <EmptyState title="Confirming Your Account" body="Checking where your ratings will be saved…" />;
     return (
       <SingleSongPanel
         key={`song ${playing.spotifyTrackId}`}
@@ -502,29 +507,26 @@ function ArchivePanel() {
     );
   }
   if (loaded && !loaded.track) {
-    if (!account) return <EmptyState title="Confirming your account" body="Checking where your ratings will be saved…" />;
+    if (!account) return <EmptyState title="Confirming Your Account" body="Checking where your ratings will be saved…" />;
     return (
       <div className="baa-panel">
-        <AccountCue account={account} onChange={() => setShowSettings(true)} />
         <ModeSwitch mode={mode} onChange={setMode} />
-        {playing.imageUrl && <img className="baa-cover" src={playing.imageUrl} alt="" />}
-        <div className="baa-kicker">Not linked yet</div>
-        <h2 className="baa-title">{playing.albumName}</h2>
-        <p className="baa-subtitle">{playing.artistName}</p>
-        <p style={{ marginTop: "16px", color: "var(--baa-muted)", fontSize: "12px", lineHeight: 1.5 }}>
-          Add this Spotify edition to rate its tracks in Album Archive. An exact existing album will be linked automatically.
+        <Subject imageUrl={playing.imageUrl} title={playing.albumName} artist={playing.artistName} detail="Not linked yet" />
+        <p className="baa-explain">
+          Add this Spotify edition to score its tracks. If the album is already in the archive, it’s linked instead.
         </p>
-        {error && <div className="baa-error">{error}</div>}
-        <div className="baa-actions">
+        {error && <p className="baa-error" role="alert">{error}</p>}
+        <div className="baa-buttons">
           <button className="baa-button" type="button" disabled={importing} onClick={() => void addAlbum()}>
             {importing ? "Adding…" : "Add to Archive"}
           </button>
         </div>
+        <AccountCue account={account} onChange={() => setShowSettings(true)} />
       </div>
     );
   }
   if (loaded?.track) {
-    if (!account) return <EmptyState title="Confirming your account" body="Checking where your ratings will be saved…" />;
+    if (!account) return <EmptyState title="Confirming Your Account" body="Checking where your ratings will be saved…" />;
     return (
       <RatingPanel
         key={`track ${playing.spotifyTrackId}`}
@@ -538,15 +540,7 @@ function ArchivePanel() {
       />
     );
   }
-  return <EmptyState title="Opening your archive" body="Loading the current track…" />;
-}
-
-function addStyles() {
-  if (document.getElementById("album-archive-extension-styles")) return;
-  const style = document.createElement("style");
-  style.id = "album-archive-extension-styles";
-  style.textContent = PANEL_STYLES;
-  document.head.appendChild(style);
+  return <EmptyState title="Opening Your Archive" body="Loading the current track…" />;
 }
 
 function Drawer({ onClose }: { onClose: () => void }) {
@@ -554,7 +548,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
     <aside className="baa-drawer" aria-label="Album Archive">
       <header className="baa-drawer-header">
         <span>Album Archive</span>
-        <button type="button" onClick={onClose} aria-label="Close Album Archive">×</button>
+        <button type="button" onClick={onClose} aria-label="Close Album Archive"><IconClose /></button>
       </header>
       <div className="baa-drawer-scroll">
         <ArchivePanel />

@@ -2,7 +2,7 @@
 
 Rate the track currently playing in Spotify and save it directly to
 [Album Archive](https://bazcario-album-archive.vercel.app). Choose **Song** for
-an independent rating or **Album track** to contribute to an archived album's
+an independent rating or **Album Track** to contribute to an archived album's
 average.
 
 ## Install
@@ -40,7 +40,7 @@ and a token should be revoked immediately if it is ever shared.
 
 ## Share what you're playing
 
-Off by default. Turn on **Share what I'm playing** in the panel (or on your
+Off by default. Turn on **Share What I'm Playing** in the panel (or on your
 Profile page) and accepted friends see your current or last track on Album
 Archive's Home page. Tracks are sent after about eight seconds, so skipped songs
 aren't shared, and only the latest one is kept. While it's off, nothing you play
@@ -73,3 +73,6 @@ npm run spicetify:build
 For local testing, copy `spicetify-extension/dist/album-archive.js` into your
 Spicetify Extensions directory and apply it. The production site is filled in
 by default; `http://127.0.0.1:3000` is also accepted for development.
+
+On Windows and Linux the panel uses [Inter](https://rsms.me/inter/), which is
+built into the file under the SIL Open Font License (`src/app/fonts/OFL.txt`).

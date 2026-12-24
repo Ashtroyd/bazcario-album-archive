@@ -48,7 +48,16 @@ declare namespace JSX {
   interface IntrinsicAttributes {
     key?: string | number;
   }
+  interface ElementChildrenAttribute {
+    children: unknown;
+  }
   interface IntrinsicElements {
     [elementName: string]: any;
   }
+}
+
+/** Built into the extension as a data: address. */
+declare module "*.woff2" {
+  const url: string;
+  export default url;
 }
