@@ -127,7 +127,8 @@ export function openSession(userId: string, album: ScoreSession["album"], tracks
     takeKept(s, readAt, 0);
   }
   s.album = album;
-  s.earlier = new Set(s.unsaved.keys());
+  // Including what is still on its way: it could fail after something newer was scored elsewhere.
+  s.earlier = new Set(tracks.map((t) => t.id).filter((id) => s.unsaved.has(id) || !isEmpty({ ...s.sending[id], ...s.owed[id] })));
   publish(s);
   if (s.unsaved.size > 0) view.notice(unsavedNotice(s, "Your change was not saved."));
   return s;
