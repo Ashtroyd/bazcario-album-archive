@@ -702,10 +702,12 @@ body {
     max-height: 56px;
   }
   .sleeve-cover {
+    --cover-shadow: 0 18px 44px rgb(0 0 0 / 0.3);
     width: min(13.375rem, 100% - 2 * min(3.75rem, 68px));
   }
   @media (min-width: 768px) {
     .sleeve-cover {
+      --cover-shadow: 0 26px 64px rgb(0 0 0 / 0.32);
       width: 18.75rem;
     }
   }
@@ -934,6 +936,20 @@ input[type="radio"] {
 }
 .animate-page-in {
   animation: page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A cover on its way to or from its album's page (components/CoverFlight.tsx), under the bars. */
+.cover-flight {
+  position: absolute;
+  z-index: 10;
+  max-width: none;
+  object-fit: cover;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+[data-cover-away] {
+  opacity: 0 !important;
+  transition: none !important;
 }
 
 @keyframes account-menu-in {

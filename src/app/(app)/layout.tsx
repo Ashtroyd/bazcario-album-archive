@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AccountMenu, AccountProvider } from "@/components/AccountMenu";
 import { AppNav, type SidebarFriend } from "@/components/AppNav";
 import { BottomNav } from "@/components/BottomNav";
+import { CoverFlight } from "@/components/CoverFlight";
 import { FeatureTour } from "@/components/FeatureTour";
 import { KeptScoresToast } from "@/components/KeptScoresToast";
 import { TourStarter } from "@/components/TourStarter";
@@ -69,6 +70,7 @@ export default async function AppLayout({
           />
           <BottomNav />
           <KeptScoresToast key={user.id} userId={user.id} />
+          <CoverFlight />
           <TourStarter />
           <FeatureTour />
         </div>
