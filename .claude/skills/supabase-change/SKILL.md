@@ -24,6 +24,9 @@ Use the Supabase MCP tools (`mcp__Supabase__*`; load with ToolSearch).
      rows that friends may see; `user_id = auth.uid()` for private ones.
    - write: `with check (user_id = auth.uid())`.
    - Add an index on every foreign key and on `user_id`.
+   - A new column on `profiles` can't be read through the API until you add it
+     to the column grants (`private_profile_fields` migration). Add it only if
+     friends may see it; `select("*")` on `profiles` fails.
 4. **Prove it locally, then ask.** Run it on the private copy
    (`previewing-full-pages`), including deleting a person who has data in the
    tables you touched. Then tell the owner in plain words what will change and
