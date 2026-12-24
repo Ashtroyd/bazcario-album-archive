@@ -3,7 +3,7 @@ import type { TrackEntry } from "@/components/album/types";
 /** The parts of a track's entry that were changed on this page. */
 export type EntryChange = Partial<TrackEntry>;
 
-const BLANK: TrackEntry = { rating: null, replay: null, notes: "" };
+export const BLANK: TrackEntry = { rating: null, replay: null, notes: "" };
 
 /** An entry with a change on top. Without a score there is no replay value or note either. */
 export function applyChange(entry: TrackEntry, change: EntryChange): TrackEntry {
@@ -11,9 +11,13 @@ export function applyChange(entry: TrackEntry, change: EntryChange): TrackEntry 
   return next.rating == null ? BLANK : next;
 }
 
-/** Only the parts of a change that differ from what the page shows. */
+/**
+ * Only the parts of a change that differ from what the page shows. A clear is always all three:
+ * a note the page doesn't know about has to go too when a new score follows before it's sent.
+ */
 export function changedFields(entry: TrackEntry, change: EntryChange): EntryChange {
-  const next = change.rating === null ? BLANK : { ...entry, ...change };
+  if (change.rating === null) return entry.rating === null ? {} : BLANK;
+  const next = { ...entry, ...change };
   const changed: EntryChange = {};
   if (next.rating !== entry.rating) changed.rating = next.rating;
   if (next.replay !== entry.replay) changed.replay = next.replay;

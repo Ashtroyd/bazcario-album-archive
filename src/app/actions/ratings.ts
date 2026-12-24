@@ -13,10 +13,16 @@ export type RatingMetaSaveState = {
 };
 
 /**
- * `removed`: what a clear really deleted, which may be newer than what the page showed.
+ * `replaced`: what the track really held before a score or a clear, which may be newer than what
+ * the page showed. Null if it had no score, left out if it isn't known or only details were saved.
  * `cleared`: there was no score left to add a note or replay value to.
+ * `savedAt`: when the database had answered. Anything read before it may be out of date.
  */
-export type TrackSaveResult = { ok: true; removed?: TrackEntry } | { ok: false; error: string; cleared?: true };
+export type TrackSaveResult = { ok: true; savedAt?: number; replaced?: TrackEntry | null } | { ok: false; savedAt?: number; error: string; cleared?: true };
+
+const COLUMNS = "rating, replay_value, notes";
+const toEntry = (row?: { rating: number; replay_value: ReplayValue | null; notes: string | null } | null): TrackEntry | null =>
+  row ? { rating: Number(row.rating), replay: row.replay_value, notes: row.notes ?? "" } : null;
 
 /**
  * Saves the current user's rating, replay value and note for a single track. A field
@@ -36,7 +42,7 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
   if (!track_id) return { ok: false, error: "This track could not be saved." };
 
   const ratingRaw = formData.has("rating") ? String(formData.get("rating")).trim() : null;
-  let removed: TrackEntry | undefined;
+  let replaced: TrackEntry | null | undefined;
   const details: { replay_value?: ReplayValue | null; notes?: string | null } = {};
   if (formData.has("replay_value")) {
     const replayRaw = String(formData.get("replay_value")).trim();
@@ -56,7 +62,7 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
     if (error) return { ok: false, error: "Your change was not saved." };
     if (data.length === 0) {
       if (album_id) revalidatePath(`/album/${album_id}`);
-      return { ok: false, cleared: true, error: "This score was cleared somewhere else. Score it again to add a note or replay value." };
+      return { ok: false, cleared: true, savedAt: Date.now(), error: "This score was cleared somewhere else. Score it again to add a note or replay value." };
     }
   } else if (ratingRaw === "") {
     const { data, error } = await supabase
@@ -64,16 +70,18 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
       .delete()
       .eq("track_id", track_id)
       .eq("user_id", user.id)
-      .select("rating, replay_value, notes");
+      .select(COLUMNS);
     if (error) return { ok: false, error: "Your change was not saved." };
-    const row = data[0];
-    if (row) removed = { rating: row.rating, replay: row.replay_value, notes: row.notes ?? "" };
+    replaced = toEntry(data[0]);
   } else {
     const parsedRating = Number(ratingRaw);
     if (!Number.isFinite(parsedRating)) {
       return { ok: false, error: "Use a score from 0 to 10." };
     }
     const rating = Math.max(0, Math.min(10, parsedRating));
+    // Only Undo needs this, so the score is saved even if it can't be read.
+    const held = await supabase.from("track_ratings").select(COLUMNS).eq("track_id", track_id).eq("user_id", user.id).maybeSingle();
+    if (!held.error) replaced = toEntry(held.data);
     // On a conflict only the columns given here change.
     const { error } = await supabase.from("track_ratings").upsert(
       {
@@ -86,8 +94,9 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
     );
     if (error) return { ok: false, error: "Your change was not saved." };
   }
+  const savedAt = Date.now();
   if (album_id) revalidatePath(`/album/${album_id}`);
-  return removed ? { ok: true, removed } : { ok: true };
+  return { ok: true, savedAt, replaced };
 }
 
 /** Upsert album-level rating metadata (first listen, favorites, notes). */

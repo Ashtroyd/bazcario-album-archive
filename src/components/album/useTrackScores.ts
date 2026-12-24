@@ -7,7 +7,7 @@ import { readMyScore } from "@/lib/my-track-score";
 import { applyChange, changedFields, isEmpty, owedAfterFailure, type EntryChange } from "@/lib/pendingScores";
 import { mergeServerScores } from "@/lib/scoreMerge";
 import { friendsRevealed } from "@/lib/scoreReveal";
-import { CHANGED_SINCE, checkUndo, undoChange, undoFields, type Field, type ScoreAction } from "@/lib/undoScore";
+import { CHANGED_SINCE, checkUndo, savedAction, undoChange, undoFields, type Field, type ScoreAction } from "@/lib/undoScore";
 import type { SaveNotice, SheetTrack, TrackEntry } from "./types";
 
 /** Something that was saved, for Undo. `request` is its place among the track's saves. */
@@ -21,11 +21,12 @@ const fromServer = (tracks: SheetTrack[]): Record<string, TrackEntry> => Object.
  * here is sent, so a page left open can't undo a newer change from another device. If a save
  * fails, the track keeps what you entered and the message offers to try again; the next save
  * that works sends it too. `save` answers with what it did once the server has the change, so
- * nothing is called saved before that. `undo` takes that back and leaves anything newer alone,
- * so it looks at what the server holds before it sends. A null notice means nothing is waiting any more. Scores you gave
- * on another device or in the extension are taken in whenever the page loads again.
+ * nothing is called saved before that. `undo` puts back what the save really replaced and leaves
+ * anything newer alone, so it looks at what the server holds before it sends. A null notice means
+ * nothing is waiting any more. Scores you gave on another device or in the extension are taken in
+ * whenever the page loads again.
  */
-export function useTrackScores(albumId: string, userId: string, tracks: SheetTrack[], onNotice: (notice: SaveNotice | null) => void) {
+export function useTrackScores(albumId: string, userId: string, tracks: SheetTrack[], readAt: number, onNotice: (notice: SaveNotice | null) => void) {
   const router = useRouter();
   const [entries, setEntries] = useState(() => fromServer(tracks));
   /** What the server holds for each track, and whether the last save to finish failed. */
@@ -42,10 +43,12 @@ export function useTrackScores(albumId: string, userId: string, tracks: SheetTra
   const sending = useRef<Record<string, EntryChange>>({});
   /** An undo waiting to be sent for each track, and which of the owed changes are its own. */
   const undoing = useRef<Record<string, { action: ScoreAction; fields: readonly Field[] }>>({});
-  /** What clearing a track really removed, until it has a score again. */
-  const removed = useRef<Record<string, TrackEntry>>({});
+  /** Your own changes the server didn't have yet when you made the latest one on each track. */
+  const waiting = useRef<Record<string, EntryChange>>({});
+  /** When the server took the last save to each track, on its own clock. */
+  const savedAt = useRef<Record<string, number>>({});
   const seen = useRef(tracks);
-  const queues = useRef<Record<string, Promise<boolean>>>({});
+  const queues = useRef<Record<string, Promise<TrackSaveResult>>>({});
   const requests = useRef<Record<string, number>>({});
   const mounted = useRef(true);
 
@@ -66,21 +69,21 @@ export function useTrackScores(albumId: string, userId: string, tracks: SheetTra
     if (seen.current === tracks) return;
     const merged = mergeServerScores({
       entries: latest.current,
-      before: fromServer(seen.current),
-      after: fromServer(tracks),
+      held: fromServer(tracks),
+      readAt,
+      savedAt: savedAt.current,
       pending: (id) => ({ ...sending.current[id], ...owed.current[id] }),
     });
     seen.current = tracks;
-    if (merged.news.length === 0) return;
+    if (merged.current.length === 0) return;
     latest.current = merged.entries;
     setEntries(merged.entries);
     const stored = new Map(tracks.map((t) => [t.id, t.mine.rating]));
-    for (const id of merged.news) if (stored.get(id) != null) delete removed.current[id];
     setServer((now) => ({
       ...now,
-      ...Object.fromEntries(merged.news.map((id) => [id, { stored: stored.get(id) ?? null, failed: now[id]?.failed ?? false }])),
+      ...Object.fromEntries(merged.current.map((id) => [id, { stored: stored.get(id) ?? null, failed: now[id]?.failed ?? false }])),
     }));
-  }, [tracks]);
+  }, [tracks, readAt]);
 
   const save = useCallback(
     function send(track: { id: string; name: string }, change: EntryChange, undone?: ScoreAction): Promise<SavedAction | null> {
@@ -89,23 +92,23 @@ export function useTrackScores(albumId: string, userId: string, tracks: SheetTra
       const changed = changedFields(before, change);
       if (isEmpty(changed) && !unsaved.current.has(id)) return Promise.resolve(null);
       unsaved.current.delete(id);
+      waiting.current[id] = owed.current[id] ?? {};
       owed.current[id] = { ...owed.current[id], ...changed };
-      const waiting = undoing.current[id];
+      const queuedUndo = undoing.current[id];
       if (undone) undoing.current[id] = { action: undone, fields: Object.keys(changed) as Field[] };
-      else if (waiting) undoing.current[id] = { ...waiting, fields: undoFields(waiting.fields, changed) };
+      else if (queuedUndo) undoing.current[id] = { ...queuedUndo, fields: undoFields(queuedUndo.fields, changed) };
       // A note typed before the score was cleared elsewhere shows again with a new score.
       show(id, applyChange(before, { ...sending.current[id], ...owed.current[id] }));
-      const after = latest.current[id];
       const request = (requests.current[id] = (requests.current[id] ?? 0) + 1);
       setSaving((n) => n + 1);
 
-      // Answers whether the server has everything up to here.
-      const queue = (queues.current[id] = (queues.current[id] ?? Promise.resolve(true)).then(async (saved) => {
+      // Answers with the save that took everything up to here.
+      const queue = (queues.current[id] = (queues.current[id] ?? Promise.resolve<TrackSaveResult>({ ok: true })).then(async (previous) => {
         let sent = owed.current[id] ?? {};
         // The save before this one took this change along.
         if (isEmpty(sent)) {
           if (mounted.current) setSaving((n) => n - 1);
-          return saved;
+          return previous;
         }
         sending.current[id] = sent;
         owed.current[id] = {};
@@ -130,7 +133,7 @@ export function useTrackScores(albumId: string, userId: string, tracks: SheetTra
             }
             if (isEmpty(sent)) {
               if (mounted.current) setSaving((n) => n - 1);
-              return true;
+              return { ok: true };
             }
           }
         }
@@ -143,16 +146,15 @@ export function useTrackScores(albumId: string, userId: string, tracks: SheetTra
         const offline: TrackSaveResult = { ok: false, error: "Your change was not saved. Check your connection and try again." };
         const result = unread ? offline : await saveTrackRating(data).catch(() => offline);
         sending.current[id] = {};
+        if (result.savedAt) savedAt.current[id] = result.savedAt;
         const cleared = !result.ok && Boolean(result.cleared);
         if (!result.ok) {
           // An undo that is tried again looks at the server again, less what was changed here meanwhile.
           if (undo && !cleared && !undoing.current[id]) undoing.current[id] = { ...undo, fields: undoFields(undo.fields.filter((f) => f in sent), owed.current[id]) };
           owed.current[id] = owedAfterFailure(sent, owed.current[id], cleared);
-        } else if (sent.rating === null) {
-          // Clearing twice in a row finds nothing the second time.
-          if (result.removed) removed.current[id] = result.removed;
-        } else if (sent.rating !== undefined) delete removed.current[id];
-        if (!mounted.current) return result.ok;
+          waiting.current[id] = owedAfterFailure(sent, waiting.current[id], cleared);
+        }
+        if (!mounted.current) return result;
         setSaving((n) => n - 1);
         setServer((now) => {
           if (cleared) return { ...now, [id]: { stored: null, failed: false } };
@@ -174,13 +176,13 @@ export function useTrackScores(albumId: string, userId: string, tracks: SheetTra
           const count = unsaved.current.size;
           onNotice({ kind: "error", trackName: count > 1 ? `${count} tracks` : name, message: result.error, retry: resend });
         }
-        return result.ok;
+        return result;
       }));
-      // Nothing either when a newer change is on its way, or a clear found nothing to remove.
-      return queue.then((saved) => {
-        if (!saved || !mounted.current || request !== requests.current[id]) return null;
-        const held = after.rating == null ? removed.current[id] : before;
-        return held ? { before: held, after, request } : null;
+      return queue.then((result) => {
+        // Nothing to undo while a newer change is on its way.
+        if (!result.ok || !mounted.current || request !== requests.current[id]) return null;
+        const action = savedAction(result.replaced, waiting.current[id], changed);
+        return action && { ...action, request };
       });
     },
     [albumId, userId, onNotice, router, show],

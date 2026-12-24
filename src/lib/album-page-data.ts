@@ -42,6 +42,7 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
     return { tracks, trackComments: (data ?? []) as unknown as (CommentRow & { target_id: string })[] };
   };
 
+  const readAt = Date.now();
   const [album, { tracks, trackComments }, overalls, scores, listens, queue, history, foundPairings] = await Promise.all([
     client.from("albums").select("*, profiles!albums_created_by_fkey(display_name, avatar_url)").eq("id", id).maybeSingle(),
     tracksAndComments(),
@@ -105,6 +106,8 @@ export async function loadAlbumPage(client: SupabaseClient, me: string, id: stri
     /** False until the database has Rate Together, and for an album with nothing to score. */
     canRateTogether: foundPairings != null && tracks.length > 0,
     myRating: (overallRows.find((r) => r.user_id === me) as unknown as Rating | undefined) ?? null,
+    /** Your scores are at least as new as this, so a page can tell an answer from before a save. */
+    readAt,
     myScores: tracks.map((t) => {
       const row = mine.get(t.id);
       return { rating: row ? Number(row.rating) : null, replay: row?.replay_value ?? null, notes: row?.notes ?? null, earlier: earlier.get(t.id) ?? [] };

@@ -28,7 +28,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
   if (!data) notFound();
   if (!profile) redirect("/login");
 
-  const { album, tracks, friends, pairings, canRateTogether, myRating, myScores, trackComments, listens, queueStatus } = data;
+  const { album, tracks, friends, pairings, canRateTogether, myRating, myScores, readAt, trackComments, listens, queueStatus } = data;
   const isOwner = album.created_by === user.id;
   const unscored = myScores.every((s) => s.rating == null);
 
@@ -60,6 +60,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
         key={tracks.map((t) => t.id).join()}
         album={{ id: album.id, title: album.title, artist: album.artist, cover: album.cover_image_url, facts }}
         tracks={sheetTracks}
+        readAt={readAt}
         friends={friends}
         pairings={pairings}
         viewer={{ id: user.id, name: profile.display_name, avatar: profile.avatar_url }}

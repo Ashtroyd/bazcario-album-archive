@@ -32,6 +32,7 @@ const word = (score: number) => scoreTier(score)?.toLowerCase() ?? null;
 export function AlbumSheet({
   album,
   tracks,
+  readAt,
   friends,
   pairings,
   viewer,
@@ -39,6 +40,8 @@ export function AlbumSheet({
 }: {
   album: { id: string; title: string; artist: string; cover: string | null; facts: string };
   tracks: SheetTrack[];
+  /** When your scores in `tracks` were read, on the server's clock. */
+  readAt: number;
   friends: AlbumFriend[];
   /** Rate Together on this album. Someone whose scores are hidden is here and not in `friends`. */
   pairings: Pairing[];
@@ -49,7 +52,7 @@ export function AlbumSheet({
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
   const notify = useCallback((notice: SaveNotice | null) => setToast((now) => (notice ? { ...notice, id: ++toastId.current } : now?.kind === "error" ? null : now)), []);
-  const { entries, save, undo, saving, revealed } = useTrackScores(album.id, viewer.id, tracks, notify);
+  const { entries, save, undo, saving, revealed } = useTrackScores(album.id, viewer.id, tracks, readAt, notify);
 
   const scores = tracks.map((t) => entries[t.id].rating);
   const scored = scores.filter((s) => s != null).length;

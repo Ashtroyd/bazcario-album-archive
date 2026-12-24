@@ -19,6 +19,12 @@ test("clearing a score clears its replay value and note, and undoing it brings a
   assert.deepEqual(changedFields(blank, five), five);
 });
 
+test("a clear covers a note the page doesn't show, so a score right after it doesn't keep it", () => {
+  const cleared = changedFields({ ...blank, rating: 5 }, { rating: null });
+  assert.deepEqual({ ...cleared, ...changedFields(blank, { rating: 6 }) }, { rating: 6, replay: null, notes: "" });
+  assert.ok(isEmpty(changedFields(blank, { rating: null })));
+});
+
 test("a note has nowhere to go without a score", () => {
   assert.deepEqual(applyChange(blank, { notes: "bridge" }), blank);
   assert.deepEqual(applyChange(blank, { rating: 8, notes: "bridge" }), { rating: 8, replay: null, notes: "bridge" });
