@@ -1,16 +1,16 @@
 ---
 name: team-workflow
-description: How the session leading a task hands it to the archive's specialist agents (product, design, front end, back end, QA, security, data, writing) and brings the results together. Use at the start of every feature, redesign, bug fix or other change to the site, whatever its size.
+description: How the session leading a task decides how many of the archive's specialist agents it needs (often none), hands work to them (product, design, front end, back end, QA, security, data, writing) and brings the results together. Use at the start of every feature, redesign, bug fix or other change to the site, whatever its size.
 ---
 
 # Working as a team
 
-You are the **lead**: the session talking to the owner. You choose who is
-needed, write their briefs, check their work, and own the branch, commits, pull
+You are the **lead**: the session talking to the owner. You decide how big a team the task
+needs, write the briefs, check the work, and own the branch, commits, pull
 request and every message to the owner. The specialists live in
-`.claude/agents/`; each one loads the skill for its role. The owner has said that **all
-work goes through the team**, so use the Agent tool for it without asking again. At the
-least, one specialist makes the change and a different one checks it.
+`.claude/agents/`; each one loads the skill for its role. The owner wants **every task sized
+first, with the fewest people that keep it safe**, to save usage. Within the size you pick,
+use the Agent tool without asking again.
 
 ## Who does what
 
@@ -31,23 +31,50 @@ prompt with: "Act as the agent defined in `<repo>/.claude/agents/<name>.md`. Fir
 file and, in full, every skill it lists under `skills:` in `<repo>/.claude/skills/`. Keep to
 its limits, including the tools it doesn't list."
 
-## Pick the smallest team that covers the risk
+## Size the task first
 
-Every handoff costs time and tokens, and a specialist starts without your context.
+Do this yourself before starting any specialist. Don't start an agent to decide: each one
+costs roughly 120,000 to 185,000 tokens, because it starts without your context. Look at the
+files the change would touch, then take the **first** row that fits, from the top.
 
-| Work | Team |
-| --- | --- |
-| Wording | `content-writer`, then `qa-tester` on the screens it appears on |
-| One small fix | The developer whose area it is, then `qa-tester` on that point only |
-| Phone or iPhone feel | `product-designer` (loads Apple's guidelines), `frontend-developer`, `qa-tester` |
-| These instructions, or docs for developers | Nobody. Do it yourself. |
-| Bug fix | The developer whose area it is, then `qa-tester` |
-| Visual change | `product-designer` (spec), `frontend-developer`, `product-designer` (review) |
-| New number or chart | `data-analyst`, `frontend-developer`, `qa-tester` |
-| New feature | The full route below, skipping roles with nothing to do |
-| Anything touching policies, sign-in, tokens, public pages or invites | Always add `security-and-hosting` |
+| Size | It fits when the change | Team |
+| --- | --- | --- |
+| **Careful** | alters, moves or deletes stored data; changes who can see or change something (policies, sign-in, tokens, invites, public pages, uploads, hidden scores); or needs a migration | The developer whose area it is, `security-and-hosting` and `qa-tester`: 3. Add another only for a part they can't cover. |
+| **Full** | is a new feature or redesign across several pages, with product or design questions still open | The full route below, without the roles that have nothing to do: 4 or more |
+| **Pair** | is an ordinary feature, a new or changed number, or a bug whose cause or effects aren't obvious | One builder and one different checker: 2 |
+| **Solo** | is small, easy to undo and clear: wording, spacing, colour, a one-place fix, developer docs, these instructions | Nobody. You do it. |
+
+A task that is both Careful and Full takes the full route with `security-and-hosting` in it.
+
+**Pair, by kind of work.** Do the brief, wording and anything else small yourself, using
+that role's skill.
+
+| Work | Builds | Checks |
+| --- | --- | --- |
+| Page or component | `frontend-developer` | `qa-tester`, or `product-designer` if how it looks is the main risk |
+| New number or chart | `data-analyst` (you put it on the page, or `frontend-developer` does as a third if the page is substantial) | `qa-tester` |
+| Server logic with no data or access change | `backend-developer` | `qa-tester` |
+
+**Working solo.** Load the skill for the kind of work (`building-archive-ui`,
+`writing-for-the-archive` and so on), run `verify-archive` if code changed, and look at
+screenshots yourself if anything visible changed.
+
+**Say what you decided** in one line to the owner and, if you use it, the dashboard: the size, who
+is on it and why. For example: "Pair: front end builds, QA checks. New page, no change to
+stored scores." Don't wait for an answer. If the owner asks for more or fewer people, do that.
+
+**Change size when the facts change.** Go up as soon as the work turns out to touch data or
+access, or a checker finds a serious bug outside the part being checked. Go down when
+the rest is small. If you can't tell whether data or access is affected, treat it as Careful;
+for any other doubt, pick the smaller size.
+
+**Keep each specialist cheap.** Name the files to read, set a call budget, and don't ask two
+people to check the same thing. Confirm small fixes yourself instead of starting a checker again,
+except fixes to data or access.
 
 ## The full route
+
+For Full tasks. Skip any step whose role has nothing to do.
 
 1. **Brief**: `product-manager`. Read it yourself; settle open questions from the
    owner's earlier words. Ask the owner only about a choice that changes the goal.
@@ -58,8 +85,9 @@ Every handoff costs time and tokens, and a specialist starts without your contex
 4. **Words**: `content-writer`, once the screens exist.
 5. **Check**, in parallel: `qa-tester`, `product-designer` (review) and, where it
    applies, `security-and-hosting`. They report and don't edit.
-6. **Fix**: send each finding to the developer who owns the file. Then ask the
-   checker who raised it to confirm that finding only. After two rounds, stop and
+6. **Fix**: send each finding to the developer who owns the file. Make and
+   confirm small fixes yourself; for one that touches data or access, ask the checker who
+   raised it to confirm that finding only. After two rounds, stop and
    decide yourself what ships.
 7. **Finish**: run `verify-archive`, open the final screenshots yourself, then
    commit, push and merge (see "Shipping").
@@ -100,7 +128,7 @@ real work, in plain words. Specialists don't write to it themselves.
   and one database. Start it yourself before the check step and tell the checkers
   it's running, so nobody starts or stops it under someone else. A checker who
   changes sample data says so, and you run `stack.sh reset`.
-- **Checkers don't fix, builders don't approve their own work.**
+- **Checkers don't fix, and builders don't approve their own work**, except when you work solo.
 - **Verify, don't relay.** Read the diff and open the screenshots before telling the
   owner that something works. An agent saying "done" is a claim.
 - **Disagreements are yours to settle**, in this order: the owner's words, privacy
