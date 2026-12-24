@@ -11,7 +11,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MonthlyFavoritesCard } from "@/components/MonthlyFavoritesCard";
 import { NowPlayingCard } from "@/components/NowPlaying";
 import { getFriendsListening } from "@/lib/now-playing-data";
-import { albumAgreement, computeTasteMatch, matchWords, suggestFromFriend } from "@/lib/tasteMatch";
+import { loadSharedTracks } from "@/lib/taste-match-data";
+import { albumAgreement, computeTasteMatch, matchNeeds, matchWords, suggestFromFriend } from "@/lib/tasteMatch";
 import {
   formatMonthLabel,
   getMonthlyFavorites,
@@ -78,28 +79,11 @@ export default async function FriendProfilePage({
     ? scored.reduce((a, b) => a + b, 0) / scored.length
     : null;
 
-  // Taste-match + shared-album stats.
   const { data: myRatingsData } = await supabase
     .from("ratings")
-    .select("album_id, overall_rating")
+    .select("album_id")
     .eq("user_id", user!.id);
-  const myOverall = new Map<string, number>();
-  for (const r of myRatingsData ?? [])
-    if (r.overall_rating != null)
-      myOverall.set(r.album_id, Number(r.overall_rating));
-
   const myRatedIds = new Set((myRatingsData ?? []).map((r) => r.album_id as string));
-  const sharedAlbums = rated.filter((r) => myOverall.has(r.album!.id));
-  const agreement = albumAgreement(
-    sharedAlbums
-      .filter((r) => r.overall_rating != null)
-      .map((r) => ({
-        albumId: r.album!.id,
-        title: r.album!.title,
-        mine: myOverall.get(r.album!.id)!,
-        theirs: Number(r.overall_rating),
-      })),
-  );
   const suggestions = areFriends
     ? suggestFromFriend(
         rated
@@ -109,26 +93,10 @@ export default async function FriendProfilePage({
       )
     : [];
 
-  let taste: { matchPct: number | null; sharedTracks: number } = {
-    matchPct: null,
-    sharedTracks: 0,
-  };
-  if (areFriends) {
-    const [{ data: myTR }, { data: theirTR }] = await Promise.all([
-      supabase
-        .from("track_ratings")
-        .select("track_id, rating")
-        .eq("user_id", user!.id),
-      supabase.from("track_ratings").select("track_id, rating").eq("user_id", id),
-    ]);
-    const myMap = new Map<string, number>(
-      (myTR ?? []).map((r) => [r.track_id as string, Number(r.rating)]),
-    );
-    const theirMap = new Map<string, number>(
-      (theirTR ?? []).map((r) => [r.track_id as string, Number(r.rating)]),
-    );
-    taste = computeTasteMatch(myMap, theirMap);
-  }
+  // If the scores can't be read, leave the match out rather than show a wrong one.
+  const shared = areFriends ? await loadSharedTracks(supabase, user!.id, id).catch(() => []) : [];
+  const taste = computeTasteMatch(shared);
+  const agreement = albumAgreement(shared);
 
   const currentMonth = monthKey();
   const [monthlyPicks, favouriteMonths, [listening]] = areFriends
@@ -157,32 +125,40 @@ export default async function FriendProfilePage({
         </p>
       </div>
 
-      {listening || (areFriends && (taste.matchPct != null || sharedAlbums.length > 0)) ? (
+      {listening || taste.sharedTracks > 0 ? (
         <div className="mx-auto max-w-2xl space-y-4">
           {listening ? <NowPlayingCard item={listening} showFriend={false} /> : null}
-          {areFriends && (taste.matchPct != null || sharedAlbums.length > 0) ? (
-            <section aria-label="Taste match" className="list-group">
-              <div className="flex items-center gap-4 px-4 py-4">
-                {taste.matchPct != null ? <p className="text-5xl leading-none font-bold tracking-[-0.03em] text-ink tabular-nums">{taste.matchPct}%</p> : null}
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">{matchWords(taste.matchPct) ?? "Taste Match"}</p>
-                  <p className="text-sm text-muted">
-                    {sharedAlbums.length} shared {sharedAlbums.length === 1 ? "album" : "albums"}
-                    {taste.matchPct != null ? `, ${taste.sharedTracks} ${taste.sharedTracks === 1 ? "track" : "tracks"}` : ""}
-                  </p>
+          {taste.sharedTracks > 0 ? (
+            <div>
+              <section aria-label="Taste match" className="list-group">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4">
+                  {taste.matchPct != null ? <p className="text-5xl leading-none font-bold tracking-[-0.03em] text-ink tabular-nums">{taste.matchPct}%</p> : null}
+                  <div className="min-w-[min(100%,10rem)] flex-1">
+                    <p className="font-semibold text-ink">{matchWords(taste.matchPct) ?? "Taste Match"}</p>
+                    <p className="text-sm text-muted">
+                      {matchNeeds(taste) ??
+                        `From ${taste.sharedTracks} tracks on ${taste.sharedAlbums} albums you’ve both scored`}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              {summary.map((row) => (
-                <Link key={row.label} href={`/album/${row.albumId}/compare/${id}`} className="list-row">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs text-muted">{row.label}</span>
-                    <span className="block truncate album-name">{row.title}</span>
-                  </span>
-                  <span className="shrink-0 text-sm text-muted tabular-nums">You <b className="font-semibold text-ink">{albumScore(row.mine)}</b>, them <b className="font-semibold text-ink">{albumScore(row.theirs)}</b></span>
-                  <IconChevronRight size={16} className="shrink-0 text-muted" />
-                </Link>
-              ))}
-            </section>
+                {summary.map((row) => (
+                  <Link key={row.label} href={`/album/${row.albumId}/compare/${id}`} className="list-row">
+                    {/* The scores drop below the name when large text leaves no room beside it. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4">
+                      <span className="min-w-[min(100%,6rem)] flex-1">
+                        <span className="block text-xs text-muted">{row.label}</span>
+                        <span className="block truncate album-name">{row.title}</span>
+                      </span>
+                      <span className="text-sm text-muted tabular-nums">You <b className="font-semibold text-ink">{albumScore(row.mine)}</b>, them <b className="font-semibold text-ink">{albumScore(row.theirs)}</b></span>
+                    </span>
+                    <IconChevronRight size={16} className="shrink-0 text-muted" />
+                  </Link>
+                ))}
+              </section>
+              {taste.matchPct != null ? (
+                <p className="mt-2 px-4 text-xs text-muted">Compares your highs and lows, not how generous you are. Unrelated tastes land around 50%.</p>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}
