@@ -16,6 +16,7 @@ import { PageBar } from "@/components/ui/PageBar";
  * - title: the page's h1. Leave it out when the page draws its own, and give `barTitle`.
  * - subtitle: one quiet line under the title.
  * - back: deeper pages only. A round button, top left; `label` names where it goes.
+ *   With `previous`, it goes to the page you came from, and to `href` only if there wasn't one.
  * - phoneBack: for pages the sidebar has but the tab bar doesn't. Goes to the page you
  *   came from, or to this address; below 1024px only.
  * - actions: one `btn-round` beside the title; with a `back`, two, or one `btn`.
@@ -25,7 +26,7 @@ export function PageHeader({ title, barTitle = title, subtitle, back, phoneBack,
   title?: ReactNode;
   barTitle?: ReactNode;
   subtitle?: ReactNode;
-  back?: { href: string; label: string };
+  back?: { href: string; label: string; previous?: boolean };
   phoneBack?: string;
   actions?: ReactNode;
   account?: boolean;
@@ -36,7 +37,7 @@ export function PageHeader({ title, barTitle = title, subtitle, back, phoneBack,
       <PageBar
         title={barTitle}
         ownRow={back ? "always" : phoneBack ? "phone" : undefined}
-        back={back ? (
+        back={back?.previous ? <BackButton href={back.href} /> : back ? (
           <Link href={back.href} aria-label={`Back to ${back.label}`} title={`Back to ${back.label}`} className="btn-round">
             <IconChevronLeft size={22} />
           </Link>

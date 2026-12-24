@@ -13,10 +13,10 @@ const has = (name) => process.argv.includes(`--${name}`);
 const app = arg("app", "http://localhost:3300"), api = arg("api", "http://127.0.0.1:54321"), out = arg("out", ".ui-preview");
 const album = (n) => `/album/00000002-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const friend = "/friends/00000001-0000-4000-8000-000000000001";
-const every = ["/", "/albums", album(0), album(2), album(11), `${album(0)}/group`, "/friends", friend, "/stats", "/charts", "/diary", "/queue", "/lists", "/songs", "/favourites", "/activity", "/notifications", "/recap", "/recap/year", "/profile", "/album/new"];
+const every = ["/", "/albums", album(0), album(2), album(11), `${album(0)}/group`, "/friends", friend, "/stats", "/charts", "/diary", "/queue", "/lists", "/artist?name=Mara%20Vance", "/songs", "/favourites", "/activity", "/notifications", "/recap", "/recap/year", "/profile", "/album/new"];
 const routes = arg("routes", "") ? arg("routes").split(",").map((r) => r.replace(/^album:(\d+)/, (_, n) => album(n))) : every;
 const widths = arg("widths", "390,1280").split(",").map(Number);
-const name = (r) => r.replace(/0000000[12]-0000-4000-8000-0*(\d*)/g, (_, n) => n || "0").replace(/\//g, "_").replace(/^_/, "") || "home";
+const name = (r) => r.replace(/0000000[12]-0000-4000-8000-0*(\d*)/g, (_, n) => n || "0").replace(/[?=%&]+/g, "-").replace(/\//g, "_").replace(/^_/, "") || "home";
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});

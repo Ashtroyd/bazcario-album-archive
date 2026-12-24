@@ -12,6 +12,7 @@ import {
 } from "@/lib/stats";
 import { TrackBars } from "@/components/library/TrackBars";
 import { trackScore } from "@/lib/albumStory";
+import { artistHref } from "@/lib/artist-link";
 import { coverTint } from "@/lib/coverTint";
 import {
   lovedArtists,
@@ -120,7 +121,7 @@ export default async function StatsPage() {
         <>
           <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
             <LovedPanel title="Genres You Score Highest" fallbackTitle="Average by Genre" loved={genres} all={stats.byGenre} one="genre" many="genres" empty="Add genres to your albums to see this." />
-            <LovedPanel title="Artists You Score Highest" fallbackTitle="Most-Rated Artists" loved={artists} all={stats.topArtists} one="artist" many="artists" empty="No artists yet." />
+            <LovedPanel title="Artists You Score Highest" fallbackTitle="Most-Rated Artists" loved={artists} all={stats.topArtists} one="artist" many="artists" empty="No artists yet." hrefOf={artistHref} />
           </div>
 
           <Panel title="Openers and Closers">
@@ -203,15 +204,18 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+/** Where a row's name leads, if anywhere. */
+type HrefOf = (label: string) => string | null;
+
 /** How many genres or artists to rank. */
 const MAX_LOVED = 6;
 
 /** Ranked by liking once enough groups have a few albums each; until then, the plain averages. */
-function LovedPanel({ title, fallbackTitle, loved, all, one, many, empty }: { title: string; fallbackTitle: string; loved: LovedGroups; all: GroupStat[]; one: string; many: string; empty: string }) {
+function LovedPanel({ title, fallbackTitle, loved, all, one, many, empty, hrefOf }: { title: string; fallbackTitle: string; loved: LovedGroups; all: GroupStat[]; one: string; many: string; empty: string; hrefOf?: HrefOf }) {
   if (!loved.hasFavourite) {
     return (
       <Panel title={fallbackTitle}>
-        <GroupTable rows={all} empty={empty} />
+        <GroupTable rows={all} empty={empty} hrefOf={hrefOf} />
         {all.length > 0 && loved.groups.length < 2 ? (
           <p className="mt-3 text-xs text-muted">
             Finish {loved.minAlbums} albums {one === "artist" ? "by" : "in"} at least two {many} to see which you score highest.
@@ -223,15 +227,20 @@ function LovedPanel({ title, fallbackTitle, loved, all, one, many, empty }: { ti
   return (
     <Panel title={title}>
       <ol>
-        {loved.groups.slice(0, MAX_LOVED).map((row) => (
-          <li key={row.label} className="flex items-center justify-between gap-3 border-t-[0.5px] border-line py-2 first:border-t-0">
-            <span className="min-w-0">
-              <span className="line-clamp-2 text-sm wrap-break-word text-ink">{row.label}</span>
-              <span className="block text-xs text-muted tabular-nums">{row.albums} albums, average {albumScore(row.average)}</span>
-            </span>
-            <span className="shrink-0 text-lg font-bold tracking-[-0.01em] text-ink tabular-nums">{signed(row.fromUsual)}</span>
-          </li>
-        ))}
+        {loved.groups.slice(0, MAX_LOVED).map((row) => {
+          const href = hrefOf?.(row.label);
+          return (
+            <li key={row.label} className="relative flex items-center justify-between gap-3 border-t-[0.5px] border-line py-2 first:border-t-0">
+              <span className="min-w-0">
+                <span className="line-clamp-2 text-sm wrap-break-word text-ink">
+                  {href ? <Link href={href} className="after:absolute after:inset-0 hover:underline">{row.label}</Link> : row.label}
+                </span>
+                <span className="block text-xs text-muted tabular-nums">{row.albums} albums, average {albumScore(row.average)}</span>
+              </span>
+              <span className="shrink-0 text-lg font-bold tracking-[-0.01em] text-ink tabular-nums">{signed(row.fromUsual)}</span>
+            </li>
+          );
+        })}
       </ol>
       <p className="mt-3 text-xs text-muted">
         Points above or below your average album, {albumScore(loved.usual)}. The more albums, the more an average counts in the order.
@@ -308,7 +317,7 @@ function SpreadList({ rows }: { rows: SpreadRow[] }) {
   );
 }
 
-function GroupTable({ rows, empty }: { rows: GroupStat[]; empty: string }) {
+function GroupTable({ rows, empty, hrefOf }: { rows: GroupStat[]; empty: string; hrefOf?: HrefOf }) {
   if (!rows.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <table className="w-full text-sm">
@@ -320,17 +329,20 @@ function GroupTable({ rows, empty }: { rows: GroupStat[]; empty: string }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => (
-          <tr key={row.label} className="border-t-[0.5px] border-line">
-            <td className="w-full max-w-0 truncate py-2 pr-2 text-ink" title={row.label}>
-              {row.label}
-            </td>
-            <td className="py-2 text-right text-muted tabular-nums">{row.count}</td>
-            <td className="py-2 text-right">
-              <AlbumScore score={row.average} />
-            </td>
-          </tr>
-        ))}
+        {rows.map((row) => {
+          const href = hrefOf?.(row.label);
+          return (
+            <tr key={row.label} className="border-t-[0.5px] border-line">
+              <td className="w-full max-w-0 truncate py-2 pr-2 text-ink" title={row.label}>
+                {href ? <Link href={href} className="-my-2 block truncate py-3 hover:underline dense:py-2">{row.label}</Link> : row.label}
+              </td>
+              <td className="py-2 text-right text-muted tabular-nums">{row.count}</td>
+              <td className="py-2 text-right">
+                <AlbumScore score={row.average} />
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

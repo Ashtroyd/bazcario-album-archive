@@ -9,7 +9,7 @@ import { LibraryItem } from "@/components/library/LibraryItem";
 import { LibraryOptions, SortOptions } from "@/components/library/LibraryOptions";
 import { LibraryModeSwitch } from "@/components/LibraryModeSwitch";
 import {
-  browseLibrary, hasStatus, inScope, parseQuery, parseView, SCOPES, STATUSES, VIEW_COOKIE,
+  browseLibrary, hasStatus, inScope, LARGE_GRID, parseQuery, parseView, SCOPES, STATUSES, VIEW_COOKIE,
   type LibraryAlbum, type LibraryScope, type LibraryView,
 } from "@/lib/library";
 import { PageBar } from "@/components/ui/PageBar";
@@ -17,7 +17,7 @@ import { SearchField } from "@/components/ui/SearchField";
 import { cn } from "@/lib/utils";
 
 const GRID: Record<LibraryView, string> = {
-  large: "grid grid-cols-2 gap-x-4 gap-y-[1.375rem] sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] lg:gap-x-[1.375rem] lg:gap-y-[1.875rem]",
+  large: LARGE_GRID,
   covers: "grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] lg:gap-3",
   list: "list-group [--row-inset:4.75rem]",
 };

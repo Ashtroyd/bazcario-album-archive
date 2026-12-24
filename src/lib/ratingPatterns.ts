@@ -1,3 +1,4 @@
+import { isVariousArtists } from "./artist-link";
 import type { StatsAlbumRow } from "./stats";
 
 /**
@@ -59,7 +60,7 @@ function groupKey(label: string): string {
 }
 
 /** The spelling used most, then A–Z. */
-function commonest(labels: string[]): string {
+export function commonest(labels: string[]): string {
   const counts = new Map<string, number>();
   for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
@@ -118,7 +119,7 @@ export const lovedGenres = (rows: StatsAlbumRow[]) => lovedGroups(rows, (r) => r
 
 /** Compilations credited to "Various Artists" aren't an artist, so they count as unlabelled. */
 export const lovedArtists = (rows: StatsAlbumRow[]) =>
-  lovedGroups(rows, (r) => (/^\s*various(\s+artists)?\s*$/i.test(r.artist) ? null : r.artist), MIN_ALBUMS_PER_ARTIST);
+  lovedGroups(rows, (r) => (isVariousArtists(r.artist) ? null : r.artist), MIN_ALBUMS_PER_ARTIST);
 
 // ---------- Track scores by album ----------
 
