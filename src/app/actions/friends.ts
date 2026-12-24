@@ -39,19 +39,21 @@ export async function sendFriendRequest(formData: FormData) {
   if (existing) {
     // They already requested me → accept instead of duplicating.
     if (existing.status === "pending" && existing.friend_id === user.id) {
-      await supabase
+      const { error } = await supabase
         .from("friendships")
         .update({ status: "accepted" })
         .eq("id", existing.id);
+      if (error) return { ok: false as const, error: "The request was not accepted. Try again." };
       revalidatePath("/", "layout");
     }
     revalidatePath("/friends");
     return;
   }
 
-  await supabase
+  const { error } = await supabase
     .from("friendships")
     .insert({ user_id: user.id, friend_id: friendId });
+  if (error) return { ok: false as const, error: "Your request wasn’t sent. Try again." };
   revalidatePath("/friends");
 }
 

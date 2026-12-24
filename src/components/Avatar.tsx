@@ -59,12 +59,13 @@ export function Avatar({
       />
     );
   }
+  // Spans, because avatars also sit inside paragraphs, where a <div> isn't allowed.
   return (
-    <div
+    <span
       style={{ ...style, background: personColor(name) }}
       className="flex shrink-0 items-center justify-center rounded-full font-semibold tracking-normal text-white"
     >
       <span style={{ fontSize: size * 0.38 }}>{initials(name)}</span>
-    </div>
+    </span>
   );
 }
