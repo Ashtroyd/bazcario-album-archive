@@ -1,6 +1,6 @@
 import type { Toast } from "./types";
 
-/** Bottom message for a failed save with Try Again, or for a change with Undo. */
+/** Bottom message for a failed save with Try Again (OK when there is nothing to retry), or for a change with Undo. */
 export function SaveToast({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
   return (
     <div
@@ -17,13 +17,14 @@ export function SaveToast({ toast, onDismiss }: { toast: Toast; onDismiss: () =>
       <button
         type="button"
         onClick={() => {
-          if (toast.kind === "error") toast.retry();
-          else toast.undo();
+          // First, as an undo may answer with a message of its own.
           onDismiss();
+          if (toast.kind === "error") toast.retry?.();
+          else toast.undo();
         }}
         className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-sm font-semibold underline underline-offset-4"
       >
-        {toast.kind === "error" ? "Try Again" : "Undo"}
+        {toast.kind !== "error" ? "Undo" : toast.retry ? "Try Again" : "OK"}
       </button>
     </div>
   );

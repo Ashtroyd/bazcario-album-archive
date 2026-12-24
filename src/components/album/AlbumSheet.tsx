@@ -22,7 +22,7 @@ import { ScoreDetails } from "./ScoreDetails";
 import { ScoreShape } from "./ScoreShape";
 import { ScoreSheet, type ScoreChange } from "./ScoreSheet";
 import { MAX_COLUMNS, TrackLine } from "./TrackLine";
-import type { SaveNotice, SheetTrack, Toast, TrackEntry, Viewer } from "./types";
+import type { SaveNotice, SheetTrack, Toast, Viewer } from "./types";
 import { useReveal } from "./useReveal";
 import { useTrackScores } from "./useTrackScores";
 
@@ -32,6 +32,7 @@ const word = (score: number) => scoreTier(score)?.toLowerCase() ?? null;
 export function AlbumSheet({
   album,
   tracks,
+  readAt,
   friends,
   pairings,
   viewer,
@@ -39,6 +40,8 @@ export function AlbumSheet({
 }: {
   album: { id: string; title: string; artist: string; cover: string | null; facts: string };
   tracks: SheetTrack[];
+  /** When your scores in `tracks` were read, on the server's clock. */
+  readAt: number;
   friends: AlbumFriend[];
   /** Rate Together on this album. Someone whose scores are hidden is here and not in `friends`. */
   pairings: Pairing[];
@@ -49,7 +52,7 @@ export function AlbumSheet({
   const [toast, setToast] = useState<Toast | null>(null);
   const toastId = useRef(0);
   const notify = useCallback((notice: SaveNotice | null) => setToast((now) => (notice ? { ...notice, id: ++toastId.current } : now?.kind === "error" ? null : now)), []);
-  const { entries, save, saving, revealed } = useTrackScores(album.id, tracks, notify);
+  const { entries, save, undo, saving, revealed } = useTrackScores(album.id, viewer.id, tracks, readAt, notify);
 
   const scores = tracks.map((t) => entries[t.id].rating);
   const scored = scores.filter((s) => s != null).length;
@@ -141,22 +144,17 @@ export function AlbumSheet({
     (document.querySelector<HTMLElement>(".score-dialog[open] .score-slider") ?? document.querySelector<HTMLElement>(`#track-${CSS.escape(track.id)} button`))?.focus();
   }
 
-  /** Puts a track back. */
-  const undo = (before: TrackEntry) => void save(track, before);
-
   function closeAndSave(change: ScoreChange) {
-    const before: TrackEntry = entries[track.id];
     const { rating } = change;
-    save(track, change).then((ok) => {
-      if (ok && rating != null) notify({ kind: "saved", trackName: track.name, score: trackScore(rating), undo: () => undo(before) });
+    save(track, change).then((action) => {
+      if (action && rating != null) notify({ kind: "saved", trackName: track.name, score: trackScore(rating), undo: () => undo(track, action) });
     });
     close();
   }
 
   function clear() {
-    const before: TrackEntry = entries[track.id];
-    save(track, { rating: null, replay: null, notes: "" }).then((ok) => {
-      if (ok) notify({ kind: "cleared", trackName: track.name, undo: () => undo(before) });
+    save(track, { rating: null, replay: null, notes: "" }).then((action) => {
+      if (action) notify({ kind: "cleared", trackName: track.name, undo: () => undo(track, action) });
     });
   }
 
@@ -368,7 +366,7 @@ export function AlbumSheet({
             setPeek(({ all, except }) => ({ all, except: except.includes(track.id) ? except.filter((id) => id !== track.id) : [...except, track.id] }))
           }
           hasNext={nextId != null}
-          onSave={(change) => save(track, change)}
+          onSave={(change) => save(track, change).then(Boolean)}
           onSaveAndMove={(change) => {
             // Changing a score you'd already given is a single job, so the sheet closes after it.
             const first = entries[track.id].rating == null;

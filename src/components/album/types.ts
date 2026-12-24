@@ -21,8 +21,11 @@ export type SaveNotice =
   | { kind: "cleared"; trackName: string; undo: () => void }
   /** Closing the scoring sheet saved a score that was picked but not saved. */
   | { kind: "saved"; trackName: string; score: string; undo: () => void }
-  /** The entered score stays on the page until `retry` or a later save gets it to the server. */
-  | { kind: "error"; trackName: string; message: string; retry: () => void };
+  /**
+   * The entered score stays on the page until `retry` or a later save gets it to the server.
+   * Without `retry` there is nothing to send again, and the message only needs an OK.
+   */
+  | { kind: "error"; trackName: string; message: string; retry?: () => void };
 
 export type Toast = SaveNotice & { id: number };
 
