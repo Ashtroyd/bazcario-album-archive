@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import {
   searchUsers,
   sendFriendRequest,
@@ -10,12 +10,16 @@ import { Avatar } from "@/components/Avatar";
 import { SearchField } from "@/components/ui/SearchField";
 import { lostConnection } from "@/lib/lostConnection";
 
-export function AddFriendSearch() {
+/** Where you stand with someone: friends, you asked them, or they asked you. */
+export type FriendLink = "friends" | "sent" | "asked";
+
+/** `links` holds everyone you have a friendship or request with, by their id. */
+export function AddFriendSearch({ links }: { links: Record<string, FriendLink> }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<FoundUser[]>([]);
   const [searched, setSearched] = useState(false);
   const [pending, startSearch] = useTransition();
-  const [sentIds, setSentIds] = useState<Set<string>>(new Set());
+  const [shownLinks, showLink] = useOptimistic(links, (now, [id, link]: [string, FriendLink]) => ({ ...now, [id]: link }));
   const [, startSend] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -32,14 +36,13 @@ export function AddFriendSearch() {
 
   function send(id: string) {
     setError(null);
-    setSentIds((prev) => new Set(prev).add(id));
     startSend(async () => {
+      // Adding someone who already asked you accepts their request.
+      showLink([id, links[id] === "asked" ? "friends" : "sent"]);
       const fd = new FormData();
       fd.set("friend_id", id);
       const failed = await sendFriendRequest(fd).catch(lostConnection("Your request wasn’t sent."));
-      if (!failed) return;
-      setSentIds((prev) => new Set([...prev].filter((sent) => sent !== id)));
-      setError(failed.error);
+      if (failed) setError(failed.error);
     });
   }
 
@@ -63,19 +66,23 @@ export function AddFriendSearch() {
       {results.length > 0 && (
         <ul className="list-group [--row-inset:4.25rem]">
           {results.map((u) => {
-            const sent = sentIds.has(u.id);
+            const link = shownLinks[u.id];
             return (
               <li key={u.id} className="list-row">
                 <Avatar url={u.avatar_url} name={u.display_name} size={40} />
                 <span className="min-w-0 flex-1 font-semibold text-ink wrap-anywhere">{u.display_name ?? "Someone"}</span>
-                <button
-                  type="button"
-                  disabled={sent}
-                  onClick={() => send(u.id)}
-                  className="btn btn-outline shrink-0"
-                >
-                  {sent ? "Sent" : "Add"}
-                </button>
+                {link === "friends" ? (
+                  <span className="shrink-0 text-sm text-muted">Friends</span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={link === "sent"}
+                    onClick={() => send(u.id)}
+                    className="btn btn-outline shrink-0"
+                  >
+                    {link === "sent" ? "Sent" : link === "asked" ? "Accept" : "Add"}
+                  </button>
+                )}
               </li>
             );
           })}

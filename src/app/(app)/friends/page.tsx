@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { AddFriendSearch } from "@/components/AddFriendSearch";
+import { AddFriendSearch, type FriendLink } from "@/components/AddFriendSearch";
 import { FriendsLists, type FriendshipRow } from "@/components/FriendsLists";
 import { InviteLinkCard } from "@/components/InviteLinkCard";
 import { FriendsHub, LatestScores } from "@/components/FriendsHub";
@@ -38,6 +38,10 @@ export default async function FriendsPage() {
     const person = row.user_id === user.id ? row.recipient : row.requester;
     return { id: row.user_id === user.id ? row.friend_id : row.user_id, name: person?.display_name ?? "Friend", avatar: person?.avatar_url ?? null };
   });
+  const links = Object.fromEntries(rows.map((row): [string, FriendLink] => {
+    const mine = row.user_id === user.id;
+    return [mine ? row.friend_id : row.user_id, row.status === "accepted" ? "friends" : mine ? "sent" : "asked"];
+  }));
   let hub = buildFriendsHub(people, [], []);
   let insightsUnavailable = false;
   if (people.length) {
@@ -57,7 +61,7 @@ export default async function FriendsPage() {
       <h2 id="find-friends-title" className="mb-3 section-title">Add Friends</h2>
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
         <InviteLinkCard initialToken={(invite?.token as string | undefined) ?? null} origin={await requestOrigin()} />
-        <AddFriendSearch />
+        <AddFriendSearch links={links} />
       </div>
     </section>
   );

@@ -16,7 +16,7 @@ export type CommentRow = {
   author: { display_name: string | null; avatar_url: string | null } | null;
 };
 
-/** Words typed but not posted, so closing a sheet or leaving the page doesn't lose them. */
+/** Words typed but not posted, always as new as the field, so closing a sheet or leaving the page doesn't lose them. */
 const unsent = new Map<string, string>();
 
 type Action =
@@ -57,7 +57,8 @@ export function CommentsThread({
   const [error, setError] = useState<string | null>(null);
 
   function submit() {
-    const words = body.trim();
+    // Not from `body`: a second quick Enter gets here before it has cleared, and would post twice.
+    const words = unsent.get(targetId)?.trim();
     if (!words) return;
     unsent.delete(targetId);
     setBody("");
