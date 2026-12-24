@@ -13,7 +13,6 @@ export type ProfileLite = {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
-  email: string | null;
 };
 
 export type FriendshipRow = {
@@ -117,7 +116,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
             {incoming.map((row) => (
               <li key={row.id} className="list-row flex-wrap">
                 <Avatar url={row.requester?.avatar_url} name={row.requester?.display_name} size={44} />
-                <span className="min-w-20 flex-1 font-semibold wrap-anywhere">{row.requester?.display_name ?? row.requester?.email}</span>
+                <span className="min-w-20 flex-1 font-semibold wrap-anywhere">{row.requester?.display_name ?? "Someone"}</span>
                 <span className="ml-auto flex flex-wrap justify-end gap-1">
                   <button type="button" onClick={() => scheduleRemoval(row, "Request declined")} disabled={pending} className="btn btn-ghost px-2.5 text-muted">Decline</button>
                   <button type="button" onClick={() => accept(row)} disabled={pending} className="btn btn-primary">Accept</button>
@@ -137,7 +136,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
           <ul className="list-group [--row-inset:4.5rem]">
             {accepted.map((row) => {
               const person = other(row);
-              const name = person?.display_name ?? person?.email ?? "Friend";
+              const name = person?.display_name ?? "Friend";
               const personId = row.user_id === meId ? row.friend_id : row.user_id;
               const insight = insights[personId];
               const facts = [
@@ -183,7 +182,7 @@ export function FriendsLists({ rows, meId, insights = {} }: { rows: FriendshipRo
               <li key={row.id} className="list-row">
                 <Avatar url={row.recipient?.avatar_url} name={row.recipient?.display_name} size={44} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{row.recipient?.display_name ?? row.recipient?.email}</span>
+                  <span className="block truncate font-semibold">{row.recipient?.display_name ?? "Someone"}</span>
                   <span className="block text-sm text-muted">Waiting for an answer</span>
                 </span>
                 <button type="button" onClick={() => scheduleRemoval(row, "Request cancelled")} disabled={pending} className="btn btn-ghost -mr-2 shrink-0 px-3">Cancel</button>

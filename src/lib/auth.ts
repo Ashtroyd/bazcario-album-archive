@@ -29,7 +29,7 @@ export const getMyProfile = cache(async function getMyProfile(): Promise<Profile
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, display_name, avatar_url, visibility, hide_activity, share_listening, created_at")
     .eq("id", user.id)
     .single();
   return (data as Profile) ?? null;

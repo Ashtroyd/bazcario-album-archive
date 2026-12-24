@@ -54,14 +54,11 @@ export type FriendRequestItem = {
 /** How many recent rows to scan per source. Keeps every query bounded. */
 const SCAN_LIMIT = 50;
 
-async function myLastSeen(supabase: any, me: string): Promise<string | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("last_seen_notifications")
-    .eq("id", me)
-    .maybeSingle();
-  if (error) return null; // column may not exist yet (pre-migration)
-  return data?.last_seen_notifications ?? null;
+/** When you last opened your updates. */
+async function myLastSeen(supabase: any): Promise<string | null> {
+  const { data, error } = await supabase.rpc("my_last_seen_notifications");
+  if (error) console.error("Couldn't read when updates were last opened:", error.message);
+  return data ?? null;
 }
 
 /** Albums I created plus albums I've rated, and my score on each. */
@@ -200,7 +197,7 @@ export async function getUnreadCount(supabase: any, me: string): Promise<number>
     .eq("friend_id", me)
     .eq("status", "pending");
 
-  const lastSeen = await myLastSeen(supabase, me);
+  const lastSeen = await myLastSeen(supabase);
   if (!lastSeen) return reqCount ?? 0;
 
   const { relevant, myScores } = await myAlbumContext(supabase, me);
@@ -224,7 +221,7 @@ export async function getNotifications(
   supabase: any,
   me: string,
 ): Promise<{ requests: FriendRequestItem[]; sent: SentItem[]; pairings: PairingItem[]; items: NotifItem[] }> {
-  const lastSeen = await myLastSeen(supabase, me);
+  const lastSeen = await myLastSeen(supabase);
   const seenTs = lastSeen ? new Date(lastSeen).getTime() : 0;
 
   const { data: reqRows } = await supabase

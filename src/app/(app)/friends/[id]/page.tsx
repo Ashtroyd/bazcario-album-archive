@@ -45,11 +45,11 @@ export default async function FriendProfilePage({
 
   const { data: profileData } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, display_name, avatar_url")
     .eq("id", id)
     .maybeSingle();
   if (!profileData) notFound();
-  const profile = profileData as Profile;
+  const profile = profileData as Pick<Profile, "id" | "display_name" | "avatar_url">;
 
   const { data: friendship } = await supabase
     .from("friendships")

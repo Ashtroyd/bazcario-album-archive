@@ -50,7 +50,7 @@ export function AddFriendSearch() {
         <p className="mt-0.5 text-sm text-muted">They get a request to accept.</p>
       </div>
       <form role="search" onSubmit={doSearch}>
-        <SearchField aria-label="Search friends by name or email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" />
+        <SearchField aria-label="Search friends by name or full email" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or full email" />
         <button type="submit" disabled={pending || q.trim().length < 2} className="hidden">Search</button>
       </form>
 
@@ -67,7 +67,7 @@ export function AddFriendSearch() {
             return (
               <li key={u.id} className="list-row">
                 <Avatar url={u.avatar_url} name={u.display_name} size={40} />
-                <span className="min-w-0 flex-1 font-semibold text-ink wrap-anywhere">{u.display_name ?? u.email}</span>
+                <span className="min-w-0 flex-1 font-semibold text-ink wrap-anywhere">{u.display_name ?? "Someone"}</span>
                 <button
                   type="button"
                   disabled={sent}
