@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { matchTracks, sameAlbumName } from "./albumMatch";
+import { matchTracks as matchLists, sameAlbumName } from "./albumMatch";
+
+const matchTracks = (archive: string[], spotify: string[]) =>
+  matchLists(archive.map((name) => ({ name })), spotify.map((name) => ({ name })));
 
 const straight = (n: number) => Array.from({ length: n }, (_, i) => i);
 
@@ -84,4 +87,28 @@ test("two artists match however they are joined", () => {
   }
   assert.ok(!sameAlbumName({ title: "Together", artist: "Bea" }, album));
   assert.ok(sameAlbumName({ title: "Together", artist: "X" }, { name: "Together", artists: ["X"] }));
+});
+
+test("Version and Ver., Part and Pt. are the same words", () => {
+  assert.deepEqual(
+    matchTracks(["Oyster (2023 Version)", "Song, Part 2", "Tune (Instrumental)", "Rebel"], ["Oyster (2023 Ver.)", "Song, Pt. 2", "Tune (Inst.)", "REBEL (feat. Nia)"]),
+    straight(4),
+  );
+  assert.ok(sameAlbumName({ title: "Bliss (Korean Version)", artist: "Mira" }, { name: "BLISS (Korean Ver.)", artists: ["MIRA"] }));
+  assert.equal(matchTracks(["Oyster (2023 Version)", "Song"], ["Oyster (2024 Ver.)", "Song"]), null);
+  assert.equal(matchTracks(["Oyster", "Song"], ["Oyster (2023 Ver.)", "Song"]), null);
+});
+
+test("equal lengths settle a differently named track, but not a different recording", () => {
+  const list = (first: string, ms: number | null) => [{ name: first, durationMs: ms }, { name: "Two", durationMs: 200000 }, { name: "Three", durationMs: 210000 }];
+  assert.deepEqual(matchLists(list("Fearless Heart", 180000), list("두근두근", 180900)), straight(3));
+  assert.equal(matchLists(list("Fearless Heart", 180000), list("두근두근", 185000)), null);
+  assert.equal(matchLists(list("Fearless Heart", null), list("두근두근", 180000)), null);
+  for (const other of ["Fearless Heart (Inst.)", "Fearless Heart (Japanese Ver.)", "Fearless Heart (한국어 버전)", "Fearless Heart 2"]) {
+    assert.equal(matchLists(list("Fearless Heart", 180000), list(other, 180000)), null, other);
+  }
+  assert.equal(
+    matchLists([{ name: "A", durationMs: 1000 }, { name: "B", durationMs: 1000 }, { name: "C", durationMs: 1000 }], [{ name: "X", durationMs: 1000 }, { name: "Y", durationMs: 1000 }, { name: "C", durationMs: 1000 }]),
+    null,
+  );
 });

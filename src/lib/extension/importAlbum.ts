@@ -10,7 +10,7 @@ import { getSpotifyAlbum, SpotifyRateLimitError, type SpotifyAlbumDetails } from
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-type ArchiveTrack = { id: string; name: string; track_order: number };
+type ArchiveTrack = { id: string; name: string; track_order: number; duration_ms?: number | null };
 /** `pairs` holds, for each Spotify track in order, its archive track, or null for a bonus track. */
 type LinkedAlbum = { id: string; pairs: (ArchiveTrack | null)[] };
 
@@ -30,16 +30,19 @@ async function findExistingAlbum(
 
   const { data, error } = await admin
     .from("tracks")
-    .select("id, name, track_order, album_id")
+    .select("id, name, track_order, duration_ms, album_id")
     .in("album_id", named.map((album) => album.id));
   if (error) throw error;
   const tracks = (data ?? []) as (ArchiveTrack & { album_id: string })[];
-  const names = spotify.tracks.map((track) => track.name);
   const matches = named.flatMap((album) => {
     const own = inOrder(tracks.filter((track) => track.album_id === album.id));
-    const matched = matchTracks(own.map((track) => track.name), names);
+    const matched = matchTracks(own.map((track) => ({ name: track.name, durationMs: track.duration_ms })), spotify.tracks);
     return matched ? [{ id: album.id, pairs: matched.map((index) => (index === null ? null : own[index])) }] : [];
   });
+  if (matches.length === 0) {
+    // Public track names only: without them there's no telling why an album wasn't recognised.
+    console.warn("Spotify album not matched", spotify.id, JSON.stringify(spotify.tracks.map((track) => track.name)));
+  }
   if (matches.length < 2) return matches[0] ?? null;
 
   // The album was added more than once: use the copy this listener has scored, else the oldest.
