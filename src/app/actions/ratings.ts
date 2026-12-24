@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { TrackEntry } from "@/components/album/types";
 import type { ReplayValue } from "@/lib/types";
 
 const REPLAY = new Set(["Low", "Medium", "High", "Very High"]);
@@ -11,8 +12,11 @@ export type RatingMetaSaveState = {
   message: string;
 };
 
-/** `cleared`: there was no score left to add a note or replay value to. */
-export type TrackSaveResult = { ok: true } | { ok: false; error: string; cleared?: true };
+/**
+ * `removed`: what a clear really deleted, which may be newer than what the page showed.
+ * `cleared`: there was no score left to add a note or replay value to.
+ */
+export type TrackSaveResult = { ok: true; removed?: TrackEntry } | { ok: false; error: string; cleared?: true };
 
 /**
  * Saves the current user's rating, replay value and note for a single track. A field
@@ -32,6 +36,7 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
   if (!track_id) return { ok: false, error: "This track could not be saved." };
 
   const ratingRaw = formData.has("rating") ? String(formData.get("rating")).trim() : null;
+  let removed: TrackEntry | undefined;
   const details: { replay_value?: ReplayValue | null; notes?: string | null } = {};
   if (formData.has("replay_value")) {
     const replayRaw = String(formData.get("replay_value")).trim();
@@ -54,12 +59,15 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
       return { ok: false, cleared: true, error: "This score was cleared somewhere else. Score it again to add a note or replay value." };
     }
   } else if (ratingRaw === "") {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("track_ratings")
       .delete()
       .eq("track_id", track_id)
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .select("rating, replay_value, notes");
     if (error) return { ok: false, error: "Your change was not saved." };
+    const row = data[0];
+    if (row) removed = { rating: row.rating, replay: row.replay_value, notes: row.notes ?? "" };
   } else {
     const parsedRating = Number(ratingRaw);
     if (!Number.isFinite(parsedRating)) {
@@ -79,7 +87,7 @@ export async function saveTrackRating(formData: FormData): Promise<TrackSaveResu
     if (error) return { ok: false, error: "Your change was not saved." };
   }
   if (album_id) revalidatePath(`/album/${album_id}`);
-  return { ok: true };
+  return removed ? { ok: true, removed } : { ok: true };
 }
 
 /** Upsert album-level rating metadata (first listen, favorites, notes). */
