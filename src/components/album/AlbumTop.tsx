@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { albumScore } from "@/components/AlbumScore";
+import { artistHref } from "@/lib/artist-link";
 import { cn } from "@/lib/utils";
 
 /** Letters get narrower for long titles, and for titles with one very long word. */
@@ -9,12 +11,20 @@ function titleLength(title: string) {
 }
 
 export function AlbumTitle({ album }: { album: { title: string; artist: string; facts: string } }) {
+  const href = artistHref(album.artist);
   return (
     <div className="mt-5 w-full min-w-0 text-center md:mt-6" style={{ gridArea: "title" }}>
       <h1 data-length={titleLength(album.title)} className="sleeve-title leading-[1.15] font-bold tracking-[-0.012em] text-balance break-words text-ink">
         {album.title}
       </h1>
-      <p className="mt-0.5 text-lg font-medium text-balance break-words text-accent-ink md:text-xl">{album.artist}</p>
+      <p className="mt-0.5 text-lg font-medium text-balance break-words text-accent-ink md:text-xl">
+        {/* The tap area reaches past the words, so the lines around them stay put. */}
+        {href ? (
+          <Link href={href} className="relative inline-block max-w-full rounded-thumb after:absolute after:-inset-y-2.5 after:left-1/2 after:w-full after:min-w-11 after:-translate-x-1/2 hover:underline">
+            {album.artist}
+          </Link>
+        ) : album.artist}
+      </p>
       {album.facts ? <p className="mt-0.5 text-sm text-muted">{album.facts}</p> : null}
     </div>
   );

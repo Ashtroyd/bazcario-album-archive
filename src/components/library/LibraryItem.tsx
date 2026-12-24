@@ -30,12 +30,14 @@ function yourSide(a: LibraryAlbum): string {
   return isFinished(a) ? `You gave it ${albumScore(a.mine.score)}` : `You’ve scored ${scoredCount(a)} of ${a.tracks.length}`;
 }
 
-export function LibraryItem({ album, view, scope, showSplit, priority }: {
+export function LibraryItem({ album, view, scope, showSplit, priority, onArtistPage }: {
   album: LibraryAlbum;
   view: LibraryView;
   scope: LibraryScope;
   showSplit: boolean;
   priority: boolean;
+  /** Large view only: the year instead of the artist, and which friends have scored it. */
+  onArtistPage?: { scoredBy: string | null };
 }) {
   const { value, settled, note, plain } = verdict(album, scope, showSplit);
   const href = `/album/${album.id}`;
@@ -81,8 +83,8 @@ export function LibraryItem({ album, view, scope, showSplit, priority }: {
           <span title={album.title} className="album-name line-clamp-2 min-w-0 text-[1rem] leading-5 break-words sm:line-clamp-1 lg:text-sm">{album.title}</span>
           {unscored ? null : <ScoreStack score={value} settled={settled} className="-mt-px" />}
         </span>
-        <span className="flex items-baseline justify-between gap-2 text-muted">
-          <span className="min-w-0 truncate text-sm lg:text-xs">{album.artist}</span>
+        <span className={cn("flex items-baseline justify-between gap-2 text-muted", onArtistPage && "flex-wrap gap-y-0")}>
+          <span className="min-w-0 truncate text-sm lg:text-xs">{onArtistPage ? (album.year ?? "No year") : album.artist}</span>
           {/* The word for a finished score waits for a wider screen. */}
           {unscored ? null : <span className={cn("max-w-24 shrink-0 truncate text-xs tabular-nums", plain && "max-sm:sr-only")}>{note}</span>}
         </span>
@@ -91,6 +93,7 @@ export function LibraryItem({ album, view, scope, showSplit, priority }: {
         ) : unscored ? (
           <span className="mt-1 block truncate text-xs text-muted">{album.tracks.length ? `${note}, ${tracks(album)}` : "No tracks yet"}</span>
         ) : null}
+        {onArtistPage?.scoredBy ? <span className="mt-1 block text-xs break-words text-muted">{onArtistPage.scoredBy}</span> : null}
       </Link>
       {scope === "friends" || unscored ? null : <TrackBars album={album} className="pt-2" />}
     </div>

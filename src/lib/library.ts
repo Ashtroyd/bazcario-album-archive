@@ -27,6 +27,10 @@ export type LibraryStatus = "any" | "finished" | "started" | "unscored" | "frien
 export type LibraryView = "large" | "covers" | "list";
 export type LibraryQuery = { scope: LibraryScope; sort: LibrarySort; status: LibraryStatus; q: string; genre: string; year: string };
 
+/** The large covers, here and on an artist's page. */
+export const LARGE_GRID =
+  "grid grid-cols-2 gap-x-4 gap-y-[1.375rem] sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] lg:gap-x-[1.375rem] lg:gap-y-[1.875rem]";
+
 /** Cookie holding the chosen view, so the server draws the right one first time. */
 export const VIEW_COOKIE = "library-view";
 

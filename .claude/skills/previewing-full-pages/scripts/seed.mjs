@@ -18,8 +18,9 @@ add("public.friendships", "user_id,friend_id,status", [q(user(6)), q(user(0)), q
 
 albums.forEach(([title, artist, year, genre, , , palette, tracks], a) => {
   add("public.albums", "id,title,artist,release_year,genre,cover_image_url,cover_colors,created_by,created_at",
-    [q(album(a)), q(title), q(artist), year, q(genre), q(`${base}/storage/v1/object/public/covers/${a}.svg`), q(JSON.stringify(palette)), q(user(a % 6)), ago(200 - a * 9)]);
-  tracks.forEach((name, t) => add("public.tracks", "id,album_id,name,track_order,duration_ms", [q(track(a, t)), q(album(a)), q(name), t + 1, Math.round(130000 + rnd() * 210000)]));
+    [q(album(a)), q(title), q(artist), q(year), q(genre), q(`${base}/storage/v1/object/public/covers/${a}.svg`), q(JSON.stringify(palette)), q(user(a % 6)), ago(200 - a * 9)]);
+  // Albums added later take no random number, so everyone's scores stay as they were.
+  tracks.forEach((name, t) => add("public.tracks", "id,album_id,name,track_order,duration_ms", [q(track(a, t)), q(album(a)), q(name), t + 1, Math.round(130000 + (a < 14 ? rnd() : 0.5) * 210000)]));
 });
 
 // Who rated what. The first person has one album in progress, several done and
@@ -75,4 +76,20 @@ invite(4, 0, 13, "accept"); as(4, `select public.leave_rate_together(${pairing(1
 out.push(`update private.rate_together set created_at=${ago(3)}, accepted_at=${ago(2)}, ended_at=${ago(1)} where status in ('declined','left');`);
 out.push("select set_config('request.jwt.claims','',false);");
 out.push(`update public.profiles set last_seen_notifications=${ago(0.75)} where id=${q(user(0))};`);
+// The artist page: more by Mara Vance, one finished (with a 0), one started, plus songs and a follow.
+const scoreLater = (u, a, scores) => {
+  scores.forEach((score, t) => add("public.track_ratings", "track_id,user_id,rating,updated_at", [q(track(a, t)), q(user(u)), score, ago(80)]));
+  out.push(`update public.ratings set updated_at=${ago(80)} where user_id=${q(user(u))} and album_id=${q(album(a))};`);
+};
+scoreLater(0, 14, [8.5, 7.25, 9.4, 0, 6.8, 8, 9.4]);
+scoreLater(0, 15, [9.4, 6]);
+scoreLater(1, 14, [7, 7, 8, 5, 7, 7, 8]);
+scoreLater(2, 14, [6, 7]);
+[["Kestrel (Live at the Pier)", "Mara Vance", 9.15], ["Harbour Song (Night Mix)", "Mara Vance", 7]].forEach(([title, artist, score], i) => {
+  add("public.songs", "id,apple_track_id,title,artist", [q(id(6, i)), q(String(9000 + i)), q(title), q(artist)]);
+  add("public.song_ratings", "song_id,user_id,rating,updated_at", [q(id(6, i)), q(user(0)), score, ago(80)]);
+});
+add("public.followed_artists", "user_id,name,apple_artist_id,source", [q(user(0)), q("Mara Vance"), q("9001"), q("apple")]);
+[["Salt Letters (Deluxe)", "album", 40], ["Breakwater", "single", 5], ["Pilot Light", "ep", 200]].forEach(([title, type, days], i) =>
+  add("public.artist_releases", "apple_artist_id,apple_collection_id,artist_name,title,album_type,release_date", [q("9001"), q(String(9100 + i)), q("Mara Vance"), q(title), q(type), `current_date-${days}`]));
 console.log(out.join("\n"));

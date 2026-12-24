@@ -1,11 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { setArtistReview, unfollowArtist } from "@/app/actions/artists";
 import type { FollowSource } from "@/lib/types";
+import { artistHref } from "@/lib/artist-link";
 import { lostConnection } from "@/lib/lostConnection";
 
 export type FollowedArtistRow = { id: string; name: string; source: FollowSource };
+
+function ArtistName({ name }: { name: string }) {
+  const href = artistHref(name);
+  if (!href) return <span className="block wrap-anywhere">{name}</span>;
+  return <Link href={href} className="relative block rounded-thumb wrap-anywhere after:absolute after:inset-x-0 after:-inset-y-3 hover:underline">{name}</Link>;
+}
 
 export function FollowedArtistsList({ artists }: { artists: FollowedArtistRow[] }) {
   const [optimisticArtists, removeOptimistic] = useOptimistic(
@@ -47,7 +55,7 @@ export function FollowedArtistsList({ artists }: { artists: FollowedArtistRow[] 
           {optimisticArtists.map((a) => (
             <li key={a.id} className="list-row dense:py-1">
               <span className="min-w-0 flex-1">
-                <span className="block wrap-anywhere">{a.name}</span>
+                <ArtistName name={a.name} />
                 {a.source !== "apple" ? <span className="block text-xs text-muted">Releases checked on Spotify</span> : null}
               </span>
               {a.source === "spotify_kept" ? (

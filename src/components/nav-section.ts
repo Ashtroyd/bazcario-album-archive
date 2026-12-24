@@ -3,6 +3,7 @@ export type NavSection = "home" | "library" | "friends" | "activity";
 const PREFIXES: [string, NavSection][] = [
   ["/albums", "library"],
   ["/album/", "library"],
+  ["/artist", "library"],
   ["/songs", "library"],
   ["/queue", "library"],
   ["/diary", "library"],

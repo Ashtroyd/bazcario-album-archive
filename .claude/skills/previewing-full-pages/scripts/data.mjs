@@ -15,5 +15,8 @@ export const albums = [
   ["Dust Bowl Disco", "Loretta Pike & the Long Haul Travelling Revue Orchestra", 2017, "Country", "stripes", ["#e0a458", "#7b2d26", "#fff1d0"], { bg: "#7b2d26", accent: "#ffcf87", text: "#ffffff" }, ["Mile Marker", "Rhinestone Weather", "Dust Bowl Disco", "Diesel & Lace", "Waffle House, 3 A.M.", "Widow Maker", "The Ballad of a Truck Driver Who Loved a Lighthouse Keeper (Parts I–IV)", "Homebound"]],
   ["Afterparty Hymnal", "NOVA/CAINE", 2026, "Dance", "type", ["#0a0a0a", "#c6ff00", "#f5f5f5"], { bg: "#111111", accent: "#c6ff00", text: "#ffffff" }, ["Doors", "Coat Check", "HYMN 01", "Strobe Baptism", "Smoking Area", "HYMN 02", "Lost Phone", "Sunrise, Unfortunately"]],
   ["Small Rooms", "Asha Bell", 2016, "Jazz", "grid", ["#20302c", "#c98f4e", "#e9dcc3"], { bg: "#20302c", accent: "#e0ab6c", text: "#ffffff" }, ["Upstairs", "Small Rooms", "Brushes", "Asha's Blues", "Last Orders", "Side Door", "Smoke Break", "Encore for Nobody"]],
+  // More by an artist above, for the artist page. Add new albums at the end: other scripts use the numbers.
+  ["Salt Letters", "Mara Vance", 2021, "Art Pop", "rings", ["#16423c", "#e9c46a", "#f4f1de"], { bg: "#16423c", accent: "#e9c46a", text: "#ffffff" }, ["Dear Coast", "Envelope", "Salt Letters", "Skit: Postmark", "Second Class", "Return to Sender", "Yours, Mara"]],
+  ["Demos From the Lighthouse Keeper’s Spare Bedroom", "MARA VANCE", null, "Art Pop", "minimal", ["#3d405b", "#e07a5f", "#f2cc8f"], { bg: "#3d405b", accent: "#e07a5f", text: "#ffffff" }, ["Kestrel (Demo)", "Untitled 2", "Low Tide (Kitchen Take)", "Hum", "Lamp Room"]],
 ];
 export const people = ["Sam Rivers", "Priya Nair", "Theo Lindqvist", "Jo Okonkwo", "Marcus Webb", "Elena Duarte", "Kit"];
