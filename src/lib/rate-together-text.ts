@@ -49,7 +49,7 @@ export function failureText(action: PairAction | "invite", reason: RateTogetherR
     case "they_invited_you":
       return null;
     case "changed":
-      return action === "accept" || action === "decline" ? "This invite was cancelled." : null;
+      return action === "accept" || action === "decline" || action === "cancel" ? "This invite has ended." : null;
     case "other":
       return `${NOT_DONE[action]} Check your connection and try again.`;
   }
@@ -59,9 +59,9 @@ export const declineQuestion = (name: string) =>
   `Decline ${name}’s invite? They can’t invite you to this album again, but you can invite them.`;
 
 /** Says what leaving shows each person before they confirm. */
-export function leaveQuestion(pairing: Pick<Pairing, "status" | "iFinished" | "friendFinished">, name: string): string {
+export function leaveQuestion(pairing: Pick<Pairing, "iFinished" | "friendFinished">, name: string): string {
   const what =
-    pairing.status === "private" || (!pairing.iFinished && !pairing.friendFinished)
+    !pairing.iFinished && !pairing.friendFinished
       ? "You’ll each need to score every track to see the other’s scores."
       : pairing.iFinished
         ? `You’ll see ${name}’s scores now. ${name} will see yours after scoring every track.`
@@ -84,9 +84,7 @@ export function updateText(pairing: Pairing): { before: string; after: string; s
         ? row(`You invited ${name} to rate`, "together", "Waiting for an answer")
         : row(`${name} invited you to rate`, "together", null);
     case "declined":
-      return invitedByMe
-        ? row(`${name} declined your invite to rate`, "together", null)
-        : row(`You declined ${name}’s invite to rate`, "together", "You can still invite them");
+      return row(`${name} declined your invite to rate`, "together", null);
     case "revealed":
       return row("Scores revealed for", "", `You and ${name} have both finished`, compare);
     case "left": {
@@ -128,9 +126,11 @@ export function pairRow(pairing: Pairing): { line: string; status: string | null
       : { line: `${name} invited you to rate this together`, status: null, actions: ["decline", "accept"] };
   }
   if (status === "left") return { line: name, status: hiddenText(pairing), actions: [] };
+  // Nothing to gain by leaving while they're Private, and it may have ended already.
+  if (status === "private") return { line: `Rating with ${name}`, status: "Private", actions: [] };
   return {
     line: `Rating with ${name}`,
-    status: status === "private" ? "Private" : friendFinished ? "Finished" : iFinished ? "You’ve finished. They’re still scoring." : "Still scoring",
+    status: friendFinished ? `${name} has finished` : iFinished ? `You’ve finished. ${name} is still scoring.` : `${name} is still scoring`,
     actions: ["leave"],
   };
 }
@@ -140,7 +140,10 @@ export function waitingText(pairings: Pairing[]): string | null {
   const active = pairings.filter((p) => p.status === "scoring");
   if (active.length === 0) return null;
   const names = active.filter((p) => p.iFinished && !p.friendFinished).map((p) => p.friend.name);
-  return `Hidden until you both finish.${names.length ? ` ${listNames(names)} ${names.length > 1 ? "are" : "is"} still scoring.` : ""}`;
+  if (names.length === 0) return "Scores stay hidden until you both finish.";
+  return names.length > 1
+    ? `${listNames(names)} are still scoring. You’ll see each other’s scores once you’ve both finished.`
+    : `${names[0]} is still scoring. You’ll see each other’s scores when you’ve both finished.`;
 }
 
 /** Second line for a friend in the invite sheet who can't be chosen. */

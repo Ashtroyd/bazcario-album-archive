@@ -139,12 +139,12 @@ export default async function ComparePage({
   if (hidden) {
     return (
       <Sleeve colors={a.cover_colors as CoverColors | null} back={`/album/${id}`} title={a.title} className="space-y-7">
-        <CompareHeading cover={a.cover_image_url} title={a.title} album="Your scores" detail={`next to ${friendName}’s`} />
+        <CompareHeading cover={a.cover_image_url} title={a.title} album={`You and ${friendName}`} />
         <section className="card flex flex-col items-center gap-1 py-10 text-center">
           <h2>{hidden.title}</h2>
           <p className="text-sm text-balance wrap-anywhere text-muted">{hidden.body}</p>
           <Link href={`/album/${id}`} className={`btn mt-4 ${hidden.keepScoring ? "btn-primary" : "btn-outline"}`}>
-            {hidden.keepScoring ? "Keep Scoring" : "View Album"}
+            {hidden.keepScoring ? (myTR.size > 0 ? "Keep Scoring" : "Start Scoring") : "View Album"}
           </Link>
         </section>
       </Sleeve>

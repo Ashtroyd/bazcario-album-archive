@@ -68,8 +68,8 @@ export default async function GroupComparePage({
   const candidates = raters
     .filter((r) => r.user_id !== me)
     .sort((a, b) => (a.profiles?.display_name ?? "").localeCompare(b.profiles?.display_name ?? ""));
-  // Not among the candidates: the database leaves them out until their scores can be seen.
-  const hiddenFriends = pairings.filter((p) => p.hidden);
+  // Not among the candidates: the database leaves them out until their scores can be seen, or while they're Private.
+  const hiddenFriends = pairings.filter((p) => hiddenText(p));
   const hiddenLines = hiddenFriends.map((p) => <p key={p.id} className="text-sm wrap-anywhere text-muted">{p.friend.name}: {hiddenText(p)}</p>);
   const candidateIds = candidates.map((c) => c.user_id);
   const selected = parseGroupParam(withParam, candidateIds) ?? candidateIds.slice(0, GROUP_MAX_FRIENDS);

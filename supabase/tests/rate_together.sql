@@ -316,12 +316,12 @@ begin
   perform pg_temp.act_as(ann);
   perform pg_temp.is(pg_temp.reads(bob, album[4]) || pg_temp.view(p, 'status'), '3 1 1 1 1 1revealed', 'No longer Private');
 
-  -- Both finished: can't start, at the invite or at the acceptance.
+  -- Both finished: the invite goes, and another can't be sent.
   perform pg_temp.act_as(cat);
   p := public.invite_to_rate_together(album[4], ann);
   perform pg_temp.score(t[11], cat); perform pg_temp.score(t[12], cat);
   perform pg_temp.act_as(ann);
-  perform pg_temp.refused(format('select public.accept_rate_together(%L)', p), 'both_finished');
+  perform pg_temp.refused(format('select public.accept_rate_together(%L)', p), 'no_invite');
   perform pg_temp.is(pg_temp.reads(cat, album[4]), '3 1 1 1 1 0', 'Refused acceptance hides nothing');
   perform pg_temp.act_as(bob);
   perform pg_temp.refused(format('select public.invite_to_rate_together(%L, %L)', album[4], cat), 'both_finished');
@@ -379,6 +379,191 @@ begin
   perform pg_temp.is(all_after, all_before, 'Track scores');
   execute ratings_now into all_after;
   perform pg_temp.is(all_after, before_news, 'Album ratings');
+end;
+$$;
+
+-- Helpers for the checks below: new people who are all friends, an album with
+-- this many tracks, and scoring its first few.
+create function pg_temp.friends(people uuid[]) returns void language sql as $$
+  insert into auth.users (id, email) select u, u || '@example.test' from unnest(people) u;
+  insert into public.friendships (user_id, friend_id, status) select a, b, 'accepted' from unnest(people) a, unnest(people) b where a < b;
+$$;
+create function pg_temp.album(adder uuid, track_count int) returns uuid language plpgsql as $$
+declare made uuid;
+begin
+  insert into public.albums (title, artist, created_by) values ('Album', 'Nobody', adder) returning id into made;
+  insert into public.tracks (album_id, name, track_order) select made, 'Track ' || n, n from generate_series(1, track_count) n;
+  return made;
+end;
+$$;
+create function pg_temp.score_first(person uuid, album uuid, how_many int) returns void language plpgsql as $$
+declare track uuid;
+begin
+  for track in select id from public.tracks where album_id = album and track_order <= how_many loop
+    perform pg_temp.score(track, person);
+  end loop;
+end;
+$$;
+
+-- Comments on a rating stay hidden when the rating is moved, deleted and put
+-- back, given another id, or goes with its album.
+do $$
+declare
+  dee uuid := gen_random_uuid(); eve uuid := gen_random_uuid(); fay uuid := gen_random_uuid();
+  album uuid; elsewhere uuid; third uuid; dees uuid; fays uuid; p uuid;
+  seen constant text := 'select count(*)::int from public.comments where user_id = %L and target_type = ''rating''';
+  n int;
+begin
+  perform pg_temp.friends(array[dee, eve, fay]);
+  album := pg_temp.album(dee, 2); elsewhere := pg_temp.album(dee, 1); third := pg_temp.album(dee, 1);
+  insert into public.ratings (album_id, user_id) values (album, dee) returning id into dees;
+  insert into public.ratings (album_id, user_id) values (album, fay) returning id into fays;
+  perform pg_temp.score_first(eve, album, 1);
+  perform pg_temp.act_as(eve);
+  insert into public.comments (target_type, target_id, user_id, body) values ('rating', dees, eve, 'secret'), ('rating', fays, eve, 'secret');
+  perform pg_temp.act_as(dee);
+  execute format(seen, eve) into n; perform pg_temp.is(n, 2, 'Comments before pairing');
+  p := public.invite_to_rate_together(album, eve);
+  perform pg_temp.act_as(eve); perform public.accept_rate_together(p);
+  perform pg_temp.act_as(dee);
+  execute format(seen, eve) into n; perform pg_temp.is(n, 0, 'Comments while hidden');
+
+  update public.ratings set album_id = elsewhere where id = dees;
+  execute format(seen, eve) into n; perform pg_temp.is(n, 0, 'Comment after moving the rating');
+  update public.ratings set album_id = album where id = dees;
+  delete from public.ratings where id = dees;
+  insert into public.ratings (id, album_id, user_id) values (dees, elsewhere, dee);
+  execute format(seen, eve) into n; perform pg_temp.is(n, 0, 'Comment after deleting the rating and putting it back');
+  perform pg_temp.act_as(fay);
+  update public.ratings set album_id = elsewhere where id = fays;
+  execute format(seen, eve) into n; perform pg_temp.is(n, 2, 'A third friend still reads them');
+  perform pg_temp.act_as(dee);
+  execute format(seen, eve) into n; perform pg_temp.is(n, 0, 'Comment after a third friend moved theirs');
+
+  -- A new id, with the old one given to another rating.
+  reset role;
+  delete from private.rate_together_removed where viewer_id = dee and target_id = dees;
+  update public.ratings set album_id = album where id = dees;
+  perform pg_temp.act_as(dee);
+  update public.ratings set id = gen_random_uuid() where id = dees;
+  insert into public.ratings (id, album_id, user_id) values (dees, third, dee);
+  execute format(seen, eve) into n; perform pg_temp.is(n, 0, 'Comment after changing the rating''s id');
+
+  -- Dee added the album, so dee can delete it, and the rating with it.
+  reset role;
+  delete from private.rate_together_removed where viewer_id = dee and target_id = dees;
+  delete from public.ratings where user_id = dee;
+  insert into public.ratings (id, album_id, user_id) values (dees, album, dee);
+  perform pg_temp.act_as(dee);
+  delete from public.albums where id = album;
+  insert into public.ratings (id, album_id, user_id) values (dees, third, dee);
+  execute format(seen, eve) into n; perform pg_temp.is(n, 0, 'Comment after deleting the album');
+  reset role;
+
+  -- Deleting either account midway still works, with a rating on the album.
+  foreach p in array array[dee, eve] loop
+    album := pg_temp.album(fay, 2);
+    insert into public.ratings (album_id, user_id) values (album, p), (album, fay);
+    perform pg_temp.act_as(fay); elsewhere := public.invite_to_rate_together(album, p);
+    perform pg_temp.act_as(p); perform public.accept_rate_together(elsewhere);
+    reset role;
+    delete from auth.users where id = p;
+    if exists (select 1 from public.profiles where id = p) or exists (select 1 from private.rate_together_removed where p in (viewer_id, owner_id)) then
+      raise exception 'Something outlived a deleted account';
+    end if;
+  end loop;
+  perform pg_temp.is((select count(*)::int from public.ratings where user_id = fay), 3, 'The other person''s ratings');
+end;
+$$;
+
+-- Leaving, too, says nothing about whether a Private friend had finished.
+do $$
+declare
+  dee uuid := gen_random_uuid(); eve uuid := gen_random_uuid();
+  finished uuid; unfinished uuid; p uuid; p2 uuid;
+  shown constant text := 'select (to_jsonb(m) - ''id'' - ''album_id'' - ''changed_at'')::text from public.my_rate_together(%L) m';
+  one text; two text; before text; after text;
+begin
+  perform pg_temp.friends(array[dee, eve]);
+  finished := pg_temp.album(dee, 2); unfinished := pg_temp.album(dee, 2);
+  perform pg_temp.act_as(dee);
+  p := public.invite_to_rate_together(finished, eve); p2 := public.invite_to_rate_together(unfinished, eve);
+  perform pg_temp.act_as(eve);
+  perform public.accept_rate_together(p); perform public.accept_rate_together(p2);
+  perform pg_temp.score_first(eve, finished, 2);
+  reset role; update public.profiles set visibility = 'private' where id = eve;
+  perform pg_temp.act_as(dee);
+  -- Dee has finished both, so the first is revealed and the second still scoring.
+  perform pg_temp.score_first(dee, finished, 2); perform pg_temp.score_first(dee, unfinished, 2);
+  select to_jsonb(m)::text into before from public.my_rate_together(unfinished) m;
+  perform public.leave_rate_together(p); perform public.leave_rate_together(p2);
+  select to_jsonb(m)::text into after from public.my_rate_together(unfinished) m;
+  perform pg_temp.is(after, before, 'Leaving a Private friend changed the row');
+  execute format(shown, finished) into one; execute format(shown, unfinished) into two;
+  perform pg_temp.is(one, two, 'Leaving shows whether a Private friend had finished');
+  perform pg_temp.is(pg_temp.view(p2, 'status') || coalesce(pg_temp.view(p2, 'left_by'), '') || coalesce(pg_temp.view(p2, 'hidden'), ''), 'private', 'Left, with a Private friend');
+  reset role; update public.profiles set visibility = 'friends' where id = eve;
+  perform pg_temp.act_as(dee);
+  perform pg_temp.is(pg_temp.view(p, 'status') || pg_temp.view(p2, 'status') || pg_temp.view(p2, 'left_by'), 'revealedleftme', 'No longer Private');
+  reset role;
+end;
+$$;
+
+-- A waiting invite goes when both have finished.
+do $$
+declare
+  dee uuid := gen_random_uuid(); eve uuid := gen_random_uuid();
+  album uuid; p uuid; before text;
+begin
+  perform pg_temp.friends(array[dee, eve]);
+  album := pg_temp.album(dee, 2);
+  perform pg_temp.act_as(dee);
+  p := public.invite_to_rate_together(album, eve);
+  perform pg_temp.score_first(dee, album, 2);
+  perform pg_temp.is(pg_temp.view(p, 'status'), 'pending', 'Invite with one finished');
+  perform pg_temp.act_as(eve);
+  perform pg_temp.score_first(eve, album, 1);
+  perform pg_temp.is(pg_temp.view(p, 'status'), 'pending', 'Invite with one track to go');
+  perform pg_temp.score_first(eve, album, 2);
+  perform pg_temp.is(pg_temp.view(p, 'status'), null, 'Friend''s invite after both finished');
+  perform pg_temp.refused(format('select public.accept_rate_together(%L)', p), 'no_invite');
+  perform pg_temp.act_as(dee);
+  perform pg_temp.is(pg_temp.view(p, 'status'), null, 'Inviter''s invite after both finished');
+  perform pg_temp.is(pg_temp.reads(eve, album), '2 1 0 0 0 0', 'Nothing hidden');
+  perform pg_temp.refused(format('select public.invite_to_rate_together(%L, %L)', album, eve), 'both_finished');
+  reset role;
+  perform pg_temp.is((select count(*)::int from private.rate_together_log where inviter_id = dee), 1, 'It still counts towards the daily limit');
+
+  -- Removing the last unscored track does the same.
+  album := pg_temp.album(dee, 2);
+  perform pg_temp.act_as(dee);
+  p := public.invite_to_rate_together(album, eve);
+  perform pg_temp.score_first(dee, album, 1);
+  perform pg_temp.act_as(eve); perform pg_temp.score_first(eve, album, 1);
+  perform pg_temp.is(pg_temp.view(p, 'status'), 'pending', 'Invite before the track goes');
+  perform pg_temp.act_as(dee);
+  delete from public.tracks where album_id = album and track_order = 2;
+  perform pg_temp.is(pg_temp.view(p, 'status'), null, 'Invite after the track goes');
+
+  -- Not while one is Private: the invite vanishing would say they had finished.
+  reset role;
+  album := pg_temp.album(dee, 1);
+  perform pg_temp.act_as(dee);
+  p := public.invite_to_rate_together(album, eve);
+  reset role; update public.profiles set visibility = 'private' where id = eve;
+  perform pg_temp.act_as(dee);
+  perform pg_temp.score_first(dee, album, 1);
+  select to_jsonb(m)::text into before from public.my_rate_together(album) m;
+  perform pg_temp.act_as(eve); perform pg_temp.score_first(eve, album, 1);
+  perform pg_temp.act_as(dee); perform pg_temp.score_first(dee, album, 1);
+  perform pg_temp.is((select to_jsonb(m)::text from public.my_rate_together(album) m), before, 'The invite shows that a Private friend finished');
+  -- Accepting still refuses, and the next save clears it away.
+  reset role; update public.profiles set visibility = 'friends' where id = eve;
+  perform pg_temp.act_as(eve);
+  perform pg_temp.refused(format('select public.accept_rate_together(%L)', p), 'both_finished');
+  perform pg_temp.score_first(eve, album, 1);
+  perform pg_temp.is(pg_temp.view(p, 'status'), null, 'Invite once no longer Private');
+  reset role;
 end;
 $$;
 rollback;

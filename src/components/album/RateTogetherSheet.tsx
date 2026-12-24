@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { inviteToRateTogether, loadInviteFriends } from "@/app/actions/rate-together";
 import { Avatar } from "@/components/Avatar";
 import { IconLock, IconUsers, IconX } from "@/components/icons";
-import { PAIR_ACTIONS } from "@/components/PairActions";
-import type { InviteFriend } from "@/lib/rate-together";
+import { compareLink, PAIR_ACTIONS, PairProblem } from "@/components/PairActions";
+import type { InviteFriend, RateTogetherReason } from "@/lib/rate-together";
 import { failureText, INVITE_STATE, PAIR_DONE, SEEN, TERMS } from "@/lib/rate-together-text";
 import { useBackToClose } from "./useBackToClose";
 import { usePullToClose } from "./useSheetTouch";
@@ -36,7 +36,7 @@ export function RateTogetherSheet({ open, album, onClose, onToast, returnFocus }
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState<"inviting" | "changing" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; compare: string | null } | null>(null);
   const [said, setSaid] = useState("");
 
   const load = useCallback(() => {
@@ -93,8 +93,9 @@ export function RateTogetherSheet({ open, album, onClose, onToast, returnFocus }
   const seen = could.length > 0 && could.every((f) => f.alreadyScored) ? <p className="mb-3 text-sm text-body">{SEEN}</p> : null;
 
   /** In the sheet, or in the page's message if it has been closed meanwhile. */
-  function problem(text: string | null) {
-    if (isOpen.current) setError(text);
+  function problem(action: "invite" | "accept" | "cancel", reason: RateTogetherReason, friend: InviteFriend) {
+    const text = failureText(action, reason, friend.name);
+    if (isOpen.current) setError(text ? { text, compare: compareLink(reason, album.id, friend.id) } : null);
     else if (text) onToast(text);
   }
 
@@ -110,7 +111,7 @@ export function RateTogetherSheet({ open, album, onClose, onToast, returnFocus }
       onClose();
       onToast(`Invited ${chosen.name}`);
     } else {
-      problem(failureText("invite", result.reason, chosen.name));
+      problem("invite", result.reason, chosen);
       // Something has changed since the list loaded.
       if (result.reason !== "other" && result.reason !== "limit") await load();
     }
@@ -124,7 +125,7 @@ export function RateTogetherSheet({ open, album, onClose, onToast, returnFocus }
     setSaid("");
     const result = await PAIR_ACTIONS[action](pairingId).catch(offline);
     if (result.ok) setSaid(PAIR_DONE[action]);
-    else problem(failureText(action, result.reason, friend.name));
+    else problem(action, result.reason, friend);
     if (result.ok || result.reason !== "other") {
       changed.current = friend.id;
       await load();
@@ -132,7 +133,7 @@ export function RateTogetherSheet({ open, album, onClose, onToast, returnFocus }
     setBusy(null);
   }
 
-  const notice = error ? <p role="alert" className="notice mb-3" data-tone="bad">{error}</p> : null;
+  const notice = error ? <PairProblem failure={error} className="mb-3" /> : null;
 
   function action(friend: InviteFriend): ReactNode {
     const { state } = friend;

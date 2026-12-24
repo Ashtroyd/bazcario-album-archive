@@ -22,13 +22,13 @@ export type RatingRow = {
 };
 
 /** Centred cover and title at the top of a comparison. */
-export function CompareHeading({ cover, title, album, detail }: { cover: string | null; title: string; album: string; detail: string }) {
+export function CompareHeading({ cover, title, album, detail }: { cover: string | null; title: string; album: string; detail?: string }) {
   return (
     <div className="text-center">
       <CoverImage url={cover} alt="" sizes="128px" priority className="mx-auto size-32 rounded-cover shadow-[0_12px_32px_rgb(0_0_0/0.28)]" />
       <h1 className="page-title mt-4">{title}</h1>
       <p className="mt-1! text-base text-balance break-words text-muted">
-        <span className="font-semibold text-ink">{album}</span>, {detail}
+        <span className="font-semibold text-ink">{album}</span>{detail ? `, ${detail}` : null}
       </p>
     </div>
   );

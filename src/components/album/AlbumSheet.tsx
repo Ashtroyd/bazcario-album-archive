@@ -167,7 +167,8 @@ export function AlbumSheet({
   const counted = finishedFriends.length ? finishedFriends : friends;
   const friendAverage = averageScore(counted.map((f) => f.overall));
   const friendsLabel = counted.length === 1 ? counted[0].name : `${counted.length} friends`;
-  const story = complete && allRevealed ? albumStory(tracks.map((t, i) => ({ id: t.id, name: t.name, score: scores[i] })), friends) : "";
+  const storyWith = (who: AlbumFriend[]) => (complete && allRevealed ? albumStory(tracks.map((t, i) => ({ id: t.id, name: t.name, score: scores[i] })), who) : "");
+  const story = storyWith(friends);
   const top = complete && tracks.length > 1 ? Math.max(...scores.map((s) => s ?? 0)) : null;
   const resume = tracks[resumeIndex(scores)];
   const showFriends = allRevealed || showAnyway;
@@ -309,12 +310,14 @@ export function AlbumSheet({
             <FinishedCard
               ref={finish}
               albumId={album.id}
+              viewer={viewer}
               overall={overall}
               friends={allRevealed ? friendAverage : null}
               friendsLabel={friendsLabel}
               revealed={unveiled}
               waiting={waitingText(pairings)}
-              story={story}
+              // Under two people's scores, only about those two.
+              story={unveiled.length > 0 ? storyWith(unveiled) : story}
             />
           ) : null}
           <p role="status" className="sr-only">

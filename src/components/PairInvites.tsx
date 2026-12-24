@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { CoverImage } from "@/components/CoverImage";
 import { NewDot } from "@/components/NewDot";
-import { PAIR_NAME, PairActions, usePairActions } from "@/components/PairActions";
+import { PAIR_NAME, PairActions, PairProblem, usePairActions } from "@/components/PairActions";
 import type { PairingItem } from "@/lib/rate-together";
 import { SEEN, TERMS, updateText } from "@/lib/rate-together-text";
 
@@ -12,11 +12,12 @@ const updates = () => document.getElementById("updates");
 
 /** Invites to rate an album together that need your answer. Render it even when empty: it says what an answer did. */
 export function PairInvites({ items }: { items: (PairingItem & { ago: string })[] }) {
-  const { busy, error, said, run } = usePairActions(items, updates);
+  const { busy, rowError, error, said, run } = usePairActions(items, updates);
 
   return (
-    <div className={items.length === 0 ? "mb-0!" : undefined}>
+    <div className={items.length === 0 && !error ? "mb-0!" : undefined}>
       <p role="status" className="sr-only">{said}</p>
+      {error ? <PairProblem failure={error} className={items.length > 0 ? "mb-3" : ""} /> : null}
       {items.length > 0 ? (
         <section>
           <h2 className="mb-3 section-title">Invites to Rate Together</h2>
@@ -40,7 +41,7 @@ export function PairInvites({ items }: { items: (PairingItem & { ago: string })[
                   </Link>
                   <p className="mt-2 max-w-prose text-sm text-body">{TERMS}{item.alreadyScored ? ` ${SEEN}` : ""}</p>
                   <div className="mt-2 flex"><PairActions pairing={item} actions={["decline", "accept"]} busy={busy} run={run} /></div>
-                  {error?.id === item.id ? <p role="alert" className="notice mt-2" data-tone="bad">{error.text}</p> : null}
+                  {rowError?.id === item.id ? <PairProblem failure={rowError} className="mt-2" /> : null}
                 </li>
               );
             })}

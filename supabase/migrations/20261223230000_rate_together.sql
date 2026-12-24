@@ -17,7 +17,8 @@ create table if not exists private.rate_together (
   inviter_id  uuid not null references public.profiles(id) on delete cascade,
   invitee_id  uuid not null references public.profiles(id) on delete cascade,
   album_id    uuid not null references public.albums(id) on delete cascade,
-  -- A cancelled invite is deleted. Everything except "pending" is kept for good.
+  -- A cancelled invite is deleted, and so is one still waiting when both have
+  -- finished. Everything except "pending" is kept for good.
   status      text not null default 'pending' check (status in ('pending', 'declined', 'scoring', 'revealed', 'left')),
   created_at  timestamptz not null default clock_timestamp(),
   accepted_at timestamptz,
@@ -51,7 +52,7 @@ create index if not exists rate_together_hidden_viewer_idx on private.rate_toget
 create index if not exists rate_together_hidden_owner_idx on private.rate_together_hidden(owner_id);
 create index if not exists rate_together_hidden_album_idx on private.rate_together_hidden(album_id);
 
--- Comments outlive the track or album they were on. This keeps hidden ones hidden.
+-- Comments outlive the track, album or rating they were on. This keeps hidden ones hidden.
 create table if not exists private.rate_together_removed (
   viewer_id uuid not null references public.profiles(id) on delete cascade,
   owner_id  uuid not null references public.profiles(id) on delete cascade,
@@ -152,7 +153,8 @@ revoke all on function private.has_finished(uuid, uuid) from public;
 
 -- Brings one pairing up to date after something changed. It locks the pairing
 -- first and only then looks at the scores, so of two people saving their last
--- score at once, the second to get the lock sees both.
+-- score at once, the second to get the lock sees both. An invite still waiting
+-- when both have finished could never be accepted, so it goes, as if cancelled.
 create or replace function private.settle_rate_together(pairing uuid, actor uuid)
 returns void
 language plpgsql security definer set search_path = ''
@@ -163,13 +165,20 @@ declare
   invitee_done boolean;
 begin
   select * into r from private.rate_together p where p.id = pairing for update;
-  if not found or r.status not in ('scoring', 'left') then
+  if not found or r.status not in ('pending', 'scoring', 'left') then
     return;
   end if;
   inviter_done := private.has_finished(r.inviter_id, r.album_id);
   invitee_done := private.has_finished(r.invitee_id, r.album_id);
 
-  if r.status = 'left' then
+  if r.status = 'pending' then
+    -- It stays while either is Private: vanishing would say that they had finished.
+    if inviter_done and invitee_done and not exists (
+      select 1 from public.profiles p where p.id in (r.inviter_id, r.invitee_id) and p.visibility = 'private'
+    ) then
+      delete from private.rate_together p where p.id = r.id;
+    end if;
+  elsif r.status = 'left' then
     delete from private.rate_together_hidden h
       where h.pairing_id = r.id
         and ((h.viewer_id = r.inviter_id and inviter_done) or (h.viewer_id = r.invitee_id and invitee_done));
@@ -254,7 +263,11 @@ begin
     insert into private.rate_together_removed (viewer_id, owner_id, target_id)
       select h.viewer_id, h.owner_id, x.id
         from private.rate_together_hidden h
-        cross join (select old.id union all select t.id from public.tracks t where t.album_id = old.id) x
+        cross join (
+          select old.id
+          union all select t.id from public.tracks t where t.album_id = old.id
+          union all select a.id from public.ratings a where a.album_id = old.id
+        ) x
         where h.album_id = old.id
       on conflict do nothing;
   end if;
@@ -270,6 +283,35 @@ drop trigger if exists albums_rate_together_before_removal on public.albums;
 create trigger albums_rate_together_before_removal
   before delete on public.albums
   for each row execute function private.rate_together_before_removal();
+
+-- The same for comments on a rating, which are found by the album it is on now.
+-- Its owner may move it, delete it and put it back, or change its id. A deleted
+-- account takes its ratings along, so only people who still exist are written.
+create or replace function private.rate_together_rating_gone()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into private.rate_together_removed (viewer_id, owner_id, target_id)
+    select h.viewer_id, h.owner_id, old.id
+      from private.rate_together_hidden h
+      join public.profiles v on v.id = h.viewer_id
+      join public.profiles o on o.id = h.owner_id
+      where h.album_id = old.album_id
+    on conflict do nothing;
+  return null;
+end;
+$$;
+revoke all on function private.rate_together_rating_gone() from public;
+drop trigger if exists ratings_rate_together_deleted on public.ratings;
+create trigger ratings_rate_together_deleted
+  after delete on public.ratings
+  for each row execute function private.rate_together_rating_gone();
+drop trigger if exists ratings_rate_together_moved on public.ratings;
+create trigger ratings_rate_together_moved
+  after update on public.ratings
+  for each row when (old.album_id is distinct from new.album_id or old.id is distinct from new.id)
+  execute function private.rate_together_rating_gone();
 
 -- Hiding goes by album, so a track stays on the album it was added to. Nothing in
 -- the app moves one. Refused whether or not anyone is paired, to give nothing away.
@@ -357,9 +399,10 @@ returns table (
   other_avatar   text,
   is_friend      boolean,
   i_invited      boolean,
-  -- "private" replaces the status when the other person has gone Private.
+  -- "private" replaces the status of an accepted pairing, ended or not, while the
+  -- other person is Private.
   status         text,
-  -- "me", "them" or null, for a pairing that was left.
+  -- "me", "them" or null, for a pairing that was left. Null while "private".
   left_by        text,
   other_private  boolean,
   -- Only while scoring.
@@ -395,7 +438,9 @@ as $$
   ), seen as (
     select m.*, p.display_name, p.avatar_url, f.friends,
       p.visibility = 'private' as closed,
-      p.visibility = 'private' and (m.status in ('scoring', 'revealed') or (m.status = 'left' and m.ended_by is distinct from m.me)) as masked,
+      -- However it ended, and also when the caller left: being told "left" or
+      -- "revealed" would say whether the Private person had finished.
+      p.visibility = 'private' and m.status in ('scoring', 'revealed', 'left') as masked,
       m.status = 'scoring' and private.has_finished(m.other, m.album_id) as other_done,
       private.has_finished(m.me, m.album_id) as my_done,
       case when m.asked then m.invitee_finished_at else m.inviter_finished_at end as other_done_at

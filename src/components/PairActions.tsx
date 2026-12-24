@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { acceptRateTogether, cancelRateTogether, declineRateTogether, leaveRateTogether } from "@/app/actions/rate-together";
-import type { Pairing, PairingStatus } from "@/lib/rate-together";
+import type { Pairing, PairingStatus, RateTogetherReason } from "@/lib/rate-together";
 import { declineQuestion, failureText, leaveQuestion, PAIR_DONE, type PairAction } from "@/lib/rate-together-text";
 
 export const PAIR_ACTIONS = { accept: acceptRateTogether, decline: declineRateTogether, cancel: cancelRateTogether, leave: leaveRateTogether };
@@ -11,6 +12,27 @@ export const PAIR_ACTIONS = { accept: acceptRateTogether, decline: declineRateTo
 export const PAIR_NAME = { "data-pair-name": "", tabIndex: -1 };
 const nameIn = (id: string) => document.querySelector<HTMLElement>(`[data-pair="${id}"] [data-pair-name]`);
 
+export type PairFailure = { id: string; text: string; compare: string | null; inRow: boolean };
+/** The invite is still there to try again, so the message stays with its buttons. */
+const STILL_THERE: RateTogetherReason[] = ["other", "signed_out", "friend_is_private", "you_are_private"];
+export const compareLink = (reason: RateTogetherReason, albumId: string, friendId: string) => (reason === "both_finished" ? `/album/${albumId}/compare/${friendId}` : null);
+
+/** Why it didn't work, brought into view because the page may have moved. */
+export function PairProblem({ failure, className = "" }: { failure: Pick<PairFailure, "text" | "compare">; className?: string }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  // The page's scroll padding keeps it clear of the tab bar.
+  // In braces: newer browsers return a promise here, which React would call as the clean-up.
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+  }, [failure]);
+  return (
+    <p ref={box} role="alert" className={`notice ${className}`} data-tone="bad">
+      {failure.text}
+      {failure.compare ? <> <Link href={failure.compare} className="font-semibold underline underline-offset-4">Compare</Link></> : null}
+    </p>
+  );
+}
+
 /**
  * Accept, decline, cancel and leave for a list of pairings. Nothing changes on the page until
  * the server answers, because hiding and showing scores is its decision alone.
@@ -18,7 +40,7 @@ const nameIn = (id: string) => document.querySelector<HTMLElement>(`[data-pair="
  */
 export function usePairActions(shown: Pairing[], rest: () => HTMLElement | null) {
   const [busy, startTransition] = useTransition();
-  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const [error, setError] = useState<PairFailure | null>(null);
   const [said, setSaid] = useState("");
   /** What was pressed, until the page has caught up. */
   const waiting = useRef<{ id: string; status: PairingStatus; next: string | undefined } | null>(null);
@@ -45,13 +67,16 @@ export function usePairActions(shown: Pairing[], rest: () => HTMLElement | null)
       const result = await PAIR_ACTIONS[action](pairing.id).catch(() => ({ ok: false as const, reason: "other" as const }));
       if (result.ok) return setSaid(PAIR_DONE[action]);
       const text = failureText(action, result.reason, name);
-      // "changed" brings the row up to date by itself.
-      if (result.reason !== "changed") waiting.current = null;
-      setError(text ? { id: pairing.id, text } : null);
+      const inRow = STILL_THERE.includes(result.reason);
+      // Otherwise the row is about to change or go.
+      if (inRow) waiting.current = null;
+      setError(text ? { id: pairing.id, text, inRow, compare: compareLink(result.reason, pairing.album.id, pairing.friend.id) } : null);
     });
   }
 
-  return { busy, error, said, run };
+  const inRow = error?.inRow && shown.some((p) => p.id === error.id);
+  /** `rowError` goes in its row. `error` goes above the list, where it outlasts a row that has gone. */
+  return { busy, rowError: inRow ? error : null, error: inRow ? null : error, said, run };
 }
 
 const BUTTONS: Record<PairAction, { text: string; label: (name: string) => string }> = {
@@ -77,7 +102,7 @@ export function PairActions({ pairing, actions, busy, run }: {
           aria-label={BUTTONS[action].label(pairing.friend.name)}
           aria-disabled={busy || undefined}
           onClick={() => run(action, pairing)}
-          className={`btn ${action === "accept" ? "btn-primary mr-2" : "btn-ghost px-3 aria-disabled:opacity-50"} aria-disabled:cursor-not-allowed`}
+          className={`btn ${action === "accept" ? "btn-primary mr-2" : `btn-ghost px-3 aria-disabled:opacity-50 ${action === "decline" ? "text-muted" : ""}`} aria-disabled:cursor-not-allowed`}
         >
           {BUTTONS[action].text}
         </button>
